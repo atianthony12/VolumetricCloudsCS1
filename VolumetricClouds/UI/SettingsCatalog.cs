@@ -2952,6 +2952,104 @@ namespace VolumetricClouds.UI
                 Min = 0f, Max = 300f, Step = 5f,
                 Enabled = TreeWindOn,
             });
+
+            // 2026-12-04 (the author: weather belongs here, "with any customization option possible like wind
+            // threshold, amount, colors"): Sky.FallenLeaves. 0% = nothing runs; 100% = a crown's ground covered at
+            // the storm's height. The rows under it only mean something while it is up.
+            Add(new Row
+            {
+                Kind = RowKind.Percent,
+                Options = OptionsPage.Weather,
+                Group = "FallenLeaves",
+                Float = Settings.FallenLeaves,
+                DefaultFloat = Settings.Defaults.FallenLeaves,
+                Min = 0f, Max = 200f, Step = 5f,
+            });
+
+            Add(new Row
+            {
+                Kind = RowKind.Value,
+                Options = OptionsPage.Weather,
+                Float = Settings.FallenLeavesWind,
+                DefaultFloat = Settings.Defaults.FallenLeavesWind,
+                Min = 1f, Max = 4f, Step = 0.1f,
+                Format = WindName,
+                Enabled = FallenLeavesOn,
+            });
+
+            Add(new Row
+            {
+                Kind = RowKind.Value,
+                Options = OptionsPage.Weather,
+                Float = Settings.FallenLeavesStay,
+                DefaultFloat = Settings.Defaults.FallenLeavesStay,
+                Min = 0.5f, Max = 15f, Step = 0.5f,
+                Format = Minutes,
+                Enabled = FallenLeavesOn,
+            });
+
+            Add(new Row
+            {
+                Kind = RowKind.Choice,
+                Options = OptionsPage.Weather,
+                Int = Settings.FallenLeavesKind,
+                DefaultInt = Settings.Defaults.FallenLeavesKind,
+                ChoiceKeys = new[] { "FallenLeavesKind.RedOak", "FallenLeavesKind.Maple", "FallenLeavesKind.Both" },
+                ChoiceValues = new[] { LeafStorm.KindRedOak, LeafStorm.KindMaple, LeafStorm.KindBoth },
+                Enabled = FallenLeavesOn,
+            });
+
+            Add(new Row
+            {
+                Kind = RowKind.Choice,
+                Options = OptionsPage.Weather,
+                Int = Settings.FallenLeavesColors,
+                DefaultInt = Settings.Defaults.FallenLeavesColors,
+                ChoiceKeys = new[] { "FallenLeavesColors.Natural", "FallenLeavesColors.Autumn", "FallenLeavesColors.Golden", "FallenLeavesColors.Red",
+                                     "FallenLeavesColors.Brown", "FallenLeavesColors.Green", "FallenLeavesColors.Mixed" },
+                ChoiceValues = new[]
+                {
+                    LeafStorm.ColoursNatural, LeafStorm.ColoursAutumn, LeafStorm.ColoursGolden, LeafStorm.ColoursRed,
+                    LeafStorm.ColoursBrown, LeafStorm.ColoursGreen, LeafStorm.ColoursMixed,
+                },
+                Enabled = FallenLeavesOn,
+            });
+
+            Add(new Row
+            {
+                Kind = RowKind.Value,
+                Options = OptionsPage.Weather,
+                Float = Settings.FallenLeavesSize,
+                DefaultFloat = Settings.Defaults.FallenLeavesSize,
+                Min = 8f, Max = 40f, Step = 1f,
+                Format = Centimetres,
+                Enabled = FallenLeavesOn,
+            });
+
+            Add(new Row
+            {
+                Kind = RowKind.Percent,
+                Options = OptionsPage.Weather,
+                Float = Settings.FallenLeavesVariety,
+                DefaultFloat = Settings.Defaults.FallenLeavesVariety,
+                Min = 0f, Max = 100f, Step = 5f,
+                Enabled = FallenLeavesOn,
+            });
+        }
+
+        private static bool FallenLeavesOn()
+        {
+            return Settings.FallenLeaves != null && Settings.FallenLeaves.value > 0f;
+        }
+
+        private static string Minutes(float value)
+        {
+            return Localization.Get("Unit.Minutes", value.ToString("0.#", CultureInfo.InvariantCulture));
+        }
+
+        private static string Centimetres(float value)
+        {
+            return Localization.Get("Unit.Centimetres", value.ToString("F0", CultureInfo.InvariantCulture));
         }
 
         private static bool TreeWindOn()

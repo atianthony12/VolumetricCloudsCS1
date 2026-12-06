@@ -330,6 +330,32 @@
 
   <String key="TreeDust.Label">Polvo con viento fuerte</String>
 
+  <String key="Group.FallenLeaves">Hojas caídas en tormentas</String>
+
+  <String key="FallenLeaves.Label">Hojas en el suelo tras viento fuerte</String>
+
+  <String key="FallenLeavesWind.Label">Las hojas empiezan a caer con</String>
+
+  <String key="FallenLeavesStay.Label">Las hojas permanecen</String>
+
+  <String key="FallenLeavesKind.Label">Tipo de hojas</String>
+  <String key="FallenLeavesKind.RedOak">Roble</String>
+  <String key="FallenLeavesKind.Maple">Arce</String>
+  <String key="FallenLeavesKind.Both">Roble y arce</String>
+
+  <String key="FallenLeavesColors.Label">Color de las hojas</String>
+  <String key="FallenLeavesColors.Natural">Natural</String>
+  <String key="FallenLeavesColors.Autumn">Naranja otoñal</String>
+  <String key="FallenLeavesColors.Golden">Dorado</String>
+  <String key="FallenLeavesColors.Red">Rojo</String>
+  <String key="FallenLeavesColors.Brown">Marrón</String>
+  <String key="FallenLeavesColors.Green">Verde</String>
+  <String key="FallenLeavesColors.Mixed">Colores otoñales mezclados</String>
+
+  <String key="FallenLeavesSize.Label">Tamaño de las hojas</String>
+
+  <String key="FallenLeavesVariety.Label">Variedad de color</String>
+
   <!-- ==================== In-game panel: Light ==================== -->
 
   <String key="Group.Shadows">Sombras en el suelo</String>
@@ -527,6 +553,8 @@
   <String key="Unit.Times">{0}x</String>
   <String key="Unit.Degrees">{0}°</String>
   <String key="Unit.Hz">{0} Hz</String>
+  <String key="Unit.Minutes">{0} min</String>
+  <String key="Unit.Centimetres">{0} cm</String>
   <String key="Readout.Off">desactivado</String>
   <String key="Readout.Neutral">neutro</String>
   <String key="Readout.Cool">frío {0}%</String>

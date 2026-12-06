@@ -41,7 +41,7 @@ Shader "VolumetricClouds/WindDebris"
             float4 _WVFocus;      // xyz = the point the camera looks at, on the ground
             float4 _WVMapPlace;   // xy = the map's corner (world x, z), z = 1 / its width (m)
             sampler2D _WVMap;
-            float4 _WVWind;       // xy = the way it blows (x, z), z = how fast they travel (m/s), w = how many show (0..1)
+            float4 _WVWind;       // xy = the way it blows (x, z), z = how fast they travel (m/s), w = how many show (leaves, dust 0..2; mist 0..1)
             float4 _WVClock;      // x = the clock 0..1, y = how many times it has wrapped, z = its period (s), w = the tile (m)
             float4 _WVColor;      // rgb = albedo (linear), a = opacity x what the fog in front leaves
             float4 _WVLook;       // x = size (m), y = length over width, z = flutter
@@ -128,7 +128,9 @@ Shader "VolumetricClouds/WindDebris"
                 float strength = _WVWind.w;
                 // Mist: wherever it rains (the C# side scales it by the rain); dust where the ground is dusty.
                 float share = mist ? 1.0 : (dust ? from.a : from.r);
-                float shown = saturate((share * strength - e.y) * 8.0);
+                // Leaves and dust (2026-12-04): twice the seeds, their amount 0..2 -- 1 shows as many as before (a gale
+                // at the row's 100%), 2 all of them. Mist: 0..1 over its own seeds, as before.
+                float shown = saturate((share * strength * (mist ? 1.0 : 0.5) - e.y) * 8.0);
 
                 float3 centre;
                 float size;
@@ -170,8 +172,11 @@ Shader "VolumetricClouds/WindDebris"
                 float flutter = lerp(1.0, abs(SinTurns(age * (0.8 + 1.2 * e.y) + seed.z)), _WVLook.z);
 
                 float2 edge = abs(rel) / L;
+                // Dust (not mist) fades out over the last 10 m to the camera (2026-12-04): a puff metres wide there
+                // covered the screen for one faint wisp, the costliest draw of all.
+                float nearFade = dust && !mist ? smoothstep(2.0, 10.0, dist) : smoothstep(0.5, 3.0, dist);
                 float fade = smoothstep(0.0, dust ? 0.2 : 0.08, u) * (1.0 - smoothstep(dust ? 0.6 : 0.88, 1.0, u)) * shown
-                           * (1.0 - smoothstep(0.36, 0.5, max(edge.x, edge.y))) * smoothstep(0.5, 3.0, dist)
+                           * (1.0 - smoothstep(0.36, 0.5, max(edge.x, edge.y))) * nearFade
                            * thin * smoothstep(0.1, 0.35, thin);
 
                 float3 across = cross(flight, toCamera);

@@ -353,6 +353,30 @@ namespace VolumetricClouds
         public static FloatSetting TreeDust { get; private set; }
 
         /// <summary>
+        /// Fallen leaves in storms (2026-12-04, Sky.FallenLeaves): how thick they lie under the trees at the
+        /// storm's height (0 = none, nothing runs; 1 = a crown's ground covered; 0..2).
+        /// </summary>
+        public static FloatSetting FallenLeaves { get; private set; }
+
+        /// <summary>The wind (breezes, as the Now tab's override) where they begin to come down; thickest a breeze above.</summary>
+        public static FloatSetting FallenLeavesWind { get; private set; }
+
+        /// <summary>Minutes of unpaused play they take to thin out once the wind has dropped.</summary>
+        public static FloatSetting FallenLeavesStay { get; private set; }
+
+        /// <summary>Which scanned leaves (LeafStorm.KindRedOak / KindMaple / KindBoth; append-only).</summary>
+        public static IntSetting FallenLeavesKind { get; private set; }
+
+        /// <summary>Their colours (LeafStorm.Colours*: the scans' own, or a palette; append-only).</summary>
+        public static IntSetting FallenLeavesColors { get; private set; }
+
+        /// <summary>A leaf's length, cm (each 75..125% of it).</summary>
+        public static FloatSetting FallenLeavesSize { get; private set; }
+
+        /// <summary>How much hue, saturation and brightness differ leaf to leaf (0..1).</summary>
+        public static FloatSetting FallenLeavesVariety { get; private set; }
+
+        /// <summary>
         /// Volumetric fog in the cloud pass, in place of the game's even grey-out. The game's
         /// distance haze, edge fog and pollution tint stay. OFF by default: it is the most
         /// expensive thing this mod draws.
@@ -1365,6 +1389,18 @@ namespace VolumetricClouds
             public const float TreeLeaves = 0.75f;
             public const float TreeDust = 0.75f;
 
+            // ---- fallen leaves in storms (2026-12-04) ----
+            // Off until the author has seen them in game here (a new look is built off by default); the rest is the
+            // look he liked as the painted leaves' first: red oak, one autumn orange, 18 cm, a stormy wind's 2 breezes,
+            // three minutes to thin out.
+            public const float FallenLeaves = 0f;
+            public const float FallenLeavesWind = 2f;
+            public const float FallenLeavesStay = 3f;
+            public const int FallenLeavesKind = 0;
+            public const int FallenLeavesColors = 1;
+            public const float FallenLeavesSize = 18f;
+            public const float FallenLeavesVariety = 0.2f;
+
             // ---- fog ----
 
             /// <summary>
@@ -1568,6 +1604,14 @@ namespace VolumetricClouds
                 TreeStorms = new FloatSetting("TreeStorms", Defaults.TreeStorms);
                 TreeLeaves = new FloatSetting("TreeLeaves", Defaults.TreeLeaves);
                 TreeDust = new FloatSetting("TreeDust", Defaults.TreeDust);
+
+                FallenLeaves = new FloatSetting("FallenLeaves", Defaults.FallenLeaves);
+                FallenLeavesWind = new FloatSetting("FallenLeavesWind", Defaults.FallenLeavesWind);
+                FallenLeavesStay = new FloatSetting("FallenLeavesStay", Defaults.FallenLeavesStay);
+                FallenLeavesKind = new IntSetting("FallenLeavesKind", Defaults.FallenLeavesKind);
+                FallenLeavesColors = new IntSetting("FallenLeavesColors", Defaults.FallenLeavesColors);
+                FallenLeavesSize = new FloatSetting("FallenLeavesSize", Defaults.FallenLeavesSize);
+                FallenLeavesVariety = new FloatSetting("FallenLeavesVariety", Defaults.FallenLeavesVariety);
 
                 // "VolumetricFogEnabled" in the .cgs, not the older "FogEnabled" key: that one is
                 // saved as true on the one machine that has it, from before the switch became an

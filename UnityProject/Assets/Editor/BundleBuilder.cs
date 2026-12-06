@@ -48,6 +48,9 @@ public static class BundleBuilder
         // 1.6.1: the cloud column map lightning places its bolts by (Sky/CloudColumnMap.cs), and its Simpler clouds twin.
         "Assets/VolumetricClouds/CloudColumnMap.shader",
         "Assets/VolumetricClouds/CloudColumnMapLite.shader",
+        // 2026-12-04: leaves lying under the trees after a storm (Sky/FallenLeaves.cs), colour and relief.
+        "Assets/VolumetricClouds/FallenLeaves.shader",
+        "Assets/VolumetricClouds/FallenLeavesNormals.shader",
     };
 
     private struct Target

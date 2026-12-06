@@ -20,8 +20,18 @@ namespace VolumetricClouds.Sky
     /// </summary>
     public class WindDebris : MonoBehaviour
     {
-        private const int LeafCount = 3000;
-        private const int DustCount = 500;
+        /// <summary>
+        /// Seeds for the most there can be (2026-12-04, the author: "make the falling leaves in high wind more
+        /// noticeable, especially if wind is really high, as well as the dust kickoff"): twice the old counts, the
+        /// old ones' worth at an amount of 1 (a gale at the row's 100%), all of them at 2 (the strongest wind).
+        /// Drawn in <see cref="Parts"/> parts, only those the amount reaches.
+        /// </summary>
+        private const int LeafCount = 6000;
+        private const int DustCount = 1000;
+        private const int Parts = 4;
+
+        /// <summary>The most the leaves' and the dust's amount reaches (twice the old full).</summary>
+        private const float MostAmount = 2f;
 
         /// <summary>The tiles they are spread over round the focus, metres (faded over their outer part).</summary>
         private const float LeafTile = 300f;
@@ -43,7 +53,13 @@ namespace VolumetricClouds.Sky
         private const float LeavesFrom = 2f, LeavesFull = 3f;
         private const float DustFrom = 2.2f, DustFull = 3.4f;
 
+        /// <summary>Past the full amount, a second as much again by the strongest wind the Now tab can set (2026-12-04).</summary>
+        private const float Strongest = TreeWind.OverrideMost;
+
         private const float MapInterval = 1f;
+
+        /// <summary>The tiles' middle stands at most this far (level) from the eye, toward the point it orbits (m).</summary>
+        private const float FocusAhead = 150f;
 
         private static readonly int IdPart = Shader.PropertyToID("_Part");
         private static readonly int IdFocus = Shader.PropertyToID("_WVFocus");
@@ -110,9 +126,9 @@ namespace VolumetricClouds.Sky
             _dust.SetFloat(IdPart, 1f);
             _mist = new Material(shader) { name = "VolumetricCloudsStormMist", renderQueue = CloudVolume.AirQueue + 1 };
             _mist.SetFloat(IdPart, 2f);
-            _leafMesh = BuildSeeds(LeafCount, 20261030, "VolumetricCloudsWindLeaves");
-            _dustMesh = BuildSeeds(DustCount, 20261031, "VolumetricCloudsWindDust");
-            _mistMesh = BuildSeeds(MistCount, 20261115, "VolumetricCloudsStormMist");
+            _leafMesh = BuildSeeds(LeafCount, 20261030, "VolumetricCloudsWindLeaves", Parts);
+            _dustMesh = BuildSeeds(DustCount, 20261031, "VolumetricCloudsWindDust", Parts);
+            _mistMesh = BuildSeeds(MistCount, 20261115, "VolumetricCloudsStormMist", 1);
 
             TextureFormat format = SystemInfo.SupportsTextureFormat(TextureFormat.RGBAHalf) ? TextureFormat.RGBAHalf : TextureFormat.RGBAFloat;
             _map = new Texture2D(MapCells, MapCells, format, false, true)
@@ -161,9 +177,14 @@ namespace VolumetricClouds.Sky
 
             TreeWind.Wind wind = trees ? TreeShaders.Current : WeatherWind.Current;
             // Wet ground gives no dust (snow still blows); wet leaves fly less.
-            float leaves = !trees ? 0f : Row(Settings.TreeLeaves, Settings.Defaults.TreeLeaves) * Ramp(LeavesFrom, LeavesFull, wind.Speed) * (1f - 0.5f * rain);
-            float dust = !trees ? 0f : Row(Settings.TreeDust, Settings.Defaults.TreeDust) * Ramp(DustFrom, DustFull, wind.Speed) *
+            // 0..2 (MostAmount): as before up to a gale, then up to twice as many (and higher, bigger) to the strongest wind.
+            float leaves = !trees ? 0f : Row(Settings.TreeLeaves, Settings.Defaults.TreeLeaves) *
+                           (Ramp(LeavesFrom, LeavesFull, wind.Speed) + Ramp(LeavesFull, Strongest, wind.Speed)) * (1f - 0.5f * rain);
+            float dust = !trees ? 0f : Row(Settings.TreeDust, Settings.Defaults.TreeDust) *
+                         (Ramp(DustFrom, DustFull, wind.Speed) + Ramp(DustFull, Strongest, wind.Speed)) *
                          (winter ? 1f : 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.05f, 0.3f, rain)));
+            leaves = Mathf.Min(leaves, MostAmount);
+            dust = Mathf.Min(dust, MostAmount);
             if (leaves <= 0.005f && dust <= 0.005f && mist <= 0.005f)
             {
                 Stopped();
@@ -200,24 +221,25 @@ namespace VolumetricClouds.Sky
             if (leaves > 0.005f)
             {
                 Set(_leaves, focusVector, place, pixelAngle, ambient, sun);
-                _leaves.SetVector(IdWind, new Vector4(dir.x, dir.z, wind.GustSpeed, Mathf.Clamp01(leaves)));
+                _leaves.SetVector(IdWind, new Vector4(dir.x, dir.z, wind.GustSpeed, leaves));
                 _leaves.SetVector(IdClock, new Vector4(clock.Phase, clock.Epoch, (float)TreeWind.ClockPeriod, LeafTile));
                 _leaves.SetVector(IdColor, new Vector4(0.20f, 0.19f, 0.07f, 0.95f * fog * Mathf.Min(1f, leaves)));
                 // 12 cm across, a leaf's length 1.6 of that: small enough to read as leaves in the wind,
-                // not as shapes (the author: "make them smaller so the user doesn't see them directly").
-                _leaves.SetVector(IdLook, new Vector4(0.12f, 1.6f, 0.9f, 0f));
-                Graphics.DrawMesh(_leafMesh, Matrix4x4.identity, _leaves, 0, null, 0);
+                // not as shapes (the author: "make them smaller so the user doesn't see them directly"); up to
+                // 16 cm past a gale, where more of them should catch the eye (2026-12-04).
+                _leaves.SetVector(IdLook, new Vector4(0.12f + 0.04f * Mathf.Clamp01(leaves - 1f), 1.6f, 0.9f, 0f));
+                DrawParts(_leafMesh, _leaves, Parts, leaves / MostAmount);
             }
 
             if (dust > 0.005f)
             {
                 Color colour = winter ? new Color(0.90f, 0.92f, 0.95f) : new Color(0.42f, 0.36f, 0.27f);
                 Set(_dust, focusVector, place, pixelAngle, ambient, sun);
-                _dust.SetVector(IdWind, new Vector4(dir.x, dir.z, wind.GustSpeed, Mathf.Clamp01(dust)));
+                _dust.SetVector(IdWind, new Vector4(dir.x, dir.z, wind.GustSpeed, dust));
                 _dust.SetVector(IdClock, new Vector4(clock.Phase, clock.Epoch, (float)TreeWind.ClockPeriod, DustTile));
-                _dust.SetVector(IdColor, new Vector4(colour.r, colour.g, colour.b, (winter ? 0.16f : 0.11f) * fog * Mathf.Min(1.5f, dust)));
+                _dust.SetVector(IdColor, new Vector4(colour.r, colour.g, colour.b, (winter ? 0.16f : 0.11f) * fog * Mathf.Min(MostAmount, dust)));
                 _dust.SetVector(IdLook, new Vector4(1f, 1.8f, 0f, 0f));
-                Graphics.DrawMesh(_dustMesh, Matrix4x4.identity, _dust, 0, null, 0);
+                DrawParts(_dustMesh, _dust, Parts, dust / MostAmount);
             }
 
             if (mist > 0.005f)
@@ -387,8 +409,20 @@ namespace VolumetricClouds.Sky
                     _controller = FindObjectOfType<CameraController>();
             }
 
+            // (2026-12-04, "more noticeable") Round a point at most FocusAhead in front of the eye, toward what it looks
+            // at: at mid zoom the point it orbits lies hundreds of metres off, where a 12 cm leaf is under a pixel.
             if (_controller != null)
-                return _controller.m_currentPosition;
+            {
+                Vector3 target = _controller.m_currentPosition;
+                Vector3 eye = _camera.transform.position;
+                Vector3 ahead = target - eye;
+                ahead.y = 0f;
+                float d = ahead.magnitude;
+                if (d <= FocusAhead)
+                    return target;
+                Vector3 near = eye + ahead * (FocusAhead / d);
+                return new Vector3(near.x, target.y, near.z);
+            }
             return _camera.transform.position + _camera.transform.forward * 300f;
         }
 
@@ -397,14 +431,20 @@ namespace VolumetricClouds.Sky
             return new Vector4(c.r, c.g, c.b, 0f);
         }
 
-        /// <summary>Seeds, not positions (as FunnelDebris's flecks): POSITION and TEXCOORD1 random 0..1, TEXCOORD0 the corner.</summary>
-        private static Mesh BuildSeeds(int count, int seed, string name)
+        /// <summary>
+        /// Seeds, not positions (as FunnelDebris's flecks): POSITION and TEXCOORD1 random 0..1, TEXCOORD0 the corner.
+        /// In <paramref name="parts"/> submeshes by TEXCOORD1.y (the shader shows a seed once the amount passes its y):
+        /// part k holds the seeds with y in [k/parts, (k+1)/parts), so an amount needs only the first parts drawn.
+        /// </summary>
+        private static Mesh BuildSeeds(int count, int seed, string name, int parts)
         {
             System.Random random = new System.Random(seed);
             Vector3[] vertices = new Vector3[count * 4];
             Vector2[] corners = new Vector2[count * 4];
             List<Vector3> more = new List<Vector3>(count * 4);
-            int[] triangles = new int[count * 6];
+            var triangles = new List<int>[parts];
+            for (int k = 0; k < parts; k++)
+                triangles[k] = new List<int>(count * 6 / parts + 64);
 
             for (int i = 0; i < count; i++)
             {
@@ -422,22 +462,35 @@ namespace VolumetricClouds.Sky
                 corners[v + 2] = new Vector2(1f, 1f);
                 corners[v + 3] = new Vector2(-1f, 1f);
 
-                int t = i * 6;
-                triangles[t + 0] = v + 0;
-                triangles[t + 1] = v + 1;
-                triangles[t + 2] = v + 2;
-                triangles[t + 3] = v + 0;
-                triangles[t + 4] = v + 2;
-                triangles[t + 5] = v + 3;
+                List<int> t = triangles[Mathf.Clamp((int)(extra.y * parts), 0, parts - 1)];
+                t.Add(v + 0);
+                t.Add(v + 1);
+                t.Add(v + 2);
+                t.Add(v + 0);
+                t.Add(v + 2);
+                t.Add(v + 3);
             }
 
             Mesh mesh = new Mesh { name = name };
             mesh.vertices = vertices;
             mesh.uv = corners;
             mesh.SetUVs(1, more);
-            mesh.triangles = triangles;
+            mesh.subMeshCount = parts;
+            for (int k = 0; k < parts; k++)
+                mesh.SetTriangles(triangles[k], k);
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
             return mesh;
+        }
+
+        /// <summary>
+        /// The parts of a seed mesh to draw for <paramref name="shownUpTo"/> (the largest seed y the shader can show: the
+        /// amount over its most), each one draw call: the rest would only collapse in the vertex shader.
+        /// </summary>
+        private static void DrawParts(Mesh mesh, Material material, int parts, float shownUpTo)
+        {
+            int needed = Mathf.Clamp(Mathf.CeilToInt(shownUpTo * parts), 1, parts);
+            for (int k = 0; k < needed; k++)
+                Graphics.DrawMesh(mesh, Matrix4x4.identity, material, 0, null, k);
         }
 
         private void OnDestroy()

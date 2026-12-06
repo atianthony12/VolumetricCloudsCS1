@@ -14,6 +14,11 @@ below; the mods list shows it after the mod's name, and the first line of
   cycle every 8 minutes of game time; 200% is twice as fast. It follows the game's speed and stops while paused. At
   0% (the default) nothing changes: existing skies, settings and saves look exactly as before. A save made with it
   on keeps where the clouds were in their cycle.
+- *Leaves on the ground after strong wind* (Weather tab, off by default): when the wind gets strong, leaves come down and lie on
+  the ground under the trees around you, and slowly disappear after the wind drops. You can choose the wind they
+  start falling at, how long they stay, red oak or maple leaves (or both), their colors, size and how varied their
+  colors are. They are drawn only near the camera and fade out with distance. Nothing changes for existing players
+  until they turn it on.
 
 ### Changed
 
@@ -25,6 +30,11 @@ below; the mods list shows it after the mod's name, and the first line of
   `VolumetricClouds.xml` and profiles; older files and profiles are read and converted). Cirrus shows one picture
   for now, a thinner one than before: a cirrus value set before this update shows less cloud. With *Dynamic
   distant clouds* on, the same amounts now thin and thicken one sky instead of blending skies.
+- Wet roads and puddles: what they mirror (buildings, poles, trees) is smoother, without the fine grain it had,
+  and on roads and pavement the reflections cost about half as much as before (no change on grass and soil).
+- *Leaves blown about in strong wind* and *Dust in strong wind*: past a gale, more of them fly as the wind keeps
+  rising, up to twice as many in the strongest wind, and the leaves get a little bigger. Below a gale nothing
+  changes. Dust no longer covers the screen when a puff passes right in front of the camera.
 
 ### Fixed
 

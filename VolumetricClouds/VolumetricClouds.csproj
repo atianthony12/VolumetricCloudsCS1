@@ -40,6 +40,9 @@
     <!-- Distant clouds' pictures (1.5.0, tools/make-skylayer.ps1), as "SkyLayer.<name>.jpg": Sky/SkyLayer.cs
          finds them by name. Embedded once, never in the shader bundles (which would hold them three times). -->
     <EmbeddedResource Include="Resources\SkyLayer\*.jpg" LogicalName="SkyLayer.%(Filename)%(Extension)" />
+    <!-- Fallen leaves' scans (ambientCG CC0, see THIRD-PARTY-NOTICES.md) and their manifest, as
+         "VolumetricClouds.Leaves.<name>": Sky/LeafScans.cs finds them by name. Once, never in the bundles. -->
+    <EmbeddedResource Include="Resources\Leaves\*.png;Resources\Leaves\leaves.txt" LogicalName="VolumetricClouds.Leaves.%(Filename)%(Extension)" />
     <!-- Shader bundles from UnityProject (see build-bundle.ps1), one per platform: Direct3D 11
          + OpenGL Core for Windows, OpenGL Core for Linux, Metal + OpenGL Core for the Mac.
          ShaderBundle picks one by Application.platform, by these exact LogicalNames.

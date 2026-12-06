@@ -344,6 +344,32 @@
 
   <String key="TreeDust.Label">强风扬起尘土</String>
 
+  <String key="Group.FallenLeaves">暴风后的落叶</String>
+
+  <String key="FallenLeaves.Label">强风后地上的落叶</String>
+
+  <String key="FallenLeavesWind.Label">开始落叶的风力</String>
+
+  <String key="FallenLeavesStay.Label">落叶停留时间</String>
+
+  <String key="FallenLeavesKind.Label">树叶种类</String>
+  <String key="FallenLeavesKind.RedOak">橡树</String>
+  <String key="FallenLeavesKind.Maple">枫树</String>
+  <String key="FallenLeavesKind.Both">橡树和枫树</String>
+
+  <String key="FallenLeavesColors.Label">树叶颜色</String>
+  <String key="FallenLeavesColors.Natural">自然</String>
+  <String key="FallenLeavesColors.Autumn">秋橙色</String>
+  <String key="FallenLeavesColors.Golden">金黄色</String>
+  <String key="FallenLeavesColors.Red">红色</String>
+  <String key="FallenLeavesColors.Brown">棕色</String>
+  <String key="FallenLeavesColors.Green">绿色</String>
+  <String key="FallenLeavesColors.Mixed">混合秋色</String>
+
+  <String key="FallenLeavesSize.Label">树叶大小</String>
+
+  <String key="FallenLeavesVariety.Label">颜色变化</String>
+
   <!-- ==================== In-game panel: Light ==================== -->
 
   <String key="Group.Shadows">地面阴影</String>
@@ -547,6 +573,8 @@
   <String key="Unit.Times">{0}x</String>
   <String key="Unit.Degrees">{0}°</String>
   <String key="Unit.Hz">{0} Hz</String>
+  <String key="Unit.Minutes">{0} 分钟</String>
+  <String key="Unit.Centimetres">{0} 厘米</String>
   <String key="Readout.Off">关闭</String>
   <String key="Readout.Neutral">中性</String>
   <String key="Readout.Cool">冷 {0}%</String>

@@ -27,18 +27,8 @@ Shader "VolumetricClouds/WetGround"
 {
     SubShader
     {
-        Pass
-        {
-            ZWrite Off
-            ZTest Always
-            Cull Off
-            Blend One SrcAlpha
-            ColorMask RGB
-
-            CGPROGRAM
-            #pragma vertex vert
-            #pragma fragment frag
-            #pragma target 3.5   // not 4.0: no Metal code at 4.0 in Unity 5.6 (see CloudRaymarch.shader)
+            // The code both passes share (each pass below picks its vertex and fragment functions).
+            CGINCLUDE
             #include "UnityCG.cginc"
             #include "CloudCommon.cginc"
 
@@ -56,6 +46,9 @@ Shader "VolumetricClouds/WetGround"
             float4 _VWWetHorizon; // rgb the sky's light near the horizon (linear), w the trace's reach (m)
             float4 _VWWetHue;     // rgb the light's hue to judge a colour against (sun by day, the city's lamps by night)
             float _VCProbe;       // 1 = the support check: return a fixed colour (Sky/WetGround.Supported)
+            // The mirror rays traced at half size by pass 1 (2026-12-04): 1 = pass 0 reads _VWWetTrace, 0 = it traces its own.
+            float _VWWetHalf;
+            sampler2D _VWWetTrace;
             // The ground's height with its water (Sky/TerrainHeightMap: 256^2 over the 17.28 km map, metres):
             // what lies under the water's surface stays dry -- the water is drawn after this pass, over it.
             sampler2D _VWWetWater;
@@ -269,8 +262,9 @@ Shader "VolumetricClouds/WetGround"
                 return tilt * 0.12;
             }
 
-            // The city met by the mirror ray, by the depth buffer: rgb and how sure (0 = nothing met).
-            float4 Trace(float3 p, float3 d, float start, float cone)
+            // The city met by the mirror ray (p, d: the camera's space, d unit), by the depth buffer: the hit's screen uv,
+            // its distance along the ray (m) and how sure (0 = nothing met). `start` (0..1) staggers the first step.
+            float4 TraceHit(float3 p, float3 d, float start)
             {
                 float steps = _VWWet.w > 1.5 ? 32.0 : 20.0;
                 float reach = _VWWetHorizon.w;
@@ -316,20 +310,7 @@ Shader "VolumetricClouds/WetGround"
                             float2 edge = min(hit, 1.0 - hit);
                             float sure = smoothstep(0.0, 0.06, min(edge.x, edge.y)) * (1.0 - smoothstep(0.7, 1.0, travelled / reach));
                             sure *= Linear01Depth(rawHit) < 0.9999 ? 1.0 : 0.0;
-                            // A rough film reads its hit blurred by its cone: four taps, the cone's width apart.
-                            float across = min(24.0, length(b - p) * cone * 0.5 * _ScreenParams.y * unity_CameraProjection._m11 / max(b.z, 0.3));
-                            float2 px = across / _ScreenParams.xy;
-                            float3 c = tex2Dlod(_VWWetScene, float4(hit, 0.0, 0.0)).rgb;
-                            UNITY_BRANCH
-                            if (across > 1.0)
-                            {
-                                c = 0.4 * c
-                                  + 0.15 * tex2Dlod(_VWWetScene, float4(hit + px * float2(0.7, 0.2), 0.0, 0.0)).rgb
-                                  + 0.15 * tex2Dlod(_VWWetScene, float4(hit + px * float2(-0.2, 0.7), 0.0, 0.0)).rgb
-                                  + 0.15 * tex2Dlod(_VWWetScene, float4(hit + px * float2(-0.7, -0.2), 0.0, 0.0)).rgb
-                                  + 0.15 * tex2Dlod(_VWWetScene, float4(hit + px * float2(0.2, -0.7), 0.0, 0.0)).rgb;
-                            }
-                            found = float4(c, sure);
+                            found = float4(hit, length(b - p), sure);
                         }
                     }
                     if (met)
@@ -338,6 +319,192 @@ Shader "VolumetricClouds/WetGround"
                     len *= 1.12;
                 }
                 return found;
+            }
+
+            // The picture at a hit `dist` m along the ray, `hitZ` deep: a rough film reads it blurred by its cone (four
+            // taps, the cone's width apart), a puddle sharp.
+            float3 HitColour(float2 hit, float dist, float hitZ, float cone)
+            {
+                float across = min(24.0, dist * cone * 0.5 * _ScreenParams.y * unity_CameraProjection._m11 / max(hitZ, 0.3));
+                float2 px = across / _ScreenParams.xy;
+                float3 c = tex2Dlod(_VWWetScene, float4(hit, 0.0, 0.0)).rgb;
+                UNITY_BRANCH
+                if (across > 1.0)
+                {
+                    c = 0.4 * c
+                      + 0.15 * tex2Dlod(_VWWetScene, float4(hit + px * float2(0.7, 0.2), 0.0, 0.0)).rgb
+                      + 0.15 * tex2Dlod(_VWWetScene, float4(hit + px * float2(-0.2, 0.7), 0.0, 0.0)).rgb
+                      + 0.15 * tex2Dlod(_VWWetScene, float4(hit + px * float2(-0.7, -0.2), 0.0, 0.0)).rgb
+                      + 0.15 * tex2Dlod(_VWWetScene, float4(hit + px * float2(0.2, -0.7), 0.0, 0.0)).rgb;
+                }
+                return c;
+            }
+
+            // The full-size trace (before 2026-12-04, kept to compare: WetGround.HalfSizeTrace false): rgb and how sure.
+            float4 Trace(float3 p, float3 d, float start, float cone)
+            {
+                float4 h = TraceHit(p, d, start);
+                float4 result = float4(0, 0, 0, 0);
+                UNITY_BRANCH
+                if (h.w > 0.0)
+                    result = float4(HitColour(h.xy, h.z, p.z + d.z * h.z, cone), h.w);
+                return result;
+            }
+
+            // ---- the half-size trace (2026-12-04, his "the reflections are great but a little grainy") --------------
+            // Each pixel started its own ray a little further on (a fixed pattern), so neighbours met or missed a pole, a
+            // crown's edge, a far roof by turns: grain. Now pass 1 traces once per 2x2 pixels, the four starts of each
+            // 2x2 block of traces spread evenly over the step (stratified), and keeps only WHERE each ray met the city
+            // (how far along it, how sure) with the depth and facing it started from. Pass 0 takes the 3x3 traces round
+            // each pixel (tent-weighted) that started on its own surface, sends ITS OWN mirror ray (its puddle, its rain rings) those
+            // distances, and reads the picture there, at full size: hit and miss average into a soft edge, the
+            // mirrored picture stays sharp, and a quarter of the rays are marched.
+
+            // Pass 1's quad: its 0..1 position, laid out as the pixels are (row 0 where the target's row 0 is), so the
+            // trace's uv and pass 0's i.pos.xy / _ScreenParams.xy name the same place on every platform.
+            struct v2fTrace
+            {
+                float4 pos : SV_POSITION;
+                float2 uv : TEXCOORD0;
+            };
+
+            v2fTrace vertTrace(appdata v)
+            {
+                v2fTrace o;
+                o.pos = float4(v.vertex.xy, 0.5, 1.0);
+                #if UNITY_UV_STARTS_AT_TOP
+                o.uv = float2(v.vertex.x * 0.5 + 0.5, 0.5 - v.vertex.y * 0.5);
+                #else
+                o.uv = v.vertex.xy * 0.5 + 0.5;
+                #endif
+                return o;
+            }
+
+            // Where a half-size texel (centre `uv`, `texel` wide in uv) reads the picture: a quarter texel up-left, the
+            // middle of a full-size pixel (its centre lies on the corner of four), whatever the two sizes.
+            float2 TraceSpot(float2 uv, float2 texel)
+            {
+                return uv - 0.25 * texel;
+            }
+
+            // r: the hit's distance over the depth the ray left from (0 = none met), g: how sure, b: that depth (m), a: the
+            // surface's facing (normal.y), for pass 0 to take only traces from its own surface.
+            float4 fragTrace(v2fTrace i) : SV_Target
+            {
+                // The target's texel in uv from the quad's own slope (no _ScreenParams: whichever size it holds here).
+                float2 texel = abs(float2(ddx(i.uv.x), ddy(i.uv.y)));
+                float2 uv = TraceSpot(i.uv, texel);
+                float raw = tex2Dlod(_CameraDepthTexture, float4(uv, 0.0, 0.0)).r;
+                float eye = LinearEyeDepth(raw);
+                if (Linear01Depth(raw) > 0.9999)
+                    return float4(0, 0, eye, -1);
+
+                float3 pv = ViewPos(uv, eye);
+                float3 wpos = mul(unity_CameraToWorld, float4(pv, 1.0)).xyz;
+                float3 n = WorldNormal(uv);
+                // Wet at all here (the most any kind's row allows at this place: pass 0 judges the rest): else no ray.
+                float here = tex2Dlod(_VWWetPlaceMap, float4(wpos.xz / WET_MAP_SIZE + 0.5, 0.0, 0.0)).r;
+                float most = max(_VWWet.x, max(_VWWetKinds.x, _VWWetKinds.y)) * here * lerp(0.12, 1.0, smoothstep(0.3, 0.8, n.y));
+                float3 v = normalize(_WorldSpaceCameraPos - wpos);
+                // A level spot traces as a puddle would (pass 0 levels its normal under one): the same ray.
+                float3 nt = n.y > 0.95 ? float3(0, 1, 0) : n;
+                float3 r = reflect(-v, nt);
+                if (most <= 0.002 || r.y <= -0.05)
+                    return float4(0, 0, eye, n.y);
+                // Porous ground (grass, soil, brick: judged as pass 0 judges it) and trees (the normals' alpha under 0.5)
+                // never take a trace in pass 0 (a puddle needs hard ground): no ray here either. Marked with a facing of
+                // -2, which pass 0's facing test leaves out of the mix (a miss would dim the traces round it).
+                float thin = step(tex2Dlod(_CameraNormalsTexture, float4(uv, 0.0, 0.0)).a, 0.5);
+                float3 lightHue = LightHue(uv);
+                float3 hue = lightHue + 0.2 * dot(lightHue, float3(0.2126, 0.7152, 0.0722)) + 1e-4;
+                float3 c = KindColour(uv, tex2Dlod(_VWWetScene, float4(uv, 0.0, 0.0)).rgb, eye) / hue;
+                float porous = WetKind(0.3 * c / max(max(c.r, max(c.g, c.b)), 1e-6), thin).x;
+                if (porous > 0.97)
+                    return float4(0, 0, eye, -2);
+
+                // The four starts of a 2x2 block of traces, spread over the step.
+                float2 cell = floor(i.pos.xy);
+                float2 odd = cell - 2.0 * floor(cell * 0.5);
+                float start = (odd.x * 2.0 + (odd.x == odd.y ? 0.0 : 1.0) + 0.5) * 0.25;
+                float3 rv = mul((float3x3)unity_WorldToCamera, r);
+                float4 h = TraceHit(pv + mul((float3x3)unity_WorldToCamera, nt) * (0.002 * pv.z), rv, start);
+                return float4(h.w > 0.0 ? h.z / max(eye, 0.3) : 0.0, h.w, eye, n.y);
+            }
+
+            // Pass 0's reflection from pass 1's traces: rgb and how sure, along this pixel's own ray (p, d).
+            float4 Traced(float2 pix, float3 p, float3 d, float eye, float ny, float cone)
+            {
+                // The half-size target is the picture's size halved, rounded down (GetTemporaryRT -2): a texel off at the
+                // far edge only moves which traces are near, and the depth test below picks among them anyway.
+                float2 halfSize = max(floor(_ScreenParams.xy * 0.5), 1.0);
+                // In half-size texels from the traces' own spots (each a quarter texel up-left of its texel's centre).
+                float2 at = pix / _ScreenParams.xy * halfSize - 0.25;
+                // The 3x3 traces round the nearest, tent-weighted 1.5 texels wide: every pixel mixes all four staggered
+                // starts of the 2x2 blocks (with the four nearest only, bilinear, a pixel on a trace took that one start
+                // whole, and the mirror showed which start each column and row had, in stripes).
+                float2 base = floor(at + 0.5);
+                float3 colourSum = 0;
+                float sureSum = 0;
+                float weightSum = 0;
+                float hitWeight = 0;
+                float2 hitSum = 0;
+                float distSum = 0;
+                float hitZSum = 0;
+                [unroll]
+                for (int k = 0; k < 9; k++)
+                {
+                    float2 o = float2(k % 3, k / 3) - 1.0;
+                    float4 t = tex2Dlod(_VWWetTrace, float4((base + o + 0.5) / halfSize, 0.0, 0.0));
+                    float2 tent = saturate(1.0 - abs(base + o - at) / 1.5);
+                    float w = tent.x * tent.y + 1e-3;
+                    // Only traces that left from this pixel's own surface: as deep (within 3%) and facing the same way.
+                    w *= 1.0 - smoothstep(0.02, 0.04, abs(t.b - eye) / max(eye, 0.3));
+                    w *= 1.0 - smoothstep(0.1, 0.25, abs(t.a - ny));
+                    float met = t.g;
+                    float dist = t.r * max(t.b, 0.3);
+                    float3 q = p + d * dist;
+                    float2 hit = UvOf(q);
+                    // This ray (its own direction: a ring's tilt moves it) sent the trace's distance: a miss where it
+                    // lands in open air, in front of what the screen shows there (past a roof's edge: the sky beyond);
+                    // where it lands on or behind it, that is what it would have met.
+                    float3 c = 0;
+                    UNITY_BRANCH
+                    if (met > 0.0)
+                    {
+                        float sceneHit = LinearEyeDepth(tex2Dlod(_CameraDepthTexture, float4(hit, 0.0, 0.0)).r);
+                        float2 edge = min(hit, 1.0 - hit);
+                        met *= q.z > 0.3 && q.z > sceneHit - (max(0.5, 0.03 * sceneHit) + 0.05 * dist) ? 1.0 : 0.0;
+                        met *= smoothstep(0.0, 0.06, min(edge.x, edge.y));
+                        c = tex2Dlod(_VWWetScene, float4(hit, 0.0, 0.0)).rgb;
+                    }
+                    weightSum += w;
+                    hitWeight += met > 0.0 ? w : 0.0;
+                    sureSum += w * met;
+                    colourSum += w * met * c;
+                    hitSum += w * met * hit;
+                    distSum += w * met * dist;
+                    hitZSum += w * met * q.z;
+                }
+                float4 result = float4(0, 0, 0, 0);
+                UNITY_BRANCH
+                if (sureSum > 1e-4)
+                {
+                    float inv = 1.0 / sureSum;
+                    // A puddle: the hits' own colours averaged, sharp. A rough film: read round the hits' middle, blurred
+                    // by its cone (HitColour, as the full-size trace).
+                    float hitZ = hitZSum * inv, dist = distSum * inv;
+                    float across = dist * cone * 0.5 * _ScreenParams.y * unity_CameraProjection._m11 / max(hitZ, 0.3);
+                    float3 colour = colourSum * inv;
+                    UNITY_BRANCH
+                    if (across > 1.0)
+                        colour = HitColour(hitSum * inv, dist, hitZ, cone);
+                    // How sure: the hits' own (their edge and distance fades), times how many of the traces met (by weight), full from
+                    // half of them. A trace that stepped past a thin side (its staggered start) is not "nothing there":
+                    // counted as such, it dimmed every other pixel of the 2x2 and drew a fixed checker over the mirror.
+                    float coverage = saturate(2.0 * hitWeight / max(weightSum, 1e-4));
+                    result = float4(colour, sureSum / max(hitWeight, 1e-4) * coverage);
+                }
+                return result;
             }
 
             float4 frag(v2f i) : SV_Target
@@ -440,10 +607,20 @@ Shader "VolumetricClouds/WetGround"
                 UNITY_BRANCH
                 if (_VWWet.w > 0.5 && traceWeight > 0.05)
                 {
-                    float noise = frac(52.9829189 * frac(dot(i.pos.xy, float2(0.06711056, 0.00583715))));
                     float cone = 2.0 * alphaW / max(1.0 - alphaW * alphaW, 1e-3);
                     float3 rv = mul((float3x3)unity_WorldToCamera, r);
-                    float4 traced = Trace(pv + mul((float3x3)unity_WorldToCamera, nw) * (0.002 * pv.z), rv, frac(noise * 3.7), cone);
+                    float3 from = pv + mul((float3x3)unity_WorldToCamera, nw) * (0.002 * pv.z);
+                    float4 traced = float4(0, 0, 0, 0);
+                    UNITY_BRANCH
+                    if (_VWWetHalf > 0.5)
+                    {
+                        traced = Traced(i.pos.xy, from, rv, eye, n.y, cone);
+                    }
+                    else
+                    {
+                        float noise = frac(52.9829189 * frac(dot(i.pos.xy, float2(0.06711056, 0.00583715))));
+                        traced = Trace(from, rv, frac(noise * 3.7), cone);
+                    }
                     reflected = lerp(reflected, traced.rgb, traced.a * traceWeight);
                 }
 
@@ -474,6 +651,36 @@ Shader "VolumetricClouds/WetGround"
                 // the ground is wet, and never where the water's check dried the ground).
                 return lerp(float4(0, 0, 0, 1), wetResult, max(wet, puddle * saturate(wet * 4.0)));
             }
+            ENDCG
+
+        // Pass 0: every pixel of the picture, wet (see the top).
+        Pass
+        {
+            ZWrite Off
+            ZTest Always
+            Cull Off
+            Blend One SrcAlpha
+            ColorMask RGB
+
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.5   // not 4.0: no Metal code at 4.0 in Unity 5.6 (see CloudRaymarch.shader)
+            ENDCG
+        }
+
+        // Pass 1 (2026-12-04): the mirror rays at half the picture's size, into _VWWetTrace (fragTrace); pass 0 then
+        // reads them instead of tracing its own.
+        Pass
+        {
+            ZWrite Off
+            ZTest Always
+            Cull Off
+
+            CGPROGRAM
+            #pragma vertex vertTrace
+            #pragma fragment fragTrace
+            #pragma target 3.5
             ENDCG
         }
     }

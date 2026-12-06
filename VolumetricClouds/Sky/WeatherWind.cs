@@ -67,10 +67,10 @@ namespace VolumetricClouds.Sky
             get { return _asked; }
         }
 
-        /// <summary>Something needs the city's wind: the trees' wind is on, or another mod reads it.</summary>
+        /// <summary>Something needs the city's wind: the trees' wind is on, fallen leaves are (2026-12-04), or another mod reads it.</summary>
         internal static bool Wanted
         {
-            get { return _asked || (Settings.TreeWind != null && Settings.TreeWind.value) || RainWanted; }
+            get { return _asked || (Settings.TreeWind != null && Settings.TreeWind.value) || RainWanted || FallenLeaves.WantsWind; }
         }
 
         /// <summary>(2026-11-15) Wind on the rain is on and it is raining (Sky.RainDrops reads the wind).</summary>
@@ -215,6 +215,8 @@ namespace VolumetricClouds.Sky
                     readers = "the trees";
                 if (RainWanted)
                     readers += (readers.Length > 0 ? ", " : "") + "the rain";
+                if (FallenLeaves.WantsWind)
+                    readers += (readers.Length > 0 ? ", " : "") + "the fallen leaves";
                 if (_asked)
                     readers += (readers.Length > 0 ? " and " : "") + "another mod reading it";
                 Log.Msg("wind: the city's wind is " + Describe() + " -- followed by " + readers);
@@ -230,7 +232,7 @@ namespace VolumetricClouds.Sky
             _advanced = false;
             _loggedKind = null;
             Overridden = false;
-            Log.Msg("wind: the city's wind stopped (the trees' wind is off, the rain needs none, and no other mod reads it)");
+            Log.Msg("wind: the city's wind stopped (the trees' wind is off, the rain and the fallen leaves need none, and no other mod reads it)");
         }
 
         /// <summary>A new city starts from its own weather, and with nothing asking for the wind.</summary>

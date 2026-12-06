@@ -46,6 +46,19 @@ namespace VolumetricClouds.Sky
         private static readonly int IdHorizon = Shader.PropertyToID("_VWWetHorizon");
         private static readonly int IdHue = Shader.PropertyToID("_VWWetHue");
         private static readonly int IdPublished = Shader.PropertyToID("_VWWetDrawn");
+        private static readonly int IdTrace = Shader.PropertyToID("_VWWetTrace");
+        private static readonly int IdHalf = Shader.PropertyToID("_VWWetHalf");
+
+        /// <summary>
+        /// (2026-12-04, his "the reflections are great but a little grainy ... see if the performance pass can fix them")
+        /// The mirror rays traced once per 2x2 pixels (the shader's pass 1, into a half-size target) and each pixel's
+        /// reflection rebuilt from the four round it: no grain, a quarter of the rays. False = every pixel traces its own,
+        /// as before (kept to compare: set by the editor bench, no row).
+        /// </summary>
+        internal static bool HalfSizeTrace = true;
+
+        /// <summary>The buffer as built: with pass 1 (the half-size trace) or not.</summary>
+        private bool _builtHalf;
 
         private CloudDensityField _field;
         private Material _material;
@@ -236,17 +249,29 @@ namespace VolumetricClouds.Sky
 
         private void Attach(Camera camera)
         {
-            if (_attachedTo == camera && _buffer != null)
+            bool half = HalfTraced();
+            if (_attachedTo == camera && _buffer != null && _builtHalf == half)
                 return;
 
             Detach(null);
 
+            // The traces' target: half the picture's size whatever it is (a dynamic resolution's render too, at each of
+            // its renders), colour only (no depth bound: nothing tests against it), read texel by texel.
             _buffer = new CommandBuffer { name = BufferName };
             _buffer.GetTemporaryRT(IdScene, -1, -1, 0, FilterMode.Bilinear, RenderTextureFormat.DefaultHDR, RenderTextureReadWrite.Linear);
             _buffer.Blit(BuiltinRenderTextureType.CameraTarget, IdScene);
+            if (half)
+            {
+                _buffer.GetTemporaryRT(IdTrace, -2, -2, 0, FilterMode.Point, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
+                _buffer.SetRenderTarget(IdTrace);
+                _buffer.DrawMesh(_quad, Matrix4x4.identity, _material, 0, 1);
+            }
             _buffer.SetRenderTarget(BuiltinRenderTextureType.CameraTarget);
             _buffer.DrawMesh(_quad, Matrix4x4.identity, _material, 0, 0);
+            if (half)
+                _buffer.ReleaseTemporaryRT(IdTrace);
             _buffer.ReleaseTemporaryRT(IdScene);
+            _builtHalf = half;
 
             // The names of the buffers already there, once: what this pass sees under it.
             CommandBuffer[] there = camera.GetCommandBuffers(Event);
@@ -263,7 +288,8 @@ namespace VolumetricClouds.Sky
 
             Log.Msg("wet ground: on -- on '" + camera.name + "' after its final pass" +
                     (there.Length > 0 ? ", behind " + there.Length + " other buffer(s) there: " + names : "") +
-                    "; reflections " + (TraceLevel() > 0 ? "traced (" + (TraceLevel() > 1 ? 32 : 20) + " steps)" : "sky only (Low quality)"));
+                    "; reflections " + (TraceLevel() > 0 ? "traced (" + (TraceLevel() > 1 ? 32 : 20) + " steps, " +
+                    (half ? "once per 2x2 pixels" : "every pixel") + ")" : "sky only (Low quality)"));
         }
 
         private void Detach(string why)
@@ -282,6 +308,12 @@ namespace VolumetricClouds.Sky
                 _loggedState = why;
                 Log.Msg("wet ground: off -- " + why);
             }
+        }
+
+        /// <summary>The rays are traced at half size: traced at all (not Low) and HalfSizeTrace.</summary>
+        private static bool HalfTraced()
+        {
+            return HalfSizeTrace && TraceLevel() > 0;
         }
 
         /// <summary>0 sky only (Low), 1 traced 20 steps (Medium), 2 traced 32 steps (High and Custom).</summary>
@@ -307,6 +339,8 @@ namespace VolumetricClouds.Sky
             // takes the map's share at the pixel first, then clamps and curves as PuddleShare does (1.6.1; before, x was
             // clamp01(wetness x row) and y PuddleShare(x), the same where the share is 1).
             _material.SetVector(IdWet, new Vector4(unclamped, PuddleMost, (float)_clock, TraceLevel()));
+            // As the buffer was built (Attach rebuilds it when the quality or the switch changes).
+            _material.SetFloat(IdHalf, _builtHalf ? 1f : 0f);
 
             bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
             DayNightProperties properties = DayNightProperties.instance;
