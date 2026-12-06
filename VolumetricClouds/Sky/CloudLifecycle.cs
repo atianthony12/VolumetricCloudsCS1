@@ -865,9 +865,10 @@ namespace VolumetricClouds.Sky
         /// </summary>
         private static Vector2Like Offset(int n, int layer, float start, float window, float snap)
         {
-            float[] h = CellHashXY((float)n, (float)layer, (float)CycleRepeat);
-            float x = start + h[0] * window;
-            float y = start + h[1] * window;
+            float h0, h1;
+            CellHashXY((float)n, (float)layer, (float)CycleRepeat, out h0, out h1);
+            float x = start + h0 * window;
+            float y = start + h1 * window;
             if (snap > 0f)
             {
                 x = (float)Math.Floor(x / snap) * snap;
@@ -887,8 +888,9 @@ namespace VolumetricClouds.Sky
             // itself: a shift of the lattice would give every city the same values, moved (measured 2026-11-25).
             float xm = x - repeat * (float)Math.Floor(x / repeat);
             float ym = y - repeat * (float)Math.Floor(y / repeat);
-            float[] h = CellHashXY(xm + 64f * saltX, ym + 64f * saltY, SaltRepeat);
-            return h[0];
+            float h0, h1;
+            CellHashXY(xm + 64f * saltX, ym + 64f * saltY, SaltRepeat, out h0, out h1);
+            return h0;
         }
 
         /// <summary>The seeded hash's own repeat (whole ids: the seed's 64-step offsets stay inside it for 31 x 31 seeds).</summary>
@@ -896,9 +898,11 @@ namespace VolumetricClouds.Sky
 
         /// <summary>
         /// CloudCommon.cginc's CellHash (Hoskins' hash, no sines), float for float: three numbers 0..1 for the cell (x, y) of a
-        /// lattice that repeats every <paramref name="repeat"/> cells. Returned as an array of the first two.
+        /// lattice that repeats every <paramref name="repeat"/> cells. The first two returned through out (2026-12-06: it
+        /// returned a new float[2] per call, ~177 000 a second = ~8 MB/s of garbage, a fifth of the game's: Real Light's
+        /// allocation probe).
         /// </summary>
-        private static float[] CellHashXY(float x, float y, float repeat)
+        private static void CellHashXY(float x, float y, float repeat, out float r0, out float r1)
         {
             x -= repeat * (float)Math.Floor(x / repeat);
             y -= repeat * (float)Math.Floor(y / repeat);
@@ -915,9 +919,8 @@ namespace VolumetricClouds.Sky
             p2 += d;
 
             // frac((p3.xxy + p3.yzz) * p3.zyx)
-            float r0 = Frac((p0 + p1) * p2);
-            float r1 = Frac((p0 + p2) * p1);
-            return new float[] { r0, r1 };
+            r0 = Frac((p0 + p1) * p2);
+            r1 = Frac((p0 + p2) * p1);
         }
 
         private static float Frac(float v)
