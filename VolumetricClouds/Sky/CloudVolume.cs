@@ -51,7 +51,8 @@ namespace VolumetricClouds.Sky
         /// halos, water and the game's particle effects (smoke) are inside the fog, and a few queues
         /// before the clouds' late draw. 1.4.0 moved the particles in between (smoke over the fog);
         /// 1.5.0 put them back (smoke drawn over the fog looked worse than smoke hidden by it). The
-        /// lightning bolt goes before both (<see cref="CloudsQueue"/>).
+        /// lightning bolt goes before both (<see cref="CloudsQueue"/>). One exception: the game's
+        /// snowflakes, all within metres of the camera, go after both (GameRain.SnowQueue).
         /// </summary>
         public const int AirQueue = LateQueue - 5;
 

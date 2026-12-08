@@ -41,6 +41,18 @@ namespace VolumetricClouds.Sky
     /// original would miss. The copies are private fields, read by reflection every time (the
     /// component makes new ones whenever it is enabled again).
     ///
+    /// THE FLAKES' DRAW ORDER (2026-12-08, a player: snow showed only over the buildings and the
+    /// sky). The flakes' materials (RainParticleX/Y/Z, shader 'Custom/RainParticle') carry the
+    /// queue 2504 (Geometry+504, read out of the game's asset file): drawn with the sky, before
+    /// our clouds' early draw (CloudVolume.EarlyQueue, 2520) and the air (AirQueue: fog, snow
+    /// curtains). Both are laid over the screen by the depth of what is BEHIND the flakes, so
+    /// flakes a few metres from the camera were covered by all the fog and snowfall down to the
+    /// ground -- gone over the ground, showing only where that path is short (nearby buildings,
+    /// the sky between the clouds). On a winter map, while our weather draws, their copies are drawn at <see cref="SnowQueue"/>
+    /// instead, with our rain streaks: after the clouds and the air. Rain never had this: its
+    /// streaks are ours (RainDrops, Transparent+110). The same rules as the rest: only a copy
+    /// still at the queue we set is put back, and a copy given another queue since is left.
+    ///
     /// NEVER FIGHT ANOTHER MOD (1.3.0, the author: "I just want to make sure that the user's game
     /// doesn't crash with both mods"). Only what this class changed is ever changed back, and
     /// only while it is still as we left it. In normal play the game itself never switches these
@@ -74,6 +86,12 @@ namespace VolumetricClouds.Sky
 
         /// <summary>Metres above the cloud base over which the snow near the camera fades out: none is made up there.</summary>
         private const float AboveBase = 200f;
+
+        /// <summary>
+        /// The game's snowflakes' queue on a winter map: with our rain streaks (RainDrops.shader's
+        /// Transparent+110), after the clouds and the air (the remarks say why).
+        /// </summary>
+        internal const int SnowQueue = CloudVolume.LateQueue + 10;
 
         private static readonly int IdRainIntensity = Shader.PropertyToID("_RainIntensity");
 
@@ -120,6 +138,12 @@ namespace VolumetricClouds.Sky
         private float _nextLogTime;
         private bool _hooked;
 
+        // The flakes' copies drawn at SnowQueue: per renderer x copy, the instance moved and its old queue.
+        private Material[] _lifted;
+        private int[] _liftedFrom;
+        private bool[] _liftLeft;
+        private bool _loggedLift;
+
         private void Start()
         {
             Camera.onPreCull += ScaleSnow;
@@ -142,6 +166,7 @@ namespace VolumetricClouds.Sky
                     Restore();
 
                 UpdateSnow();
+                LiftSnow();
             }
             catch (Exception e)
             {
@@ -464,6 +489,15 @@ namespace VolumetricClouds.Sky
 
             try
             {
+                PutBackSnow();
+            }
+            catch (Exception again)
+            {
+                Log.Error("game snow: putting the snowflakes' draw order back failed", again);
+            }
+
+            try
+            {
                 Restore();
             }
             catch (Exception again)
@@ -549,6 +583,105 @@ namespace VolumetricClouds.Sky
             }
         }
 
+        /// <summary>
+        /// On a winter map, while our clouds and air draw, the flakes' copies go to <see cref="SnowQueue"/> (the
+        /// remarks say why), whether or not our snow is on: the clouds and the fog cover them all the same.
+        /// Otherwise (weather hidden, not a winter map) put back. A copy the game made anew (its OnEnable) is
+        /// moved again; one given another queue since is left.
+        /// </summary>
+        private void LiftSnow()
+        {
+            FieldInfo[] copies = CloudRain.IsSnow && CloudVolume.IsActive && _particles != null && _particles.Length > 0 ? Copies() : null;
+            if (copies == null)
+            {
+                PutBackSnow();
+                return;
+            }
+
+            int slots = _particles.Length * copies.Length;
+            if (_lifted == null || _lifted.Length != slots)
+            {
+                PutBackSnow();
+                _lifted = new Material[slots];
+                _liftedFrom = new int[slots];
+                _liftLeft = new bool[slots];
+            }
+
+            for (int i = 0; i < _particles.Length; i++)
+            {
+                RainParticleProperties particles = _particles[i];
+                if (particles == null || _particlesLeft[i])
+                    continue;
+
+                for (int c = 0; c < copies.Length; c++)
+                {
+                    int k = i * copies.Length + c;
+                    if (_liftLeft[k])
+                        continue;
+
+                    Material material = copies[c].GetValue(particles) as Material;
+                    if (material == null)
+                        continue;
+
+                    if ((object)_lifted[k] == material)
+                    {
+                        if (material.renderQueue != SnowQueue)
+                        {
+                            // Set again by something else since: theirs stays.
+                            _liftLeft[k] = true;
+                            _lifted[k] = null;
+                            Log.Msg("game snow: the snowflakes' material '" + material.name + "' was given queue " + material.renderQueue +
+                                    " by something else; it is left as it is for this city");
+                        }
+
+                        continue;
+                    }
+
+                    // A copy we have not seen: the first, or one the game made anew.
+                    int was = material.renderQueue;
+                    if (was >= SnowQueue)
+                        continue;
+
+                    _lifted[k] = material;
+                    _liftedFrom[k] = was;
+                    material.renderQueue = SnowQueue;
+                    if (!_loggedLift)
+                    {
+                        _loggedLift = true;
+                        Log.Msg("game snow: the snowflakes ('" + material.name + "', shader '" + (material.shader != null ? material.shader.name : "null") +
+                                "') were drawn at queue " + was + ", under our clouds (" + CloudVolume.EarlyQueue + ") and the fog and snowfall (" +
+                                CloudVolume.AirQueue + "), which hid them over the ground; now drawn at " + SnowQueue + ", after both");
+                    }
+                }
+            }
+        }
+
+        /// <summary>The flakes' copies back at their own queue, where still at ours.</summary>
+        private void PutBackSnow()
+        {
+            if (_lifted == null)
+                return;
+
+            bool any = false;
+            for (int k = 0; k < _lifted.Length; k++)
+            {
+                Material material = _lifted[k];
+                _lifted[k] = null;
+                if (material == null)
+                    continue;
+
+                if (material.renderQueue == SnowQueue)
+                    material.renderQueue = _liftedFrom[k];
+                any = true;
+            }
+
+            if (any && _loggedLift)
+            {
+                _loggedLift = false;
+                Log.Msg("game snow: the snowflakes are back at the game's own draw order");
+            }
+        }
+
         /// <summary>The particle renderer's three material copies, or null (logged once) if the game has no such fields.</summary>
         private static FieldInfo[] Copies()
         {
@@ -604,6 +737,15 @@ namespace VolumetricClouds.Sky
                 Camera.onPreCull -= ScaleSnow;
 
             _scalingSnow = false;
+
+            try
+            {
+                PutBackSnow();
+            }
+            catch (Exception e)
+            {
+                Log.Error("game snow: could not put the snowflakes' draw order back on unload", e);
+            }
 
             try
             {

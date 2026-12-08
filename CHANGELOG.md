@@ -39,6 +39,8 @@ below; the mods list shows it after the mod's name, and the first line of
 - Light flares: the rays and the glow close around lights that shine in every direction no longer fade away when
   seen from one side. They now show at full strength from every side. Street lamps and other spotlights look exactly
   as before.
+- Snow on winter maps: the falling snowflakes near the camera show over the whole view again. The clouds, fog and
+  distant snowfall were drawn over them, so they only showed against the sky and nearby buildings. Rain was not affected.
 
 ## 1.6.1 — 2026-11-20
 
