@@ -61,7 +61,7 @@
 // Batched light mesh vertex layout (written by LightEffect.PopulateGroupData):
 //   POSITION   a corner of the light's bounding quad, in group space
 //   NORMAL     the light's WORLD position
-//   TANGENT    xyz = light direction, w = spot parameter
+//   TANGENT    xyz = light direction, w = spot parameter (-cos(half angle); 100000 = not a spot, xyz (0,0,1))
 //   TEXCOORD0  x = 1 / range^2, y = intensity
 //   TEXCOORD1  x = switch-on threshold (also the blink phase), y = blink pattern index
 //   TEXCOORD2  location in _ObjectColorMap (per-building state; alpha 0 = lights off)
@@ -203,8 +203,13 @@ Shader "VolumetricClouds/LightHalo"
                 // Dynamic: wider in fog, as the halo's falloff (its exponent 1 - 0.2 fog).
                 float glareWide = _HaloGlareDynamic > 0.5 ? 1.0 / max(1.0 - 0.2 * max(_HaloFog, 0.0), 0.5) : 1.0;
                 float glareCore = GLARE_CORE * max(_HaloGlareSize, 0.05) * glareWide;
+                // A POINT light (not a spot) comes with axis (0,0,1), spot value 100000 and alpha 0
+                // (PopulateGroupData): it shines every way, so facing 1. Read as a spot, it was a lamp
+                // aimed along world +Z, and its flare and glare vanished with the camera on its -Z side
+                // (the game's camera rotation 0; 2026-12-08).
+                // A spot's value is -cos(half its angle), never over 1.
                 float cosCamera = dot(toCamera * rsqrt(max(dist2, 1e-6)), v.axis.xyz);
-                float glareFacing = lerp(Smooth01(saturate(0.5 + 0.5 * cosCamera)), 1.0, saturate(v.color.a));
+                float glareFacing = lerp(Smooth01(saturate(0.5 + 0.5 * cosCamera)), 1.0, v.axis.w > 1.0 ? 1.0 : saturate(v.color.a));
                 float glarePeak = GLARE_PEAK * max(_HaloGlare, 0.0) * glareFacing
                                 * (1.0 - smoothstep(glareRange, 2.0 * glareRange, dist));
 

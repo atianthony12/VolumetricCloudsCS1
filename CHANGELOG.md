@@ -36,6 +36,9 @@ below; the mods list shows it after the mod's name, and the first line of
   taken for soil: they stay shiny and keep their puddles. Where the light is the colour assumed, the puddles stay where
   they were.
 - Trees, poles and cars mirrored in puddles keep their shape instead of trailing dark smudges down the water.
+- Light flares: the rays and the glow close around lights that shine in every direction no longer fade away when
+  seen from one side. They now show at full strength from every side. Street lamps and other spotlights look exactly
+  as before.
 
 ## 1.6.1 — 2026-11-20
 

@@ -148,8 +148,10 @@ Shader "VolumetricClouds/LightHaloDynamic"
                 float glareRange = max(_HaloGlareDistance, 1.0);
                 float glareWide = _HaloGlareDynamic > 0.5 ? 1.0 / max(1.0 - 0.2 * max(_HaloFog, 0.0), 0.5) : 1.0;
                 float glareCore = GLARE_CORE * max(_HaloGlareSize, 0.05) * glareWide;
+                // A point light (not a spot): axis (0,0,1), spot value 100000, alpha 0 (DrawLight):
+                // facing 1, as in LightHalo.shader (2026-12-08).
                 float cosCamera = dot(towards, _LightDir[index].xyz);
-                float glareFacing = lerp(Smooth01(saturate(0.5 + 0.5 * cosCamera)), 1.0, saturate(_LightColor[index].a));
+                float glareFacing = lerp(Smooth01(saturate(0.5 + 0.5 * cosCamera)), 1.0, _LightDir[index].w > 1.0 ? 1.0 : saturate(_LightColor[index].a));
                 float glarePeak = (lamp ? GLARE_PEAK * max(_HaloGlare, 0.0) : 0.0) * glareFacing
                                 * (1.0 - smoothstep(glareRange, 2.0 * glareRange, dist));
 
