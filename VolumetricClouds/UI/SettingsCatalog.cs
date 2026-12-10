@@ -1037,12 +1037,16 @@ namespace VolumetricClouds.UI
                         int shadows = SystemReport.GameLevel(global::Settings.shadowsQuality);
                         int detail = SystemReport.GameLevel(global::Settings.levelOfDetail);
                         int textures = SystemReport.GameLevel(global::Settings.texturesQuality);
-                        int memory = SystemInfo.graphicsMemorySize;
+                        bool isMacMetal = (Application.platform == RuntimePlatform.OSXPlayer || Application.platform == RuntimePlatform.OSXEditor)
+                            && SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Metal;
+                        int rawMemory = SystemInfo.graphicsMemorySize;
+                        int memory = QualityChoice.EffectiveVideoMemoryMB(rawMemory, SystemInfo.systemMemorySize, SystemInfo.graphicsDeviceName, isMacMetal);
                         string why;
                         pick = QualityChoice.Pick(shadows, detail, textures, memory, out why);
                         Log.Msg("quality preset for this computer: " + PresetName(pick) + " (" + why + "; the game's shadows=" +
-                                shadows + " levelOfDetail=" + detail + " textures=" + textures + ", graphics memory " + memory +
-                                " MB) -- a new install starts on it, and Reset all puts it back");
+                                shadows + " levelOfDetail=" + detail + " textures=" + textures + ", graphics memory " + rawMemory +
+                                " MB" + (memory != rawMemory ? " [Apple Silicon unified RAM " + SystemInfo.systemMemorySize + " MB]" : "") +
+                                ") -- a new install starts on it, and Reset all puts it back");
                     }
                     catch (Exception e)
                     {

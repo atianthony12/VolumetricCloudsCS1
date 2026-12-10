@@ -49,6 +49,23 @@ Check "the game's level of detail medium: Medium" ($r[0] -eq 1) $r[1]
 $r = Pick 3 2 0 8000
 Check "the game's textures low: Low" ($r[0] -eq 0) $r[1]
 
+# Apple Silicon unified memory on macOS Metal (Unity 5.6 reports 1024 MB VRAM on 16-128 GB Macs).
+$m = [VolumetricClouds.UI.QualityChoice]::EffectiveVideoMemoryMB(1024, 65536, "Apple M3 Max", $true)
+$r = Pick 3 2 2 $m
+Check "64 GB Apple M3 Max reporting 1024 MB on macOS Metal: Medium" (($m -eq 0) -and ($r[0] -eq 1)) $r[1]
+$m = [VolumetricClouds.UI.QualityChoice]::EffectiveVideoMemoryMB(1024, 16384, "Apple M2", $true)
+$r = Pick 3 2 2 $m
+Check "16 GB Apple M2 reporting 1024 MB on macOS Metal: Medium" (($m -eq 0) -and ($r[0] -eq 1)) $r[1]
+$m = [VolumetricClouds.UI.QualityChoice]::EffectiveVideoMemoryMB(1024, 8192, "Apple M1", $true)
+$r = Pick 3 2 2 $m
+Check "8 GB Apple M1 reporting 1024 MB on macOS Metal: stays Low" (($m -eq 1024) -and ($r[0] -eq 0)) $r[1]
+$m = [VolumetricClouds.UI.QualityChoice]::EffectiveVideoMemoryMB(1024, 16384, "Intel Iris Pro", $true)
+$r = Pick 3 2 2 $m
+Check "16 GB Intel Mac reporting 1024 MB on macOS Metal: stays Low" (($m -eq 1024) -and ($r[0] -eq 0)) $r[1]
+$m = [VolumetricClouds.UI.QualityChoice]::EffectiveVideoMemoryMB(1024, 65536, "Apple M3 Max", $false)
+$r = Pick 3 2 2 $m
+Check "non-macOS-Metal reporting 1024 MB: unchanged (Low)" (($m -eq 1024) -and ($r[0] -eq 0)) $r[1]
+
 "=== the presets' drawing size and extras (1.6.1) ==="
 $q = [VolumetricClouds.UI.QualityChoice]
 # Sky.SmootherSize's values: Half 0, ByScreen 1, Third 2, Quarter 3.
