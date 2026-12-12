@@ -21,6 +21,29 @@ namespace VolumetricClouds.UI
         /// <summary>A card with less graphics memory than this (MB) starts on Low: 4 GB cards report 4096, or a little under.</summary>
         public const int LowMemoryMB = 3800;
 
+        /// <summary>
+        /// Unity 5.6 reports 1024 MB of graphics memory on macOS Metal Apple Silicon Macs regardless
+        /// of unified RAM size (16-128 GB). Treat that fallback readout as unknown (0) on 16+ GB
+        /// Apple Silicon Macs so they are not misclassified as 1 GB GPUs and forced onto Low, while
+        /// keeping 8 GB Apple Silicon Macs and 1-2 GB Intel/Windows/Linux GPUs unchanged.
+        /// </summary>
+        public const int AppleSiliconUnifiedSystemMemoryMB = 12288;
+
+        public static int EffectiveVideoMemoryMB(int graphicsMemoryMB, int systemMemoryMB, string graphicsDeviceName, bool isMacMetal)
+        {
+            if (isMacMetal &&
+                graphicsMemoryMB > 0 &&
+                graphicsMemoryMB <= 1024 &&
+                systemMemoryMB >= AppleSiliconUnifiedSystemMemoryMB &&
+                graphicsDeviceName != null &&
+                graphicsDeviceName.StartsWith("Apple ", System.StringComparison.OrdinalIgnoreCase))
+            {
+                return 0;
+            }
+
+            return graphicsMemoryMB;
+        }
+
         public const int Low = 0;
         public const int Medium = 1;
         public const int High = 2;
