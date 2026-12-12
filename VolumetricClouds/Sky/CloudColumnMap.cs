@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using UnityEngine;
 
 namespace VolumetricClouds.Sky
@@ -31,9 +32,11 @@ namespace VolumetricClouds.Sky
     /// <see cref="Columns"/> stays null and lightning keeps its old 2D test -- one log line.
     ///
     /// The readback (ReadPixels) waits for the GPU's queued frames: 3.5-86 ms of the main thread, median 69, in the author's
-    /// game, when it was read once a second (1.6.1's first build). Unity 5.6 has no asynchronous readback (checked by
-    /// reflection: no AsyncGPUReadback or GPU fence in the game's UnityEngine), so it is read as rarely as the map allows. Dynamic
-    /// Resolution: none of this is screen-sized; its own target is fixed, made once.
+    /// game, when it was read once a second (1.6.1's first build). Unity 5.6 has no built-in asynchronous readback (checked by
+    /// reflection: no AsyncGPUReadback or GPU fence in the game's UnityEngine), so it is read as rarely as the map allows,
+    /// and on macOS Metal <see cref="MetalAsyncReadback"/> reads the backing MTLTexture into a shared MTLBuffer asynchronously
+    /// without calling ReadPixels (falling back to ReadPixels if unavailable). Dynamic Resolution: none of this is
+    /// screen-sized; its own target is fixed, made once.
     /// </remarks>
     public sealed class CloudColumnMap
     {
@@ -77,11 +80,35 @@ namespace VolumetricClouds.Sky
         private Material _material;
         private RenderTexture _target;
         private Texture2D _read;
+        private MetalAsyncReadback _metalReadback;
+        private bool _metalDisabled;
+        private bool _pending;
+        private bool _pendingStale;
+        private bool _pendingBlitQueued;
+        private PendingSnapshot _pendingState;
         private CloudColumns _columns;
         private bool _failed;
         private bool _loggedFirst;
         private int _drawn;
         private double _readMs;
+
+        private struct PendingSnapshot
+        {
+            public int DispatchFrame;
+            public int Size;
+            public float Side, Texel, Bottom, Top;
+            public int Steps;
+            public double DriftX, DriftZ, WindX, WindZ;
+            public CloudDensityField Field;
+            public int Version, Revision;
+            public Texture Noise, Cumulus, Mix, Detail;
+            public double Clock;
+            public long Jumps;
+            public bool Plus;
+            public float Cover, Density;
+            public string Why;
+            public double DrawMs, BlitMs;
+        }
 
         private CloudColumnMap(Shader whole, Shader lite)
         {
@@ -142,6 +169,12 @@ namespace VolumetricClouds.Sky
             if (!paused)
                 _awake += Time.deltaTime;
 
+            if (_pending)
+            {
+                AdvancePending(field, noise);
+                return;
+            }
+
             if (Time.time > _wantedUntil)
             {
                 // Lightning stopped: the map is kept but not used; when lightning comes back, it is judged again first.
@@ -184,7 +217,8 @@ namespace VolumetricClouds.Sky
             if (input)
                 _trusted = false;
 
-            if (!Ensure())
+            bool useMetalAsync = !_metalDisabled && MetalAsyncReadback.Supported;
+            if (!Ensure(!useMetalAsync))
                 return;
 
             // Fixed on the city: centred on the world's origin.
@@ -201,8 +235,58 @@ namespace VolumetricClouds.Sky
             _material.SetVector(IdColumnRect, new Vector4(cx, cz, Side, CloudShaderParams.DetailLod(texel)));
             _material.SetFloat(IdColumnSteps, steps);
 
+            PendingSnapshot snap = new PendingSnapshot
+            {
+                DispatchFrame = Time.frameCount,
+                Size = Size,
+                Side = Side,
+                Texel = texel,
+                Bottom = bottom,
+                Top = top,
+                Steps = steps,
+                DriftX = driftX,
+                DriftZ = driftZ,
+                WindX = CloudWind.X,
+                WindZ = CloudWind.Z,
+                Field = field,
+                Version = field.Version,
+                Noise = noise,
+                Cumulus = CloudStyle.Texture,
+                Mix = CloudMixMap.Map,
+                Detail = CloudDetail.Texture,
+                Revision = Setting.CloudRevision,
+                Clock = CloudLifecycle.Clock,
+                Jumps = CloudLifecycle.Jumps,
+                Plus = CloudShaders.PlusOn && !CloudShaders.Lite,
+                Cover = cover,
+                Density = density,
+                Why = why,
+            };
+
+            if (useMetalAsync)
+            {
+                RenderTexture prevAsync = RenderTexture.active;
+                Stopwatch drawClock = Stopwatch.StartNew();
+                try
+                {
+                    RenderTexture.active = _target;
+                    GL.Clear(false, true, new Color(0f, 0f, 0f, 0f));
+                    Graphics.Blit(null, _target, _material);
+                }
+                finally
+                {
+                    RenderTexture.active = prevAsync;
+                }
+                snap.DrawMs = drawClock.Elapsed.TotalMilliseconds;
+                _pendingState = snap;
+                _pending = true;
+                _pendingStale = false;
+                _pendingBlitQueued = false;
+                return;
+            }
+
             RenderTexture previous = RenderTexture.active;
-            System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+            Stopwatch clock = Stopwatch.StartNew();
             Color32[] pixels;
             try
             {
@@ -235,45 +319,166 @@ namespace VolumetricClouds.Sky
                 return;
             }
 
+            PublishColumns(columns, snap, true, false, _drawMs, 0.0, _fetchMs, _decodeMs, 0);
+        }
+
+        private void AdvancePending(CloudDensityField field, Texture3D noise)
+        {
+            if (Time.time > _wantedUntil)
+                _trusted = false;
+
+            bool pendingInputChanged =
+                field != _pendingState.Field || field.Version != _pendingState.Version || noise != _pendingState.Noise ||
+                CloudStyle.Texture != _pendingState.Cumulus || CloudMixMap.Map != _pendingState.Mix ||
+                CloudDetail.Texture != _pendingState.Detail || Setting.CloudRevision != _pendingState.Revision ||
+                (CloudShaders.PlusOn && !CloudShaders.Lite) != _pendingState.Plus || _pendingState.Size != Size ||
+                CloudLifecycle.Jumps != _pendingState.Jumps;
+            if (pendingInputChanged)
+            {
+                _pendingStale = true;
+                _trusted = false;
+            }
+
+            if (!_pendingBlitQueued)
+            {
+                if (_target == null || !_target.IsCreated())
+                {
+                    if (_metalReadback != null)
+                        _metalReadback.InvalidateTarget();
+                    ClearPending();
+                    return;
+                }
+                if (Time.frameCount - _pendingState.DispatchFrame < MetalAsyncReadback.DispatchDelayFrames)
+                    return;
+
+                if (_metalReadback == null)
+                    _metalReadback = new MetalAsyncReadback();
+
+                Stopwatch blitClock = Stopwatch.StartNew();
+                string error;
+                bool queued = _metalReadback.BeginBlit(_target, _pendingState.Size, _pendingState.Size, out error);
+                _pendingState.BlitMs = blitClock.Elapsed.TotalMilliseconds;
+                if (!queued)
+                {
+                    DisableMetalAsync("BeginBlit failed (" + error + ")");
+                    ClearPending();
+                    return;
+                }
+                _pendingBlitQueued = true;
+                return;
+            }
+
+            Color32[] pixels;
+            double copyMs;
+            string pollError;
+            MetalAsyncReadback.PollStatus status = _metalReadback.TryComplete(out pixels, out copyMs, out pollError);
+            if (status == MetalAsyncReadback.PollStatus.Pending)
+                return;
+
+            PendingSnapshot snap = _pendingState;
+            bool stale = _pendingStale;
+            ClearPending();
+
+            if (status != MetalAsyncReadback.PollStatus.Completed || pixels == null)
+            {
+                DisableMetalAsync("readback failed (" + (pollError ?? status.ToString()) + ")");
+                return;
+            }
+            if (stale)
+                return;
+
+            Stopwatch decodeClock = Stopwatch.StartNew();
+            CloudColumns columns = CloudColumns.DecodePixels(pixels, snap.Size, 0f, 0f, snap.Side, snap.Bottom, snap.Top, snap.DriftX, snap.DriftZ);
+            double decodeMs = decodeClock.Elapsed.TotalMilliseconds;
+            if (columns == null)
+            {
+                // Fall back to synchronous ReadPixels on the next frame instead of permanently failing from async alone.
+                DisableMetalAsync("decoded an all-zero texel");
+                return;
+            }
+
+            PublishColumns(columns, snap, Time.time <= _wantedUntil, true, snap.DrawMs, snap.BlitMs, copyMs, decodeMs,
+                Time.frameCount - snap.DispatchFrame);
+        }
+
+        private void ClearPending()
+        {
+            _pending = false;
+            _pendingStale = false;
+            _pendingBlitQueued = false;
+            _pendingState = default(PendingSnapshot);
+        }
+
+        private void DisableMetalAsync(string reason)
+        {
+            if (_metalDisabled)
+                return;
+            _metalDisabled = true;
+            if (_metalReadback != null)
+            {
+                _metalReadback.Dispose();
+                _metalReadback = null;
+            }
+            Log.Warn("cloud column map: Metal async readback unavailable (" + reason + "); falling back to synchronous ReadPixels");
+        }
+
+        private void PublishColumns(CloudColumns columns, PendingSnapshot snap, bool trusted, bool usedMetalAsync,
+            double drawMs, double blitMs, double fetchMs, double decodeMs, int framesElapsed)
+        {
             _columns = columns;
-            _trusted = true;
+            _trusted = trusted;
             _drawn++;
             _lastGap = _drawn > 1 ? Time.realtimeSinceStartup - _readAt : 0f;
             _lastAwake = _awake;
             _readAt = Time.realtimeSinceStartup;
             _awake = 0.0;
-            _lastWhy = why;
-            CountReason(why);
-            _drawnField = field;
-            _drawnVersion = field.Version;
-            _drawnNoise = noise;
-            _drawnCumulus = CloudStyle.Texture;
-            _drawnMix = CloudMixMap.Map;
-            _drawnDetail = CloudDetail.Texture;
-            _drawnRevision = Setting.CloudRevision;
-            _drawnClock = CloudLifecycle.Clock;
-            _drawnJumps = CloudLifecycle.Jumps;
-            _drawnPlus = CloudShaders.PlusOn && !CloudShaders.Lite;
-            _drawnCover = cover;
-            _drawnDensity = density;
-            _drawnWindX = CloudWind.X;
-            _drawnWindZ = CloudWind.Z;
+            _lastWhy = snap.Why;
+            CountReason(snap.Why);
+            _drawnField = snap.Field;
+            _drawnVersion = snap.Version;
+            _drawnNoise = snap.Noise;
+            _drawnCumulus = snap.Cumulus;
+            _drawnMix = snap.Mix;
+            _drawnDetail = snap.Detail;
+            _drawnRevision = snap.Revision;
+            _drawnClock = snap.Clock;
+            _drawnJumps = snap.Jumps;
+            _drawnPlus = snap.Plus;
+            _drawnCover = snap.Cover;
+            _drawnDensity = snap.Density;
+            _drawnWindX = snap.WindX;
+            _drawnWindZ = snap.WindZ;
 
             if (!_loggedFirst || Log.Detailed)
             {
-                System.Diagnostics.Stopwatch describing = System.Diagnostics.Stopwatch.StartNew();
+                Stopwatch describing = Stopwatch.StartNew();
                 string described = columns.Describe();
                 double describeMs = describing.Elapsed.TotalMilliseconds;
-                string took = "took " + (_readMs + _decodeMs + describeMs).ToString("F1") + " ms of the main thread (draw and ReadPixels, which waits " +
-                              "for the GPU: " + _drawMs.ToString("F1") + ", GetPixels32 " + _fetchMs.ToString("F1") + ", decode " +
-                              _decodeMs.ToString("F1") + ", this line's numbers " + describeMs.ToString("F2") + ")";
+                string took;
+                if (usedMetalAsync)
+                {
+                    double totalMs = drawMs + blitMs + fetchMs + decodeMs + describeMs;
+                    took = "took " + totalMs.ToString("F1") + " ms of the main thread across " + framesElapsed +
+                           " frames (Metal async blit: draw " + drawMs.ToString("F2") +
+                           ", blit enqueue " + blitMs.ToString("F2") +
+                           ", copy " + fetchMs.ToString("F2") +
+                           ", decode " + decodeMs.ToString("F1") +
+                           ", this line's numbers " + describeMs.ToString("F2") + ")";
+                }
+                else
+                {
+                    took = "took " + (_readMs + decodeMs + describeMs).ToString("F1") + " ms of the main thread (draw and ReadPixels, which waits " +
+                           "for the GPU: " + drawMs.ToString("F1") + ", GetPixels32 " + fetchMs.ToString("F1") + ", decode " +
+                           decodeMs.ToString("F1") + ", this line's numbers " + describeMs.ToString("F2") + ")";
+                }
+
                 if (!_loggedFirst)
                 {
                     _loggedFirst = true;
-                    Log.Msg("cloud column map: lightning places its bolts in the drawn clouds -- " + Size + "x" + Size + " columns over " +
-                            (Side / 1000f).ToString("F1") + " km fixed on the city (the map and " + (Margin / 1000f).ToString("F2") + " km round it; " +
-                            texel.ToString("F0") + " m a column), " + steps + " steps through " +
-                            bottom.ToString("F0") + ".." + top.ToString("F0") + " m, " + (CloudShaders.Lite ? "Simpler clouds' density" : CloudShaders.PlusOn ? "the extras' density" : "the clouds' density") +
+                    Log.Msg("cloud column map: lightning places its bolts in the drawn clouds -- " + snap.Size + "x" + snap.Size + " columns over " +
+                            (snap.Side / 1000f).ToString("F1") + " km fixed on the city (the map and " + (Margin / 1000f).ToString("F2") + " km round it; " +
+                            snap.Texel.ToString("F0") + " m a column), " + snap.Steps + " steps through " +
+                            snap.Bottom.ToString("F0") + ".." + snap.Top.ToString("F0") + " m, " + (CloudShaders.Lite ? "Simpler clouds' density" : snap.Plus ? "the extras' density" : "the clouds' density") +
                             ". This read " + took + ". Read back only while lightning can happen and only when the map is no longer true -- the " +
                             "clouds' shapes slid " + ColumnCadence.NoiseLimit.ToString("F0") + " m through it, the cover moved " +
                             ColumnCadence.CoverLimit.ToString("F2") + ", the density " + (ColumnCadence.DensityLimit * 100.0).ToString("F0") +
@@ -285,7 +490,7 @@ namespace VolumetricClouds.Sky
                 }
                 else
                 {
-                    Log.Detail("cloud column map: read #" + _drawn + " for " + why + ", " + _lastGap.ToString("F0") + " s after the last (" +
+                    Log.Detail("cloud column map: read #" + _drawn + " for " + snap.Why + ", " + _lastGap.ToString("F0") + " s after the last (" +
                                _lastAwake.ToString("F0") + " s unpaused), " + took + "; read for: first " + _forFirst +
                                ", settings or textures " + _forInput + ", wind " + _forWind + ", cover " + _forCover + ", density " + _forDensity +
                                ", clouds carried off " + _forCarried + ", ceiling " + _forCeiling + "; " + described);
@@ -310,13 +515,15 @@ namespace VolumetricClouds.Sky
             }
         }
 
-        private bool Ensure()
+        private bool Ensure(bool needSyncReadTexture)
         {
             if (_material == null)
                 _material = new Material(CloudShaders.Lite ? _lite : _whole) { name = "VolumetricCloudsColumnMap" };
 
             if (_target != null && (!_target.IsCreated() || _target.width != Size))
             {
+                if (_metalReadback != null)
+                    _metalReadback.InvalidateTarget();
                 _target.Release();
                 Object.Destroy(_target);
                 _target = null;
@@ -346,7 +553,7 @@ namespace VolumetricClouds.Sky
                     return false;
                 }
             }
-            if (_read == null)
+            if (needSyncReadTexture && _read == null)
                 _read = new Texture2D(Size, Size, TextureFormat.RGBA32, false, true);
             return true;
         }
@@ -355,6 +562,12 @@ namespace VolumetricClouds.Sky
         {
             if (Current == this)
                 Current = null;
+            ClearPending();
+            if (_metalReadback != null)
+            {
+                _metalReadback.Dispose();
+                _metalReadback = null;
+            }
             _columns = null;
             if (_material != null)
                 Object.Destroy(_material);
