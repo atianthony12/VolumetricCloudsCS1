@@ -49,22 +49,30 @@ Check "the game's level of detail medium: Medium" ($r[0] -eq 1) $r[1]
 $r = Pick 3 2 0 8000
 Check "the game's textures low: Low" ($r[0] -eq 0) $r[1]
 
-# Apple Silicon unified memory on macOS Metal (Unity 5.6 reports 1024 MB VRAM on 16-128 GB Macs).
-$m = [VolumetricClouds.UI.QualityChoice]::EffectiveVideoMemoryMB(1024, 65536, "Apple M3 Max", $true)
-$r = Pick 3 2 2 $m
-Check "64 GB Apple M3 Max reporting 1024 MB on macOS Metal: Medium" (($m -eq 0) -and ($r[0] -eq 1)) $r[1]
-$m = [VolumetricClouds.UI.QualityChoice]::EffectiveVideoMemoryMB(1024, 16384, "Apple M2", $true)
-$r = Pick 3 2 2 $m
-Check "16 GB Apple M2 reporting 1024 MB on macOS Metal: Medium" (($m -eq 0) -and ($r[0] -eq 1)) $r[1]
-$m = [VolumetricClouds.UI.QualityChoice]::EffectiveVideoMemoryMB(1024, 8192, "Apple M1", $true)
-$r = Pick 3 2 2 $m
-Check "8 GB Apple M1 reporting 1024 MB on macOS Metal: stays Low" (($m -eq 1024) -and ($r[0] -eq 0)) $r[1]
-$m = [VolumetricClouds.UI.QualityChoice]::EffectiveVideoMemoryMB(1024, 16384, "Intel Iris Pro", $true)
-$r = Pick 3 2 2 $m
-Check "16 GB Intel Mac reporting 1024 MB on macOS Metal: stays Low" (($m -eq 1024) -and ($r[0] -eq 0)) $r[1]
-$m = [VolumetricClouds.UI.QualityChoice]::EffectiveVideoMemoryMB(1024, 65536, "Apple M3 Max", $false)
-$r = Pick 3 2 2 $m
-Check "non-macOS-Metal reporting 1024 MB: unchanged (Low)" (($m -eq 1024) -and ($r[0] -eq 0)) $r[1]
+# Apple chips on Metal (1.6.2): Unity 5.6 reads 1024 MB of graphics memory on every one, whatever its shared memory.
+# A Pro, Max or Ultra chip with 12 GB or more starts on Medium; a base chip stays on Low at any memory size.
+function AppleCase([string]$name, [int]$ram, [bool]$metal, [int]$shadows, [int]$want, [string]$what) {
+    $m = [VolumetricClouds.UI.QualityChoice]::EffectiveVideoMemoryMB(1024, $ram, $name, $metal)
+    $r = Pick $shadows 2 2 $m
+    Check "'$name', $([int]($ram / 1024)) GB$(if (-not $metal) { ', not Metal' }): $what" ($r[0] -eq $want) $r[1]
+}
+AppleCase "Apple M3 Max"   65536 $true 3 1 "Medium"
+AppleCase "Apple M3 Pro"   18432 $true 3 1 "Medium"
+AppleCase "Apple M1 Pro"   16384 $true 3 1 "Medium"
+AppleCase "Apple M2 Ultra" 65536 $true 3 1 "Medium"
+AppleCase "Apple M1"        8192 $true 3 0 "stays Low"
+AppleCase "Apple M1"       16384 $true 3 0 "stays Low (more memory is not a faster GPU)"
+AppleCase "Apple M2"       16384 $true 3 0 "stays Low"
+AppleCase "Apple M4"       24576 $true 3 0 "stays Low"
+AppleCase "Apple A18 Pro"  16384 $true 3 0 "stays Low (a phone chip, not an M Pro)"
+AppleCase "Intel Iris Pro" 16384 $true 3 0 "stays Low (an Intel Mac)"
+AppleCase "Apple M3 Max"   65536 $false 3 0 "stays Low (OpenGL keeps Unity's reading)"
+AppleCase "Apple M3 Max"   65536 $true 1 0 "the game's shadows low: still Low"
+$pro = [VolumetricClouds.UI.QualityChoice]
+Check "chip names: Pro, Max and Ultra whatever the case; not a Radeon Pro, not none" (
+    $pro::IsAppleProChip("apple m4 max") -and $pro::IsAppleProChip("Apple M4 Pro") -and
+    -not $pro::IsAppleProChip("AMD Radeon Pro 5500M") -and -not $pro::IsAppleProChip("Apple M3") -and
+    -not $pro::IsAppleProChip("Apple M2 Promax") -and -not $pro::IsAppleProChip($null) -and -not $pro::IsAppleProChip(""))
 
 "=== the presets' drawing size and extras (1.6.1) ==="
 $q = [VolumetricClouds.UI.QualityChoice]

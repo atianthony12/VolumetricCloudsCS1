@@ -44,6 +44,10 @@ below; the mods list shows it after the mod's name, and the first line of
 - Clouds with Light and Shade's own sky (its *Sky override* on): by day they no longer wash out into flat white. Their
   sunlit tops stay brighter than the sky and their shaded parts keep their depth. Without Light and Shade, with its
   sky off, and around sunset and at night, the clouds look exactly as before.
+- Quality preset on Macs with an Apple Pro, Max or Ultra chip: a new install and *Reset all* now start on Medium
+  instead of Low. The game reads the same small amount of graphics memory on every Apple chip, so all of them started
+  on Low. Macs with a base M1, M2, M3 or M4 chip still start on Low, and existing settings keep the preset they have.
+  Thanks to thedevdavid for the fix.
 
 ## 1.6.1 — 2026-11-20
 

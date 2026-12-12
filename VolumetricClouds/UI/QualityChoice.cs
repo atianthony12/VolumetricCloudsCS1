@@ -22,26 +22,52 @@ namespace VolumetricClouds.UI
         public const int LowMemoryMB = 3800;
 
         /// <summary>
-        /// Unity 5.6 reports 1024 MB of graphics memory on macOS Metal Apple Silicon Macs regardless
-        /// of unified RAM size (16-128 GB). Treat that fallback readout as unknown (0) on 16+ GB
-        /// Apple Silicon Macs so they are not misclassified as 1 GB GPUs and forced onto Low, while
-        /// keeping 8 GB Apple Silicon Macs and 1-2 GB Intel/Windows/Linux GPUs unchanged.
+        /// The least shared memory (MB) an Apple chip needs before its graphics memory reading is set aside
+        /// (<see cref="EffectiveVideoMemoryMB"/>): every 8 GB Mac keeps the reading and starts on Low.
         /// </summary>
         public const int AppleSiliconUnifiedSystemMemoryMB = 12288;
 
+        /// <summary>
+        /// The graphics memory <see cref="Pick"/> is given (1.6.2). Unity 5.6 reads 1024 MB on every Apple chip on Metal,
+        /// whatever its shared memory, so every Apple Silicon Mac started on Low. A Pro, Max or Ultra chip
+        /// (<see cref="IsAppleProChip"/>) with 12 GB or more reads as unknown (0) instead: Medium, unless the game's own
+        /// options were lowered. A base chip (M1 to M4) keeps the 1024 MB and starts on Low at any memory size: more memory
+        /// is not a faster GPU (a 16 GB M1 Air has the 8 GB one's GPU, and that one was too slow even on Low). Windows,
+        /// Linux, Intel Macs and OpenGL on a Mac keep what Unity read.
+        /// </summary>
         public static int EffectiveVideoMemoryMB(int graphicsMemoryMB, int systemMemoryMB, string graphicsDeviceName, bool isMacMetal)
         {
             if (isMacMetal &&
                 graphicsMemoryMB > 0 &&
                 graphicsMemoryMB <= 1024 &&
                 systemMemoryMB >= AppleSiliconUnifiedSystemMemoryMB &&
-                graphicsDeviceName != null &&
-                graphicsDeviceName.StartsWith("Apple ", System.StringComparison.OrdinalIgnoreCase))
+                IsAppleProChip(graphicsDeviceName))
             {
                 return 0;
             }
 
             return graphicsMemoryMB;
+        }
+
+        /// <summary>
+        /// An Apple M chip with a larger GPU than the base one, by the Metal device's name: "Apple M1 Pro", "Apple M3 Max",
+        /// "Apple M2 Ultra". A base chip ("Apple M2"), an Apple phone chip in a Mac ("Apple A18 Pro") and an Intel Mac's
+        /// card ("AMD Radeon Pro 5500M") are not.
+        /// </summary>
+        public static bool IsAppleProChip(string graphicsDeviceName)
+        {
+            if (graphicsDeviceName == null || !graphicsDeviceName.StartsWith("Apple M", System.StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            foreach (string word in graphicsDeviceName.Split(' '))
+            {
+                if (string.Equals(word, "Pro", System.StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(word, "Max", System.StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(word, "Ultra", System.StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
         }
 
         public const int Low = 0;
