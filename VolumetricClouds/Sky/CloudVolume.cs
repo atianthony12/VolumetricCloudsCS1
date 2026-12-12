@@ -314,6 +314,11 @@ namespace VolumetricClouds.Sky
         // (SceneAmbient.CloudLight): logged on every change.
         private bool _realLightSkyLogged;
 
+        // Whether Real Light's lift was shared unevenly between the clouds' sun and sky light when last
+        // looked at (CloudLightSplit), and the sun's share then: logged on every change.
+        private bool _lightSplitLogged;
+        private float _lightSplitSunLogged = 1f;
+
         private static readonly int IdSkyGlow = Shader.PropertyToID("_SkyGlow");
         private static readonly int IdSkyGlowMode = Shader.PropertyToID("_SkyGlowMode");
 
@@ -1355,8 +1360,16 @@ namespace VolumetricClouds.Sky
                     : "lighting: Real Light's sky is not drawn -- the clouds take the game's light as it is");
             }
 
-            Color cloudSun = cloudLightSun * (brightness * underRealLight);
-            Color cloudAmbient = WithFloor(lightAmbient * brightness) * underRealLight;
+            // While Real Light shows the clouds through its picture's curve (by day), its lift is shared
+            // unevenly: the sun takes part of it, the sky light none (CloudLightSplit), so the detail is
+            // not squeezed into the curve's top. Otherwise, and always without Real Light, both are
+            // underRealLight exactly.
+            float sunLift, skyLift;
+            CloudLightSplit.Lifts(underRealLight, SceneAmbient.CloudsOnPicture, out sunLift, out skyLift);
+            LogLightSplit(underRealLight, sunLift, skyLift);
+
+            Color cloudSun = cloudLightSun * (brightness * sunLift);
+            Color cloudAmbient = WithFloor(lightAmbient * brightness) * skyLift;
 
             // The player's grading, on the CLOUD's two lights only: the sunlit side and the
             // shaded side. A tint changes the hue, never the brightness, and white is exactly
@@ -1597,6 +1610,32 @@ namespace VolumetricClouds.Sky
                 Log.Detail(text);
 
             _sunsetLogged = setting;
+        }
+
+        /// <summary>
+        /// One line when Real Light's lift starts or stops being shared unevenly (CloudLightSplit), and
+        /// with detailed logging as it eases through the twilight.
+        /// </summary>
+        private void LogLightSplit(float lift, float sunLift, float skyLift)
+        {
+            bool split = sunLift != lift || skyLift != lift;
+            if (split != _lightSplitLogged)
+            {
+                _lightSplitLogged = split;
+                _lightSplitSunLogged = sunLift;
+                Log.Msg(split
+                    ? "lighting: the clouds are shown through Real Light's picture curve -- of its x" + lift.ToString("F2") +
+                      " their sun takes x" + sunLift.ToString("F2") + " and their sky light x" + skyLift.ToString("F2") +
+                      ", so the sunlit tops stay over its sky and the shade has room below it"
+                    : "lighting: Real Light's lift is on both of the clouds' lights again (x" + lift.ToString("F2") + ")");
+            }
+            else if (split && Mathf.Abs(sunLift - _lightSplitSunLogged) >= 0.1f)
+            {
+                _lightSplitSunLogged = sunLift;
+                if (Log.Detailed)
+                    Log.Detail("lighting: of Real Light's x" + lift.ToString("F2") + " the clouds' sun takes x" + sunLift.ToString("F2") +
+                               ", their sky light x" + skyLift.ToString("F2"));
+            }
         }
 
         /// <summary>Never fully black: even a moonless night sky silhouettes cloud faintly.</summary>

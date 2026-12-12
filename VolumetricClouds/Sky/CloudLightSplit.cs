@@ -1,0 +1,50 @@
+namespace VolumetricClouds.Sky
+{
+    /// <summary>
+    /// PURE. How Real Light's lift on the clouds (<see cref="SceneAmbient.CloudLight"/>, x5.4 by day) is
+    /// shared between their two lights, the sun and the sky light that fills their shade, while Real
+    /// Light shows them through its picture's curve (<see cref="SceneAmbient.CloudsOnPicture"/>).
+    /// </summary>
+    /// <remarks>
+    /// 2026-12-10, the author with Real Light's sky on: the clouds "lose a LOT of details", and Cloud
+    /// brightness did not bring them back. By day Real Light shows the clouds over its sky through its
+    /// picture's curve (the city's), which is at screen code ~246 by a scene level of 2 and ~252 by 4; at
+    /// x5.4 on both lights a whole cloud, shade to sunlit side, sat in ~10 codes (in the game's light, ~80).
+    /// Its sky, through the sky's own curve, shows at ~218, so only ~37 codes are left above it: lowering
+    /// both lights together (Cloud brightness) brings the detail back but sinks the sunlit tops to the
+    /// sky's level and leaves grey cores. The sun taking part of the lift and the sky light none of it keeps
+    /// the tops over the sky and lets the shade sit below it, as cumulus does against a bright blue sky
+    /// (a 1D model of Real Light's two curves: tops ~246, shade ~186 against the sky's 218). Real Light
+    /// and its sky are left exactly as they are.
+    ///
+    /// Only while the clouds take the picture's curve: none of it from 4 degrees down, where Real Light
+    /// shows them through the sky's curve (and at night, the moon's lift), so the twilight and moonlit
+    /// clouds keep the whole lift they were tuned with. Without Real Light the lift is 1 and both lights
+    /// come back as exactly that.
+    /// </remarks>
+    public static class CloudLightSplit
+    {
+        /// <summary>The share of the lift above 1 the clouds' sun takes on the picture's curve: x5.40 -> x2.50.</summary>
+        public const float SunShare = 0.34f;
+
+        /// <summary>The share the clouds' sky light (their shade) takes there: x5.40 -> x1, the game's own.</summary>
+        public const float SkyShare = 0f;
+
+        /// <summary>
+        /// The sun's and the sky light's multipliers for a lift and a share of the clouds on the picture's
+        /// curve (0..1). Both are the lift itself, exactly, unless it is over 1 and the share over 0.
+        /// </summary>
+        public static void Lifts(float lift, float onPicture, out float sun, out float sky)
+        {
+            sun = lift;
+            sky = lift;
+            if (!(lift > 1f) || !(onPicture > 0f))
+                return;
+
+            float share = onPicture < 1f ? onPicture : 1f;
+            float above = lift - 1f;
+            sun = 1f + above * (1f + (SunShare - 1f) * share);
+            sky = 1f + above * (1f + (SkyShare - 1f) * share);
+        }
+    }
+}

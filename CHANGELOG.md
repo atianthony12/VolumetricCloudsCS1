@@ -41,6 +41,9 @@ below; the mods list shows it after the mod's name, and the first line of
   as before.
 - Snow on winter maps: the falling snowflakes near the camera show over the whole view again. The clouds, fog and
   distant snowfall were drawn over them, so they only showed against the sky and nearby buildings. Rain was not affected.
+- Clouds with Light and Shade's own sky (its *Sky override* on): by day they no longer wash out into flat white. Their
+  sunlit tops stay brighter than the sky and their shaded parts keep their depth. Without Light and Shade, with its
+  sky off, and around sunset and at night, the clouds look exactly as before.
 
 ## 1.6.1 — 2026-11-20
 

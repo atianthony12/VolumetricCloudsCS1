@@ -36,6 +36,21 @@ namespace VolumetricClouds.Sky
         private static readonly int IdRealLightGameSky = Shader.PropertyToID("_RLGameAmbientSky");
         private static readonly int IdRealLightCloudLight = Shader.PropertyToID("_RLCloudLight");
         private static readonly int IdRealLightSkyBelow = Shader.PropertyToID("_RLSkyBelow");
+        private static readonly int IdRealLightCoverPicture = Shader.PropertyToID("_RLCoverPicture");
+
+        /// <summary>
+        /// How much of the clouds over Real Light's sky it shows through its picture's curve, the city's
+        /// (0..1: all of them by day, none from 4 degrees down, where they take the sky's), for
+        /// <see cref="CloudLightSplit"/>. 0 without Real Light (an unset global reads 0).
+        /// </summary>
+        public static float CloudsOnPicture
+        {
+            get
+            {
+                float share = Shader.GetGlobalFloat(IdRealLightCoverPicture);
+                return share > 0f ? (share < 1f ? share : 1f) : 0f;
+            }
+        }
 
         /// <summary>
         /// True while Real Light carries the sky on below the horizon, so what lies past the map's edge
