@@ -25,6 +25,9 @@ below; the mods list shows it after the mod's name, and the first line of
   `VolumetricClouds.xml` and profiles; older files and profiles are read and converted). Cirrus shows one picture
   for now, a thinner one than before: a cirrus value set before this update shows less cloud. With *Dynamic
   distant clouds* on, the same amounts now thin and thicken one sky instead of blending skies.
+- Thunderstorms on Macs with Apple Silicon no longer stutter now and then. Lightning keeps a map of where the clouds
+  are, and each update of it froze the game for a moment; the map is now copied in the background. Windows, Linux and
+  Intel Macs work as before. Thanks to thedevdavid for the fix.
 
 ### Fixed
 

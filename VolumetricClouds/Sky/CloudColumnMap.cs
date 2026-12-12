@@ -384,8 +384,11 @@ namespace VolumetricClouds.Sky
                 DisableMetalAsync("readback failed (" + (pollError ?? status.ToString()) + ")");
                 return;
             }
-            if (stale)
-                return;
+
+            // A read whose settings or textures changed while it was on its way is still published, with the snapshot of
+            // what it was drawn from, but not trusted: the next Update sees the change against that snapshot and asks for
+            // a new read once ColumnCadence.MinInterval has passed since this one, as the ReadPixels path does. Dropping
+            // it instead left _readAt at the read before, so a slider dragged in a storm redrew the map every few frames.
 
             Stopwatch decodeClock = Stopwatch.StartNew();
             CloudColumns columns = CloudColumns.DecodePixels(pixels, snap.Size, 0f, 0f, snap.Side, snap.Bottom, snap.Top, snap.DriftX, snap.DriftZ);
@@ -397,7 +400,7 @@ namespace VolumetricClouds.Sky
                 return;
             }
 
-            PublishColumns(columns, snap, Time.time <= _wantedUntil, true, snap.DrawMs, snap.BlitMs, copyMs, decodeMs,
+            PublishColumns(columns, snap, !stale && Time.time <= _wantedUntil, true, snap.DrawMs, snap.BlitMs, copyMs, decodeMs,
                 Time.frameCount - snap.DispatchFrame);
         }
 

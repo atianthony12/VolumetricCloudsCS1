@@ -21,18 +21,22 @@ namespace VolumetricClouds.Sky
     /// RenderTexture instance and cached (retained until <see cref="InvalidateTarget"/> or <see cref="Dispose"/>),
     /// because GetNativeTexturePtr() flushes Unity 5.6's multithreaded render-thread queue on every call.
     ///
-    /// Completely dormant outside macOS 64-bit Metal (<see cref="Supported"/> is false; the nested P/Invoke class is
-    /// never touched on Windows, Linux, or macOS OpenGL). Every native call fails closed so the caller can fall back to
-    /// synchronous ReadPixels if anything unexpected occurs.
+    /// Dormant everywhere but Apple Silicon Macs on 64-bit Metal (<see cref="Supported"/> is false; the nested P/Invoke
+    /// class is never touched on Windows, Linux, macOS OpenGL or an Intel Mac, which keep ReadPixels). A null handle, an
+    /// unexpected size or format, a failed command buffer or an all-zero map makes the caller fall back to ReadPixels
+    /// for the rest of the city. A fault INSIDE a native call cannot be caught: it ends the game, so only a Mac run
+    /// shows that a change here is safe.
     /// </remarks>
     internal sealed class MetalAsyncReadback : IDisposable
     {
         /// <summary>
-        /// Unity 5.6's Metal backend bounds frames in flight with a 3-frame semaphore; waiting 4 frames between
-        /// Graphics.Blit and enqueueing the blit copy guarantees frame N's render command buffer has already retired
-        /// even when the semaphore wait happens at end-of-frame present.
+        /// Frames between Graphics.Blit and enqueueing the blit copy. Unity 5.6's Metal backend bounds frames in flight
+        /// (3), and its render thread can run a frame behind the main thread, so frame N's draw has normally retired
+        /// after about 4. That is a margin, not a guarantee: the copy runs on its own command queue, with no event or
+        /// fence against Unity's, so a copy made too early would read a half-drawn or cleared map. 6 frames (1.6.2) gives
+        /// room for a slow GPU; lightning does not need the map sooner than ~0.1-0.2 s after it was drawn.
         /// </summary>
-        public const int DispatchDelayFrames = 4;
+        public const int DispatchDelayFrames = 6;
 
         /// <summary>
         /// On Unity 5.6 Metal, Graphics.Blit renders RenderTextures with row 0 already matching
@@ -56,14 +60,27 @@ namespace VolumetricClouds.Sky
             Failed
         }
 
+        // -1 not asked yet, 0 no, 1 yes: the computer does not change while the game runs.
+        private static int _supported = -1;
+
+        /// <summary>
+        /// An Apple Silicon Mac on 64-bit Metal (the game runs there under Rosetta; its Metal device is named "Apple M1",
+        /// "Apple M3 Max" and so on). Intel Macs keep ReadPixels (1.6.2) until this has been run on one.
+        /// </summary>
         public static bool Supported
         {
             get
             {
-                return (Application.platform == RuntimePlatform.OSXPlayer ||
-                        Application.platform == RuntimePlatform.OSXEditor) &&
-                       SystemInfo.graphicsDeviceType == GraphicsDeviceType.Metal &&
-                       IntPtr.Size == 8;
+                if (_supported < 0)
+                {
+                    bool mac = (Application.platform == RuntimePlatform.OSXPlayer ||
+                                Application.platform == RuntimePlatform.OSXEditor) &&
+                               SystemInfo.graphicsDeviceType == GraphicsDeviceType.Metal &&
+                               IntPtr.Size == 8;
+                    string device = mac ? SystemInfo.graphicsDeviceName : null;
+                    _supported = mac && device != null && device.StartsWith("Apple ", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+                }
+                return _supported == 1;
             }
         }
 
