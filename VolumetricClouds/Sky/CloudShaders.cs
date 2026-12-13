@@ -107,7 +107,7 @@ namespace VolumetricClouds.Sky
                 string heaps = HeapsAsked ? "Softer cumulus is on" : null;
                 string classic = ClassicAsked ? "Natural Classic clouds is on" : null;
                 string variety = VarietyAsked ? "Cloud variety is on" : null;
-                string forms = LifeAsked ? "Clouds form and fade is on" : null;
+                string forms = LifeAsked ? "clouds form and fade (built in)" : null;
                 string asked = light != null && heaps != null ? light + " and " + heaps : light ?? heaps;
                 asked = asked != null && classic != null ? asked + " and " + classic : asked ?? classic;
                 asked = asked != null && variety != null ? asked + " and " + variety : asked ?? variety;
@@ -126,11 +126,16 @@ namespace VolumetricClouds.Sky
             get { return Over(Settings.ClassicShape, 0f); }
         }
 
-        /// <summary>Clouds that form and fade ask for the extras' variant (2026-11-25): the setting over 0 (the row as drawn is the
-        /// PLUS program's own: CloudLighting reads PlusOn). Any style: the lifecycle moves the density under every one.</summary>
+        /// <summary>
+        /// Clouds that form and fade ask for the extras' variant: always (2026-12-13, the author's call: built in, no row; until
+        /// then its row over 0). So every city that draws the whole shaders draws the extras' program, except on the Low
+        /// preset (ExtrasOffByPreset) and where that program does not run (PlusDrawn); Simpler clouds never (PlusWanted).
+        /// The lifecycle as drawn is the PLUS program's own: CloudLighting reads PlusOn. Any style: it moves the density
+        /// under every one.
+        /// </summary>
         public static bool LifeAsked
         {
-            get { return Settings.CloudsFormAndFade != null && Over(Settings.CloudsFormAndFade, 0f); }
+            get { return true; }
         }
 
         /// <summary>Cloud variety asks for the extras' variant: its row over 0 while a style with heaps is picked (Cumulus, Mixed, Auto).</summary>
@@ -348,6 +353,12 @@ namespace VolumetricClouds.Sky
         private static bool Runs(string shaderName)
         {
             return Runs(shaderName, null);
+        }
+
+        /// <summary>The same driver check for another pass the clouds lean on (Sky/LifeBake.cs): true when it draws here, or when this machine cannot say.</summary>
+        public static bool PassRuns(string shaderName)
+        {
+            return Runs(shaderName);
         }
 
         private static bool Runs(string shaderName, string keyword)

@@ -201,7 +201,8 @@ namespace VolumetricClouds.Sky
                 // slid through them (the wind alone: a shift moves weather map and noises alike).
                 double dx = driftX - _columns.DriftX, dz = driftZ - _columns.DriftZ;
                 double wx = CloudWind.X - _drawnWindX, wz = CloudWind.Z - _drawnWindZ;
-                // The clouds forming and fading since the read (2026-11-25): the clock's step, its own share of the budget.
+                // The clouds forming and fading since the read (2026-11-25): the clock's step, its own share of the budget. From
+                // the clock the read was drawn at (2026-12-12: ahead of the clouds, CloudLifecycle.ColumnAim), either side of it.
                 double formShare = CloudLifecycle.ChangeShare(_drawnClock, CloudLifecycle.Clock, CloudLifecycle.Row, CloudLifecycle.ColumnCycleLimit);
                 why = ColumnCadence.Why(true, input, Time.realtimeSinceStartup - _readAt, _awake,
                     ColumnCadence.NoiseShift(wx, wz, CloudWind.NoiseDrift), cover - _drawnCover, _drawnDensity, density,
@@ -225,7 +226,27 @@ namespace VolumetricClouds.Sky
             float texel = Side / Size;
             const float cx = 0f, cz = 0f;
 
-            CloudShaderParams.Apply(_material, field, noise);
+            // The clouds as they will be half the lifecycle's limit from now (2026-12-12): the lifecycle's numbers and its eased
+            // thresholds at that clock, so a read stays within the limit for one and a half limits (CloudLifecycle.ColumnAimAhead).
+            // Still the shader's own blend (the column map never reads LifeBake's map, which is the clouds of now).
+            // The Cumulus line's eased edge Apply leaves behind (CloudStyle.LifeEdgeNow, which the next material's slab top reads)
+            // put back to the clouds of now.
+            double now = CloudLifecycle.Clock, aim = CloudLifecycle.ColumnAim;
+            float edgeNow = CloudStyle.LifeEdgeNow;
+            CloudLifecycle.BeginAim(aim);
+            try
+            {
+                // Twice when aimed: the slab's top (set first in Apply) reads the edge the Apply before left, so the first one
+                // leaves the aim's and the second fits the slab to it (only on a read: every half a minute or more).
+                CloudShaderParams.Apply(_material, field, noise);
+                if (aim != now)
+                    CloudShaderParams.Apply(_material, field, noise);
+            }
+            finally
+            {
+                CloudLifecycle.EndAim();
+                CloudStyle.LifeEdgeNow = edgeNow;
+            }
             if (CloudShaders.PlusOn && !CloudShaders.Lite)
                 _material.EnableKeyword(CloudShaders.PlusKeyword);
             else
@@ -255,7 +276,7 @@ namespace VolumetricClouds.Sky
                 Mix = CloudMixMap.Map,
                 Detail = CloudDetail.Texture,
                 Revision = Setting.CloudRevision,
-                Clock = CloudLifecycle.Clock,
+                Clock = aim,
                 Jumps = CloudLifecycle.Jumps,
                 Plus = CloudShaders.PlusOn && !CloudShaders.Lite,
                 Cover = cover,

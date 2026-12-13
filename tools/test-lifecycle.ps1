@@ -246,6 +246,41 @@ public static class LifeTests
         Check("clock restores wrapped into [0, CycleRepeat)", Math.Abs(CloudLifecycle.Clock - 255.5) < 1e-9, "(clock " + CloudLifecycle.Clock.ToString("R") + ")");
         CloudLifecycle.Advance(1f, 240.0);
         Check("clock wraps at CycleRepeat without a jump in the cycle index", CloudLifecycle.Clock < 1e-9 && CloudLifecycle.ClockCycle(CloudLifecycle.Clock) == 0, "(clock " + CloudLifecycle.Clock.ToString("R") + ")");
+        // The column map's aim (2026-12-12): half its limit ahead while the clock moves, the clock itself paused or at row 0;
+        // wrapped at CycleRepeat. Drawn at the aim, a read starts half a share in and is due one and a half limits later.
+        double ahead = CloudLifecycle.ColumnAimAhead;
+        Check("column aim: half the column limit ahead while moving",
+            Math.Abs(ahead - CloudLifecycle.ColumnCycleLimit / 2.0) < 1e-12 && Math.Abs(CloudLifecycle.ColumnAimFor(10.0, 1f, true) - (10.0 + ahead)) < 1e-12, "");
+        Check("column aim: the clock itself while paused or at row 0",
+            CloudLifecycle.ColumnAimFor(10.0, 1f, false) == 10.0 && CloudLifecycle.ColumnAimFor(10.0, 0f, true) == 10.0, "");
+        Check("column aim: wrapped into [0, CycleRepeat)",
+            Math.Abs(CloudLifecycle.ColumnAimFor(CloudLifecycle.CycleRepeat - 0.01, 1f, true) - (ahead - 0.01)) < 1e-9, "");
+        Check("column aim: half a share at the draw, the whole share one and a half limits on",
+            Math.Abs(CloudLifecycle.ChangeShare(10.0 + ahead, 10.0, 1f, CloudLifecycle.ColumnCycleLimit) - 0.5) < 1e-9 &&
+            CloudLifecycle.ChangeShare(10.0 + ahead, 10.0 + ahead, 1f, CloudLifecycle.ColumnCycleLimit) == 0.0 &&
+            Math.Abs(CloudLifecycle.ChangeShare(10.0 + ahead, 10.0 + 1.5 * CloudLifecycle.ColumnCycleLimit, 1f, CloudLifecycle.ColumnCycleLimit) - 1.0) < 1e-9, "");
+        // ColumnAim follows the last Advance: moving -> ahead, a paused Advance -> the clock.
+        CloudLifecycle.Restore(3.0);
+        CloudLifecycle.Advance(1f, 1.0);
+        double movedClock = CloudLifecycle.Clock;
+        bool aimMoving = Math.Abs(CloudLifecycle.ColumnAim - (movedClock + ahead)) < 1e-12;
+        CloudLifecycle.Advance(1f, 0.0);
+        bool aimPaused = CloudLifecycle.ColumnAim == movedClock;
+        Check("column aim follows the last Advance (moving: ahead; paused: the clock)", aimMoving && aimPaused, "");
+        // BeginAim/EndAim: this thread reads the aim, another thread the real clock meanwhile; EndAim puts it back.
+        CloudLifecycle.BeginAim(movedClock + 0.25);
+        double onThisThread = CloudLifecycle.Clock, onOther = double.NaN;
+        System.Threading.Thread other = new System.Threading.Thread(() => { onOther = CloudLifecycle.Clock; });
+        other.Start();
+        other.Join();
+        CloudLifecycle.EndAim();
+        Check("aimed clock: this thread sees the aim, another the real clock, EndAim restores",
+            Math.Abs(onThisThread - (movedClock + 0.25)) < 1e-12 && onOther == movedClock && CloudLifecycle.Clock == movedClock,
+            "(this " + onThisThread.ToString("R") + ", other " + onOther.ToString("R") + ")");
+        CloudLifecycle.Restore(0.0);
+        CloudLifecycle.Advance(1f, 240.0);
+        CloudLifecycle.Restore(-0.5);
+        CloudLifecycle.Advance(1f, 240.0);
         CloudLifecycle.Restore(0.0);
 
         // ---- row 0 = the plain map ---------------------------------------------------------------------------

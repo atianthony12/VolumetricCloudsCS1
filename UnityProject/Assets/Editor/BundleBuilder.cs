@@ -48,6 +48,8 @@ public static class BundleBuilder
         // 1.6.1: the cloud column map lightning places its bolts by (Sky/CloudColumnMap.cs), and its Simpler clouds twin.
         "Assets/VolumetricClouds/CloudColumnMap.shader",
         "Assets/VolumetricClouds/CloudColumnMapLite.shader",
+        // Clouds form and fade worked out once a frame (2026-12-12, Sky/LifeBake.cs).
+        "Assets/VolumetricClouds/LifeBake.shader",
     };
 
     private struct Target

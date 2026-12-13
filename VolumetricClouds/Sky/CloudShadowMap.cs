@@ -277,6 +277,8 @@ namespace VolumetricClouds.Sky
             // The DAY's density (1.5.0): the density's clock is for the clouds you see; the shadows
             // follow "Shadow darkness" and its own clock.
             CloudShaderParams.Apply(_material, field, noise, Settings.CloudDensityDay);
+            // Clouds form and fade as the clouds read it (Sky/LifeBake.cs): the shadows fall from the same map.
+            LifeBake.UseOn(_material);
             // The slab the map was drawn through, for the sun's measure next time (WhyDraw).
             _drawnBottom = _material.GetFloat(IdCloudBottom);
             _drawnTop = _material.GetFloat(IdCloudTop);

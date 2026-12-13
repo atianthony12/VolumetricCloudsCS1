@@ -976,10 +976,14 @@ namespace VolumetricClouds
         /// 2026-11-25: "SkyCirrus", "SkySheepClouds", "SkyFarClouds", "SkyCloudLayers", the Distant clouds rows
         /// (1.5.0 to 1.6.1), whose amount walked through a kind's pictures; now "Distant*" (one picture, faded).
         /// CARRIED OVER: the same mean cloud (SettingsCatalog.OlderDistant, Sky.SkyLayerMix.ConvertOld).
+        /// 2026-12-13: "CloudsFormAndFade", the Now tab's Clouds form and fade (0-200%, never released): the clouds form
+        /// and fade at 100% for everyone now, wherever the extras draw (the author's call: "this is just how clouds are in
+        /// real life"). Not carried over.
         /// </summary>
         internal static readonly HashSet<string> Retired = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "ShowInUnifiedUI",
+            "CloudsFormAndFade",
             "CloudsToHorizon",
             "CloudTemporal",
             "CloudLightDifference",

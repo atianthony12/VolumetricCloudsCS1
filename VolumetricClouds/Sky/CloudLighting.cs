@@ -174,8 +174,8 @@ namespace VolumetricClouds.Sky
 
             // The cloud lifecycle clock (2026-11-25): the sim time at the row's rate, 0 while paused.
             // The row AS DRAWN (2026-11-25): 0 unless the PLUS program draws (Low, Lite or a failed probe: the plain map, the plain
-            // threshold, no clock). The setting alone would breathe the threshold under a plain map.
-            float formRow = Settings.CloudsFormAndFade != null && CloudShaders.PlusOn ? Settings.CloudsFormAndFade.value : 0f;
+            // threshold, no clock). 2026-12-13: no setting any more, 100% wherever it draws (CloudLifecycle.BuiltInRow).
+            float formRow = CloudShaders.PlusOn ? CloudLifecycle.BuiltInRow : 0f;
             CloudLifecycle.Advance(formRow, Time.deltaTime * simulationRate);
 
             float speed = Settings.WindSpeed != null ? Settings.WindSpeed.value : Settings.Defaults.WindSpeed;

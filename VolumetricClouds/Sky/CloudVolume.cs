@@ -84,6 +84,7 @@ namespace VolumetricClouds.Sky
         private CloudDensityField _field;
         private CloudShadowMap _shadowMap;
         private CloudColumnMap _columnMap;
+        private LifeBake _lifeBake;
         private Camera _camera;
         private GameObject _holder;
         private MeshRenderer _renderer;
@@ -396,6 +397,8 @@ namespace VolumetricClouds.Sky
             _shadowMap = CloudShadowMap.TryCreate();
             // 1.6.1: the drawn clouds column by column, for lightning (drawn only while it can happen).
             _columnMap = CloudColumnMap.TryCreate();
+            // 2026-12-12: clouds form and fade worked out once a frame into a map the cloud materials read (null: each read works it out).
+            _lifeBake = LifeBake.TryCreate();
 
             // The noise volume is tens of millions of hash evaluations: generate it off
             // the main thread and upload when it lands. Clouds appear a moment after load.
@@ -475,6 +478,10 @@ namespace VolumetricClouds.Sky
 
             // Once: find out how shaders see the weather texture, so its CPU twin can match.
             _field.MeasureGpuDecoding();
+
+            // Before anything below sets a cloud material: the shadow map, then the clouds and the air, read it this frame.
+            if (_lifeBake != null)
+                _lifeBake.Update(_field);
 
             UpdateShadowMap();
             if (_columnMap != null)
@@ -965,6 +972,7 @@ namespace VolumetricClouds.Sky
             bool useDepth = Settings.CloudDepthOcclusion == null || Settings.CloudDepthOcclusion.value;
 
             CloudShaderParams.Apply(_material, _field, _noise);
+            LifeBake.UseOn(_material);
             _material.SetFloat(IdSteps, MarchSteps);
 
             // The jitter tile, or 0: the shader's white-noise hash.
@@ -1068,6 +1076,7 @@ namespace VolumetricClouds.Sky
                 // and the halos were drawn over the fog).
                 CopyValues(_material, _airMaterial);
                 CloudShaderParams.Apply(_airMaterial, _field, _noise);
+                LifeBake.UseOn(_airMaterial);
                 _airMaterial.SetTexture(IdBlueNoiseTex, _blueNoise);
 
                 Texture terrain = TerrainHeightMap.Texture;
@@ -2316,6 +2325,12 @@ namespace VolumetricClouds.Sky
             {
                 _columnMap.Dispose();
                 _columnMap = null;
+            }
+
+            if (_lifeBake != null)
+            {
+                _lifeBake.Dispose();
+                _lifeBake = null;
             }
 
             if (_temporal != null)

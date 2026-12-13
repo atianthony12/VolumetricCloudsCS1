@@ -101,6 +101,12 @@ namespace VolumetricClouds.Sky
             return row > 0f ? (double)row / SecondsPerCycleAt100 : 0.0;
         }
 
+        /// <summary>
+        /// The row the clouds form and fade at wherever the extras' program draws (2026-12-13, the author's call: built in,
+        /// no setting; 1 = 100% = one cycle per <see cref="SecondsPerCycleAt100"/> s of game time). 0 where it does not draw.
+        /// </summary>
+        public const float BuiltInRow = 1f;
+
         /// <summary>True when the lifecycle runs at this row (row above 0). At 0 every look is the plain map.</summary>
         public static bool Active(float row)
         {
@@ -139,8 +145,22 @@ namespace VolumetricClouds.Sky
         /// <summary>
         /// The lifecycle clock t, in cycles, kept in [0, <see cref="CycleRepeat"/>) (a whole number of repeats, so the wrap
         /// changes nothing: every offset depends on floor(t) mod CycleRepeat only). Saved in SkyState version 3.
+        /// On the main thread between <see cref="BeginAim"/> and <see cref="EndAim"/>: the aimed clock (the column map's draw).
         /// </summary>
-        public static double Clock { get; private set; }
+        public static double Clock
+        {
+            get { return _aiming ? _aimClock : _clock; }
+            private set { _clock = value; }
+        }
+
+        private static double _clock;
+
+        /// <summary>The clock moved at the last Advance (the sim runs and the row is on): the column map aims ahead only then.</summary>
+        private static bool _moving;
+
+        // The aimed clock is this thread's only: a worker or the simulation thread reading Clock meanwhile sees the real one.
+        [ThreadStatic] private static bool _aiming;
+        [ThreadStatic] private static double _aimClock;
 
         /// <summary>The row the clock last saw (0..2). The simulation thread reads the published copy through Read.</summary>
         private static float _row;
@@ -296,7 +316,7 @@ namespace VolumetricClouds.Sky
             lock (SnapLock)
             {
                 _snapRow = _row;
-                _snapClock = Clock;
+                _snapClock = _clock;
             }
         }
 
@@ -304,17 +324,57 @@ namespace VolumetricClouds.Sky
         public static void Advance(float row, double simulationSeconds)
         {
             _row = row;
-            if (Active(row) && !double.IsNaN(simulationSeconds) && !double.IsInfinity(simulationSeconds) && simulationSeconds > 0.0)
-                Clock = WrapClock(Clock + CyclesPerSecond(row) * simulationSeconds);
+            _moving = Active(row) && !double.IsNaN(simulationSeconds) && !double.IsInfinity(simulationSeconds) && simulationSeconds > 0.0;
+            if (_moving)
+                _clock = WrapClock(_clock + CyclesPerSecond(row) * simulationSeconds);
             Publish();
         }
 
         /// <summary>A city's clock from its save (0 for a city without one, or a version-1/2 record).</summary>
         public static void Restore(double t)
         {
-            Clock = WrapClock(double.IsNaN(t) || double.IsInfinity(t) ? 0.0 : t);
+            _clock = WrapClock(double.IsNaN(t) || double.IsInfinity(t) ? 0.0 : t);
             Jumps++;
             Publish();
+        }
+
+        /// <summary>
+        /// How far ahead of the clock the column map draws its read (2026-12-12, cycles): half its limit. The map is then
+        /// half the limit ahead of the clouds when drawn, level with them halfway, and read again half the limit behind
+        /// them: the error never passes the limit (as before), and a read lasts one and a half limits (before: one).
+        /// </summary>
+        public const double ColumnAimAhead = ColumnCycleLimit * 0.5;
+
+        /// <summary>
+        /// The clock the column map draws a read at: <see cref="ColumnAimAhead"/> after <paramref name="clock"/> while the
+        /// clock moves (<paramref name="moving"/>: the sim runs, the row is on), the clock itself otherwise (paused, the row 0:
+        /// the clouds stand still, so the read is exact). Pure, for the tests.
+        /// </summary>
+        public static double ColumnAimFor(double clock, float row, bool moving)
+        {
+            return Active(row) && moving ? WrapClock(clock + ColumnAimAhead) : clock;
+        }
+
+        /// <summary>The column map's aim now (<see cref="ColumnAimFor"/> at the real clock and the last Advance).</summary>
+        public static double ColumnAim
+        {
+            get { return ColumnAimFor(_clock, _row, _moving); }
+        }
+
+        /// <summary>
+        /// Main thread: until <see cref="EndAim"/>, every reader of <see cref="Clock"/> on this thread (the shader's lifecycle
+        /// numbers, the eased thresholds, the Cumulus line's edge) sees <paramref name="t"/>: the column map's draw at its aim.
+        /// Always in a try with EndAim in its finally.
+        /// </summary>
+        public static void BeginAim(double t)
+        {
+            _aimClock = WrapClock(double.IsNaN(t) || double.IsInfinity(t) ? _clock : t);
+            _aiming = true;
+        }
+
+        public static void EndAim()
+        {
+            _aiming = false;
         }
 
         /// <summary>Lattice cells per 13.5 km of the phase field (2, the decision of 2026-11-25; the cells per repeat scale with the map).</summary>

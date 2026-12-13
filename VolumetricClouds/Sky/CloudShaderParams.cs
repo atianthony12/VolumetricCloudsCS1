@@ -297,18 +297,55 @@ namespace VolumetricClouds.Sky
         /// </summary>
         private static void ApplyLifecycle(Material material, CloudDensityField field)
         {
+            Vector4 clock, grid, window;
+            LifeVectors(field, out clock, out grid, out window);
+            material.SetVector(IdLifeClock, clock);
+            material.SetVector(IdLifeGrid, grid);
+            material.SetVector(IdLifeWindow, window);
+            material.SetVectorArray(IdLifeEqual, LifeEqualiser);
+        }
+
+        /// <summary>The lifecycle's three vectors as the shader gets them now (_LifeClock, _LifeGrid, _LifeWindow): ApplyLifecycle's, and LifeBake's key.</summary>
+        public static void LifeVectors(CloudDensityField field, out Vector4 clock, out Vector4 grid, out Vector4 window)
+        {
             bool on = CloudLifecycle.Active(CloudLifecycle.Row);
-            int side = field.Resolution;
             int saltX, saltY;
             CloudLifecycle.SaltsFor(field.Seed, out saltX, out saltY);
             int cells = CloudLifecycle.CellsFor(CloudLifecycle.CellsPer13km, field.Scale);
-            double clock = CloudLifecycle.Clock;
+            double t = CloudLifecycle.Clock;
 
-            material.SetVector(IdLifeClock, new Vector4(CloudLifecycle.ClockFraction(clock), CloudLifecycle.ClockCycle(clock),
-                on ? 1f : 0f, CloudLifecycle.SnapFor(side)));
-            material.SetVector(IdLifeGrid, new Vector4(cells, saltX, saltY, CloudLifecycle.Span));
-            material.SetVector(IdLifeWindow, new Vector4(CloudLifecycle.LayerWindow, CloudLifecycle.LayerGap, 0f, 0f));
-            material.SetVectorArray(IdLifeEqual, LifeEqualiser);
+            clock = new Vector4(CloudLifecycle.ClockFraction(t), CloudLifecycle.ClockCycle(t), on ? 1f : 0f, CloudLifecycle.SnapFor(field.Resolution));
+            grid = new Vector4(cells, saltX, saltY, CloudLifecycle.Span);
+            window = new Vector4(CloudLifecycle.LayerWindow, CloudLifecycle.LayerGap, 0f, 0f);
+        }
+
+        /// <summary>
+        /// What LifeBake's pass reads (Sky/LifeBake.cs): the map's two textures, its means (the blend centres on them) and
+        /// the lifecycle's numbers, as Apply gives them to every cloud material. Returns the means, for the bake's key.
+        /// </summary>
+        public static Vector4 ApplyLifeBakeInputs(Material material, CloudDensityField field)
+        {
+            float mean, spread;
+            field.ReadStats(out mean, out spread);
+            Vector4 stats = new Vector4(mean, spread, 0.5f, CloudDensityField.ScoreSpread);
+            material.SetTexture(IdWeatherTex, field.DensityTexture);
+            material.SetTexture(IdWeatherScoreTex, field.ScoreTexture);
+            material.SetVector(IdCurveStats, stats);
+            ApplyLifecycle(material, field);
+            return stats;
+        }
+
+        /// <summary>
+        /// The lifecycle worked out once (LifeBake): its map in place of the weather and score textures, the shader's own
+        /// blend off. After Apply, which binds the plain textures and turns the blend on.
+        /// </summary>
+        public static void UseLifeBake(Material material, Texture baked)
+        {
+            material.SetTexture(IdWeatherTex, baked);
+            material.SetTexture(IdWeatherScoreTex, baked);
+            Vector4 clock = material.GetVector(IdLifeClock);
+            clock.z = 0f;
+            material.SetVector(IdLifeClock, clock);
         }
 
         private static void ApplyEmptySky(Material material, CloudDensityField field)
