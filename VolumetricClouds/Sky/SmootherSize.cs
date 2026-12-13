@@ -66,6 +66,44 @@ namespace VolumetricClouds.Sky
         }
 
         /// <summary>
+        /// The blend's divisor and how much smaller again the march is (the "smaller march" factor, 1 = the blend's
+        /// own size), for a choice and the height in pixels the size is taken of (<see cref="Basis"/>).
+        /// </summary>
+        /// <remarks>
+        /// Under <paramref name="upFromLines"/> lines: the row's divisor, the march at the blend's size, as always.
+        /// From there up the march is smaller than the blend by <paramref name="upFactor"/> (2026-11-18). With
+        /// <paramref name="finerBlend"/> (2026-12-13) a third or a quarter of the screen keeps its march's size but
+        /// is BLENDED at half the screen: a 4K screen at a third marches 640x360 as before and builds it up to 1920x1080
+        /// instead of 1280x720. Measured in the cloud bench (his file, Auto 68%, 4K): the same cost per render (2.24 /
+        /// 2.33 ms against 2.22 / 2.25), the picture closer to a full-size march (0.16 codes on average against 0.38,
+        /// still), a third less flicker from frame to frame, no slower rebuild after a jump; the two blend targets
+        /// ~33 MB instead of ~15. The factor is held to 1..4 (a quarter at UpFactor 2 is 4, the edge). With the smaller march
+        /// off (UpFactor 1) there is no finer blend either: the march stays at the blend's size.
+        /// </remarks>
+        public static void BlendAndUp(int choice, int basisHeight, int upFromLines, int upFactor, bool finerBlend,
+            out int blendDivisor, out int up)
+        {
+            int divisor = Divisor(choice, basisHeight);
+            blendDivisor = divisor;
+            up = 1;
+            if (basisHeight < upFromLines)
+                return;
+
+            int factor = Clamp(upFactor, 1, 4);
+            up = factor;
+            if (finerBlend && divisor > 2 && factor > 1)
+            {
+                blendDivisor = 2;
+                up = Clamp((divisor * factor + 1) / 2, 1, 4);
+            }
+        }
+
+        private static int Clamp(int value, int low, int high)
+        {
+            return value < low ? low : value > high ? high : value;
+        }
+
+        /// <summary>
         /// The march target's side for a side of the render: rounded up, never under 1. At a divisor of 2 this is
         /// (pixels + 1) / 2, the size Smoother clouds always had.
         /// </summary>

@@ -68,6 +68,33 @@ foreach ($d in 2, 3, 4) { foreach ($p in 1..3000) { if ($S::Size($p, $d) * $d -l
 Check "a target texel never covers less than its share (size x divisor >= pixels)" $cover
 Check "divisor below 1 is taken as 1" ($S::Size(100, 0) -eq 100)
 
+# ---- the smaller march and the finer blend (2026-12-13) ------------------------------------------------------------
+# sizes "march -> blend" for a render, as CloudTemporal makes them: blend = Size(basis, divisor), march = Size(blend, up)
+function Sizes([int]$choice, [int]$w, [int]$h, [bool]$finer, [int]$from = 1600, [int]$factor = 2) {
+    $d = 0; $u = 0; $S::BlendAndUp($choice, $h, $from, $factor, $finer, [ref]$d, [ref]$u)
+    $bw = $S::Size($w, $d); $bh = $S::Size($h, $d)
+    "{0}x{1}->{2}x{3}" -f $S::Size($bw, $u), $S::Size($bh, $u), $bw, $bh
+}
+Check "4K third, finer: 640x360 -> 1920x1080" ((Sizes 2 3840 2160 $true) -eq "640x360->1920x1080") (Sizes 2 3840 2160 $true)
+Check "4K third, as before: 640x360 -> 1280x720" ((Sizes 2 3840 2160 $false) -eq "640x360->1280x720") (Sizes 2 3840 2160 $false)
+Check "4K quarter, finer: 480x270 -> 1920x1080" ((Sizes 3 3840 2160 $true) -eq "480x270->1920x1080") (Sizes 3 3840 2160 $true)
+Check "4K half: 960x540 -> 1920x1080 either way" (((Sizes 0 3840 2160 $true) -eq "960x540->1920x1080") -and ((Sizes 0 3840 2160 $false) -eq "960x540->1920x1080"))
+Check "4K by screen (= a third there), finer: 640x360 -> 1920x1080" ((Sizes 1 3840 2160 $true) -eq "640x360->1920x1080") (Sizes 1 3840 2160 $true)
+Check "1440p untouched by either (under 1600 lines): third 853x480 at its own size" (((Sizes 2 2560 1440 $true) -eq "854x480->854x480") -and ((Sizes 2 2560 1440 $false) -eq "854x480->854x480")) (Sizes 2 2560 1440 $true)
+Check "1080p untouched: half 960x540 at its own size" ((Sizes 0 1920 1080 $true) -eq "960x540->960x540")
+# the march keeps its size at every render height from 1600 up (finer blend changes only the blend), each choice
+$bad = 0; $ex = ""
+foreach ($c in 0..3) { foreach ($h in 1600..2400) {
+    $w = [int][math]::Round($h * 16 / 9)
+    $a = (Sizes $c $w $h $true).Split('-')[0]; $b = (Sizes $c $w $h $false).Split('-')[0]
+    $aw = [int]$a.Split('x')[0]; $bw = [int]$b.Split('x')[0]; $ah = [int]$a.Split('x')[1]; $bh2 = [int]$b.Split('x')[1]
+    if ([math]::Abs($aw - $bw) -gt 1 -or [math]::Abs($ah - $bh2) -gt 1) { $bad++; if ($ex -eq "") { $ex = "choice $c h $h $a vs $b" } } } }
+Check "finer blend: the march within a pixel of before (choices 0-3, 1600..2400 lines)" ($bad -eq 0) "($bad differ $ex)"
+$d = 0; $u = 0; $S::BlendAndUp(3, 2160, 1600, 3, $true, [ref]$d, [ref]$u)
+Check "factor held to 4 at most (quarter, UpFactor 3)" ($u -eq 4 -and $d -eq 2)
+$S::BlendAndUp(2, 2160, 1600, 1, $true, [ref]$d, [ref]$u)
+Check "UpFactor 1 (smaller march off): no finer blend either, third at its own size" ($d -eq 3 -and $u -eq 1)
+
 # ---- the log's words -------------------------------------------------------------------------------------------
 Check "names" (($S::DivisorName(2) -eq "half") -and ($S::DivisorName(3) -eq "a third") -and ($S::DivisorName(4) -eq "a quarter"))
 Check "choice names" (($S::ChoiceName(0) -eq "half the screen") -and ($S::ChoiceName(1) -like "by screen size*1440*"))

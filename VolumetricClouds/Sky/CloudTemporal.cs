@@ -176,14 +176,14 @@ namespace VolumetricClouds.Sky
             int choice = Settings.SmootherCloudsSize != null ? Settings.SmootherCloudsSize.value : Settings.Defaults.SmootherCloudsSize;
             int basisWidth, basisHeight;
             SmootherSize.Basis(camera.pixelWidth, camera.pixelHeight, ScreenLines > 0 ? ScreenLines : Screen.height, out basisWidth, out basisHeight);
-            int divisor = SmootherSize.Divisor(choice, basisHeight);
-            int width = SmootherSize.Size(basisWidth, divisor);
-            int height = SmootherSize.Size(basisHeight, divisor);
-
             // The smaller march (UpFactor): the blend keeps that size, the march is smaller again each way (the blend
             // against smearing builds the larger picture up). Only on a screen (or a smaller render) of UpFromLines lines
-            // or more: under that the march keeps its size.
-            int up = basisHeight >= UpFromLines ? Mathf.Clamp(UpFactor, 1, 4) : 1;
+            // or more: under that the march keeps its size. There, with FinerBlend, a third or a quarter of the screen
+            // is blended at half the screen from the same march (SmootherSize.BlendAndUp).
+            int divisor, up;
+            SmootherSize.BlendAndUp(choice, basisHeight, UpFromLines, UpFactor, FinerBlend, out divisor, out up);
+            int width = SmootherSize.Size(basisWidth, divisor);
+            int height = SmootherSize.Size(basisHeight, divisor);
             int marchWidth = SmootherSize.Size(width, up);
             int marchHeight = SmootherSize.Size(height, up);
             if (_march == null || _history[0] == null || _history[0].width != width || _history[0].height != height ||
@@ -371,6 +371,13 @@ namespace VolumetricClouds.Sky
         /// By the screen and not by the blend, so the row's smaller sizes stay the faster ones.
         /// </summary>
         public static int UpFromLines = 1600;
+
+        /// <summary>
+        /// THE FINER BLEND (2026-12-13, Unreal's way: trace small, rebuild finer): from <see cref="UpFromLines"/> up, a third
+        /// or a quarter of the screen is blended at HALF the screen from the same march (SmootherSize.BlendAndUp): the
+        /// same cost, a picture closer to the full-size march. False: the blend at the row's own size, as before.
+        /// </summary>
+        public static bool FinerBlend = true;
 
         /// <summary>The smaller march: how many times the usual share of a frame a ray right on a pixel gives.</summary>
         public static float UpTake = 2.5f;

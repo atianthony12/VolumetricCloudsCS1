@@ -29,6 +29,10 @@ below; the mods list shows it after the mod's name, and the first line of
 - Thunderstorms on Macs with Apple Silicon no longer stutter now and then. Lightning keeps a map of where the clouds
   are, and each update of it froze the game for a moment; the map is now copied in the background. Windows, Linux and
   Intel Macs work as before. Thanks to thedevdavid for the fix.
+- Sharper clouds on 4K and other large screens (1600 lines or more) with *Cloud drawing size* on *Balanced*,
+  *Fastest* or *Automatic*: the clouds are drawn as before but built up over the frames at a finer size, so they look
+  a little crisper, most of all while the camera moves, at about the same cost. *Sharpest* and smaller screens look
+  exactly as before.
 
 ### Fixed
 
