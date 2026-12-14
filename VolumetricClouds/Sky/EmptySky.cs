@@ -167,6 +167,92 @@ namespace VolumetricClouds.Sky
             return empty / (float)cells;
         }
 
+        /// <summary>
+        /// <see cref="EmptyShare(byte[], float, bool, float, float)"/> without walking the cells (2026-12-14): without the
+        /// lifecycle the threshold still moves every frame while the game's cover eases, and the walk is over every cell
+        /// of the skip map (147,456 with Larger weather pattern, ~1 ms). Built once per map from its bytes: how many
+        /// cells hold each (fine weather byte, fine score byte) pair, as prefix sums.
+        /// </summary>
+        /// <remarks>
+        /// The same answer to the last bit: the shader's two tests are asked of each of the 256 byte values with the
+        /// very expressions the per-cell walk uses, and the cells whose bytes pass are counted from the table. That
+        /// needs the passing bytes to be the lowest ones (a prefix of 0..255), true of these monotone tests but checked
+        /// on every call anyway: when it does not hold, the per-cell walk answers. Immutable; 257 x 257 ints (~260 KB).
+        /// </remarks>
+        public sealed class ShareTable
+        {
+            private const int Side = 257;
+
+            private readonly byte[] _rgba;
+            private readonly int _cells;
+
+            // _below[w * Side + s]: the cells whose weather byte is under w and whose score byte is under s (0..256 each).
+            private readonly int[] _below;
+
+            public ShareTable(byte[] rgba)
+            {
+                _rgba = rgba;
+                _cells = rgba.Length / 4;
+                _below = new int[Side * Side];
+
+                for (int i = 0; i < _cells; i++)
+                    _below[(rgba[i * 4] + 1) * Side + rgba[i * 4 + 2] + 1]++;
+
+                for (int w = 1; w < Side; w++)
+                    for (int s = 1; s < Side; s++)
+                        _below[w * Side + s] += _below[w * Side + s - 1];
+
+                for (int w = 1; w < Side; w++)
+                    for (int s = 1; s < Side; s++)
+                        _below[w * Side + s] += _below[(w - 1) * Side + s];
+            }
+
+            /// <summary>Exactly <see cref="EmptySky.EmptyShare(byte[], float, bool, float, float)"/> of the bytes this was built from.</summary>
+            public float EmptyShare(float threshold, bool cumulus, float lineA, float lineB)
+            {
+                if (_cells == 0)
+                    return 0f;
+
+                // The weather bytes that pass, the walk's own test; a byte passing after one failed is no prefix.
+                int passW = 0;
+                bool failed = false;
+                for (int b = 0; b < 256; b++)
+                {
+                    if (b / 255f > threshold)
+                    {
+                        failed = true;
+                        continue;
+                    }
+
+                    if (failed)
+                        return EmptySky.EmptyShare(_rgba, threshold, cumulus, lineA, lineB);
+                    passW++;
+                }
+
+                int passS = 256;
+                if (cumulus)
+                {
+                    passS = 0;
+                    failed = false;
+                    for (int s = 0; s < 256; s++)
+                    {
+                        if (!(lineB >= 0f && lineA + lineB * (s / 255f) <= 0f))
+                        {
+                            failed = true;
+                            continue;
+                        }
+
+                        if (failed)
+                            return EmptySky.EmptyShare(_rgba, threshold, cumulus, lineA, lineB);
+                        passS++;
+                    }
+                }
+
+                int empty = _below[passW * Side + passS];
+                return empty / (float)_cells;
+            }
+        }
+
         private static int Wrap(int v, int n)
         {
             int r = v % n;

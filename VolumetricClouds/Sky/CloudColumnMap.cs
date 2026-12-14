@@ -151,7 +151,7 @@ namespace VolumetricClouds.Sky
         private string _lastWhy;
         private float _lastGap;
         private double _lastAwake;
-        private int _forFirst, _forInput, _forWind, _forCover, _forDensity, _forCarried, _forCeiling;
+        private int _forFirst, _forInput, _forWind, _forCover, _forDensity, _forCarried, _forForms, _forCeiling;
 
         /// <summary>
         /// Once a frame from CloudVolume: reads the map back when lightning can happen and the map is no longer true
@@ -517,7 +517,8 @@ namespace VolumetricClouds.Sky
                     Log.Detail("cloud column map: read #" + _drawn + " for " + snap.Why + ", " + _lastGap.ToString("F0") + " s after the last (" +
                                _lastAwake.ToString("F0") + " s unpaused), " + took + "; read for: first " + _forFirst +
                                ", settings or textures " + _forInput + ", wind " + _forWind + ", cover " + _forCover + ", density " + _forDensity +
-                               ", clouds carried off " + _forCarried + ", ceiling " + _forCeiling + "; " + described);
+                               ", clouds carried off " + _forCarried + ", clouds forming and fading " + _forForms +
+                               ", ceiling " + _forCeiling + "; " + described);
                 }
             }
         }
@@ -535,6 +536,8 @@ namespace VolumetricClouds.Sky
                 case "cover": _forCover++; break;
                 case "density": _forDensity++; break;
                 case "carried": _forCarried++; break;
+                // 2026-12-14: the clouds forming and fading (ColumnCadence.Why); until now counted as "ceiling".
+                case "forms": _forForms++; break;
                 default: _forCeiling++; break;
             }
         }

@@ -287,6 +287,9 @@ namespace VolumetricClouds.Sky
             float ground = Singleton<TerrainManager>.exists ? Singleton<TerrainManager>.instance.SampleRawHeightSmooth(eye) : 0f;
             _splashHolder.transform.position = eye;
             CloudShaderParams.Apply(_splashMaterial, _field, null);
+            // 2026-12-14: the clouds' own map while they form and fade (Sky/LifeBake.cs), so the splashes land under the
+            // clouds that are drawn and not where the plain map would have them.
+            LifeBake.UseOn(_splashMaterial);
             _splashMaterial.SetVector(IdSplashParams, new Vector4((float)_splashClock, ground, SplashBox, SplashLives));
             _splashMaterial.SetVector(IdDropColor, _material.GetVector(IdDropColor));
             _splashMaterial.SetFloat(IdDropDensity, streaks);
@@ -386,6 +389,9 @@ namespace VolumetricClouds.Sky
         {
             // Where it rains, the wind, the cloud base: everything SampleRain needs.
             CloudShaderParams.Apply(_material, _field, null);
+            // 2026-12-14: the clouds' own map while they form and fade (Sky/LifeBake.cs): the streaks fall from the clouds
+            // that are drawn, as the rain curtains do. This shader has no extras' variant to work the blend out itself.
+            LifeBake.UseOn(_material);
 
             _material.SetVector(IdBoxNear, BoxNear);
             _material.SetVector(IdBoxFar, BoxFar);

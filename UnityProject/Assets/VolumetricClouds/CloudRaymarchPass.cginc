@@ -126,6 +126,22 @@ float4 _TemporalUp2;        // mode 2: x = how fast that falls with the ray's di
                             // in the blend's pixels), y = the least of it (a ray far off), z = the variance clip's
                             // width, times the usual; w (1.6.1) = while a lightning flash is alight, the keep where
                             // the flash changed the clouds (0: no flash)
+// (2026-12-14) What replaces the past as it is given up: a smooth read of this frame's march, never the raw ray, and
+// the clip box round the pixel rather than round the nearest march texel (Sky/CloudTemporal.cs SoftGain, UpSoftGain,
+// UpSmooth, UpOwnBox). All zeros (also what a DLL from before it gives, which never sets it) = the blend as it was.
+float4 _TemporalSoft;       // mode 2: x = the march at the blend's size: how much faster the share given up comes from
+                            // the 3x3 tent instead of the ray; y = the smaller march: how fast, as the past is given up,
+                            // the pixel the ray landed on stops taking most of the frame from that ray and every pixel
+                            // takes the same share from the smooth read (0: never); z = the smaller march: how much of
+                            // that smooth read is the nine-texel B-spline rather than the bilinear read (0..1); w = the
+                            // smaller march: how far the clip box's centre moves from the nearest texel's 3x3 mean to
+                            // the pixel's own smooth value as the three depths disagree (0: not at all)
+float4 _TemporalSoft2;      // mode 2 (2026-12-14): x (UpSoftKeep) = the smaller march, y (SoftKeep) = the march at the
+                            // blend's size: ADDED to the least share of the usual keep that is held while the three
+                            // depths disagree (0.55; so 0.15 makes it 0.70); z (UpSmoothBox) = the smaller march: how far
+                            // the clip box becomes the pixel's own (its smooth value and the spread round it) as the
+                            // depths disagree (0: not at all); w (UpSmoothBoxWide) = that own box widened, 1 + w times
+                            // (0: as wide as the usual box). All zeros (also a DLL that never sets it) = as before.
 
 float3 _SunColor;      // (_SunDir, towards the light, is in CloudMedia)
 float3 _AmbientColor;
@@ -1030,6 +1046,14 @@ float2 TemporalWas(float3 eye, float3 dir, float t)
 // march noise alive: at every sub-texel resample its sharpening handed the grain back, and the far
 // clouds turned to pixel grain while the camera turned -- 2.7x the old blend's in the cloud bench.)
 
+// (2026-12-14, _TemporalSoft) As the past is given up (a move sideways or forward spreads the three depths), what
+// replaces it is a smooth read of this frame's march, never the raw ray, and with the smaller march every pixel
+// takes the same share of it; the clip box follows the pixel instead of the nearest march texel. Before it, with the
+// smaller march: the pixel a ray landed on took all of this frame from that one ray (speckle), and the clipped
+// history was flat across each march texel, whose 3x3 made the box (blocks 6-8 pixels wide); at a low frame rate
+// both lasted as long as the camera moved. At rest nothing is given up and the blend is as it was; all zeros
+// = the blend as it was everywhere.
+
 float4 TemporalResolve(float2 uvPixel, float3 worldPos)
 {
     float2 texel = _TemporalSize.zw;
@@ -1039,12 +1063,16 @@ float4 TemporalResolve(float2 uvPixel, float3 worldPos)
     bool smaller = _TemporalUp.z > 1.5;
     float2 uv = uvPixel;
     float2 off = float2(0.0, 0.0);
+    // (2026-12-14) Where the pixel sits among the march's texels, in march texels from the nearest one's centre
+    // (-0.5..0.5 each way; 0 when the march is the blend's size).
+    float2 within = float2(0.0, 0.0);
     float4 soft = float4(0.0, 0.0, 0.0, 0.0);
     UNITY_BRANCH
     if (smaller)
     {
         float2 marchPos = uvPixel * _TemporalSize.xy - _TemporalUp.xy;
         float2 nearest = floor(marchPos) + 0.5;
+        within = marchPos - nearest;
         off = (nearest - marchPos) * _TemporalUp.z;
         uv = nearest * texel;
         soft = tex2Dlod(_TemporalTex, float4(marchPos * texel, 0, 0));
@@ -1057,6 +1085,15 @@ float4 TemporalResolve(float2 uvPixel, float3 worldPos)
     float4 sum = nowT;
     float4 sumSq = nowT * nowT;
     float4 tent = nowT * 4.0;
+    // (2026-12-14) The march read smoothly at the pixel itself: the quadratic B-spline over the nearest texel's 3x3,
+    // its weights taken at `within` (each way they sum to 1: .x the texel at -1, .y the centre, .z the texel at +1).
+    // At the edge of a march texel the far texel's weight reaches 0, so unlike the bilinear `soft` it shows no seam
+    // and no single ray at full strength. Toned, like the tent.
+    float3 wx = float3(0.5 * (0.5 - within.x) * (0.5 - within.x), 0.75 - within.x * within.x, 0.5 * (0.5 + within.x) * (0.5 + within.x));
+    float3 wy = float3(0.5 * (0.5 - within.y) * (0.5 - within.y), 0.75 - within.y * within.y, 0.5 * (0.5 + within.y) * (0.5 + within.y));
+    float4 smoothT = nowT * (wx.y * wy.y);
+    // (2026-12-14) And the same weights' mean of the squares, for the spread round that smooth value (the own box below).
+    float4 smoothSq = nowT * nowT * (wx.y * wy.y);
 
     [unroll]
     for (int y = -1; y <= 1; y++)
@@ -1073,6 +1110,9 @@ float4 TemporalResolve(float2 uvPixel, float3 worldPos)
                 sum += st;
                 sumSq += st * st;
                 tent += st * (x == 0 || y == 0 ? 2.0 : 1.0);
+                float splineW = (x < 0 ? wx.x : (x > 0 ? wx.z : wx.y)) * (y < 0 ? wy.x : (y > 0 ? wy.z : wy.y));
+                smoothT += st * splineW;
+                smoothSq += st * st * splineW;
             }
         }
     }
@@ -1118,6 +1158,7 @@ float4 TemporalResolve(float2 uvPixel, float3 worldPos)
     // behind a moving camera as if it were the flat base).
     float3 guesses = TemporalGuesses(eye, dir);
     float2 best = float2(-1.0, -1.0);
+    float4 bestTap = float4(0.0, 0.0, 0.0, 0.0);   // (2026-12-14) its history read, kept: not read a second time
     float bestError = 1e9;
     float2 wasLow = float2(1e9, 1e9);
     float2 wasHigh = float2(-1e9, -1e9);
@@ -1130,13 +1171,15 @@ float4 TemporalResolve(float2 uvPixel, float3 worldPos)
         {
             wasLow = min(wasLow, was);
             wasHigh = max(wasHigh, was);
-            float4 h = TemporalToned(tex2Dlod(_BowTex, float4(was, 0, 0)));
+            float4 tap = tex2Dlod(_BowTex, float4(was, 0, 0));
+            float4 h = TemporalToned(tap);
             float4 d = (h - mean) / (sigma + 0.02);
             float error = dot(d, d) + g * 0.05;   // ties go to the nearer guess
             if (error < bestError)
             {
                 bestError = error;
                 best = was;
+                bestTap = tap;
             }
         }
     }
@@ -1145,8 +1188,15 @@ float4 TemporalResolve(float2 uvPixel, float3 worldPos)
     // no longer carries (one march alone is grain at half size).
     tent /= 16.0;
 
-    // No guess lands on last frame's view: this frame's march alone, softened.
-    result = smaller ? soft : TemporalUntoned(tent);
+    // (2026-12-14) The smaller march's smooth read of this frame: the bilinear `soft`, or as much of the B-spline as
+    // _TemporalSoft.z asks -- only while _TemporalSoft.y is on, so all zeros leaves `soft` as it was.
+    float smoothShare = _TemporalSoft.y > 0.0 ? saturate(_TemporalSoft.z) : 0.0;
+    float4 softT = TemporalToned(soft);
+    float4 calmT = lerp(softT, smoothT, smoothShare);
+
+    // No guess lands on last frame's view: this frame's march alone, softened (the smaller march: its smooth read;
+    // `soft` itself when no B-spline is asked for).
+    result = smaller ? (smoothShare > 0.0 ? TemporalUntoned(calmT) : soft) : TemporalUntoned(tent);
     if (best.x >= 0.0)
     {
     // How sure the reprojection is: how far apart the three guesses land, in texels. A turn of the
@@ -1163,16 +1213,38 @@ float4 TemporalResolve(float2 uvPixel, float3 worldPos)
     float gamma = lerp(1.25, 0.75, saturate((spread - 2.0) / 6.0));
     if (smaller)
         gamma *= _TemporalUp2.z;
-    float4 history = TemporalToned(max(tex2Dlod(_BowTex, float4(best, 0, 0)), 0.0));
-    float4 boxLow = max(mean - gamma * sigma, TemporalToned(low));
-    float4 boxHigh = min(mean + gamma * sigma, TemporalToned(high));
+    float4 history = TemporalToned(max(bestTap, 0.0));
+    // (2026-12-14) The smaller march: the box's centre moves from the nearest march texel's mean (the same for every
+    // pixel of that texel, so clipped history came out flat per texel, a mosaic of blocks while the camera moved) to
+    // the pixel's own smooth value, as far as the depths disagree times _TemporalSoft.w (0: the mean, as before).
+    float4 centre = mean;
+    if (smaller)
+        centre = lerp(mean, smoothT, saturate(saturate(spread / 6.0) * _TemporalSoft.w));
+    float4 boxLow = max(centre - gamma * sigma, TemporalToned(low));
+    float4 boxHigh = min(centre + gamma * sigma, TemporalToned(high));
+    // (2026-12-14) The smaller march: the box's WIDTH the pixel's own too. With only the centre moved, the half-width
+    // (sigma, and the min/max) was still the nearest march texel's, the same for every pixel of it, so where the
+    // history was cut it was cut texel by texel: stairs one march texel wide along hard cloud/sky edges. The own box
+    // has no min/max: it is the weighted spread of the same nine texels round the pixel's own smooth value, both
+    // continuous across march texels (the B-spline's far weight reaches 0 at a texel's edge). It replaces the old box
+    // as far as the depths disagree times _TemporalSoft2.z (0: the old box); .w only widens it (0 = gamma as it is).
+    if (smaller)
+    {
+        float ownBox = saturate(saturate(spread / 6.0) * _TemporalSoft2.z);
+        float4 sigmaOwn = sqrt(max(smoothSq - smoothT * smoothT, 0.0));
+        float wide = gamma * (1.0 + _TemporalSoft2.w);
+        boxLow = lerp(boxLow, smoothT - wide * sigmaOwn, ownBox);
+        boxHigh = lerp(boxHigh, smoothT + wide * sigmaOwn, ownBox);
+    }
     boxHigh = max(boxHigh, boxLow);
     float4 clipped = clamp(history, boxLow, boxHigh);
     float moved = length(clipped - history);
 
     // Keep less of the past where the guesses disagree and where the history had to be pulled far;
     // what is given up comes from the softened march, not the raw one.
-    float keep = _TemporalParams.x * lerp(1.0, 0.55, saturate(spread / 6.0)) * (1.0 - 0.2 * saturate(moved * 6.0));
+    // (2026-12-14) The least of the past kept while the depths disagree: a bench number (_TemporalSoft2; 0 added = 0.55 as before).
+    float keepLeast = 0.55 + (smaller ? _TemporalSoft2.x : _TemporalSoft2.y);
+    float keep = _TemporalParams.x * lerp(1.0, keepLeast, saturate(spread / 6.0)) * (1.0 - 0.2 * saturate(moved * 6.0));
     // A lightning flash (1.6.1, _TemporalUp2.w = the keep in a flash, 0 = none): the past is given up only where this
     // frame's march left what the history allows -- the clouds the flash lights or stops lighting -- not over the whole
     // screen, which let the far clouds' grain through for as long as any flash was alight anywhere.
@@ -1180,7 +1252,10 @@ float4 TemporalResolve(float2 uvPixel, float3 worldPos)
     if (_TemporalUp2.w > 0.0)
         keep = lerp(keep, min(keep, _TemporalUp2.w), saturate(moved * 8.0));
     float givenUp = 1.0 - keep / max(_TemporalParams.x, 1e-3);
-    float4 blendedT = lerp(lerp(nowT, tent, givenUp), clipped, keep);
+    // (2026-12-14) The march at the blend's size: of this frame's share, the tent's part grows 1 + _TemporalSoft.x times
+    // as fast as the past is given up (0 = as before). On the Low preset's few steps, the share taken while moving was
+    // mostly the raw ray, which showed as mottling.
+    float4 blendedT = lerp(lerp(nowT, tent, saturate(givenUp * (1.0 + _TemporalSoft.x))), clipped, keep);
     UNITY_BRANCH
     if (smaller)
     {
@@ -1188,10 +1263,18 @@ float4 TemporalResolve(float2 uvPixel, float3 worldPos)
         // landed a pixel off. The pixel takes that much of the usual share (times _TemporalUp.w: a ray lands on a pixel
         // only every few frames), from the ray itself as far as it is its own and the history is trusted, and from the
         // march read between its rays for the rest.
+        // (2026-12-14) That holds while the past is kept. As it is given up (a move sideways or forward, which at a low
+        // frame rate lasts as long as the camera moves) the pixel a ray landed on took ALL of this frame from that one
+        // raw ray -- one noisy sample at full strength, speckle. Now, as far as `lost` (givenUp x _TemporalSoft.y), every
+        // pixel takes the same share, the frame's own, and from the smooth read (`calmT`), never the raw ray. 0 = as before.
         float own = exp(-dot(off, off) * _TemporalUp2.x);
-        float take = saturate((1.0 - keep) * _TemporalUp.w * max(own, _TemporalUp2.y));
-        float4 softT = TemporalToned(soft);
-        blendedT = lerp(clipped, lerp(softT, nowT, own * (1.0 - givenUp)), take);
+        float lost = saturate(givenUp * _TemporalSoft.y);
+        // (= saturate((1 - keep) x lerp(_TemporalUp.w x max(own, least), 1, lost)), written so that at lost 0 it is the
+        // old expression, multiplied in the old order.)
+        float usual = (1.0 - keep) * _TemporalUp.w * max(own, _TemporalUp2.y);
+        float take = saturate(lerp(usual, 1.0 - keep, lost));
+        float4 mine = lerp(softT, nowT, own * (1.0 - givenUp));
+        blendedT = lerp(clipped, lerp(mine, calmT, lost), take);
     }
     result = TemporalUntoned(blendedT);
     }
@@ -1705,7 +1788,10 @@ float4 MarchRainThroughFog(float3 origin, float3 dir, float tStart, float tEnd, 
             if (_FlashCount > 0.5)
                 lit += Lightning(p) * 0.6;
             rainTau = sigma * segment;
-            glow = (rainTau * lit + fogTau * fogGlow) / (rainTau + fogTau);
+            // (2026-12-14) Never 0 / 0: a step of no length in float, or no fog on it and a rain share that underflows,
+            // gave NaN, which reached the picture. The glow is then times 1 - exp(-0) = 0, so nothing else changes
+            // (as the funnels' part below guards its own sum).
+            glow = (rainTau * lit + fogTau * fogGlow) / max(rainTau + fogTau, 1e-9);
 
             toArch = archT > tPrev ? rainT * exp(-sigma * min(archT - tPrev, segment)) : toArch;
             rainStepT = exp(-rainTau);

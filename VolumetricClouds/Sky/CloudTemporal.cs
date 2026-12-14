@@ -74,6 +74,8 @@ namespace VolumetricClouds.Sky
         private static readonly int IdTemporalParams = Shader.PropertyToID("_TemporalParams");
         private static readonly int IdTemporalUp = Shader.PropertyToID("_TemporalUp");
         private static readonly int IdTemporalUp2 = Shader.PropertyToID("_TemporalUp2");
+        private static readonly int IdTemporalSoft = Shader.PropertyToID("_TemporalSoft");
+        private static readonly int IdTemporalSoft2 = Shader.PropertyToID("_TemporalSoft2");
         private static readonly int IdCloudBottom = Shader.PropertyToID("_CloudBottom");
         private static readonly int IdCloudTop = Shader.PropertyToID("_CloudTop");
         private static readonly int IdMaxDistance = Shader.PropertyToID("_MaxDistance");
@@ -269,7 +271,10 @@ namespace VolumetricClouds.Sky
             if (!_loggedBlend)
             {
                 _loggedBlend = true;
-                Log.Msg("smoother clouds: blend against smearing -- three depths per pixel (base, middle, far side), variance clip, less kept where the depths disagree (a turn keeps it all), the march softened where history is given up");
+                // (2026-12-14) The second half only while the smaller march's numbers ask for it (all 0: the blend as before).
+                bool rebuilt = UpSoftGain > 0f || UpOwnBox > 0f || UpSmoothBox > 0f;
+                Log.Msg("smoother clouds: blend against smearing -- three depths per pixel (base, middle, far side), variance clip, less kept where the depths disagree (a turn keeps it all), the march softened where history is given up" +
+                        (rebuilt ? "; there a march smaller than the blend is rebuilt from its neighbouring rays (smooth read, own clip box)" : ""));
             }
             _resolve.SetVector(IdTemporalParams, new Vector4(keep, drift.x, drift.y, 1f));
             // The smaller march: this frame's shift (the blend puts each ray back where it landed) and the factor.
@@ -277,6 +282,8 @@ namespace VolumetricClouds.Sky
             // the old picture, which the blend's target still holds.
             _resolve.SetVector(IdTemporalUp, new Vector4(shiftX, shiftY, up, keep > 0f ? UpTake : 1e6f));
             _resolve.SetVector(IdTemporalUp2, new Vector4(UpSharp, UpLeast, UpClip, flashKeep));
+            _resolve.SetVector(IdTemporalSoft, new Vector4(SoftGain, UpSoftGain, UpSmooth, UpOwnBox));
+            _resolve.SetVector(IdTemporalSoft2, new Vector4(UpSoftKeep, SoftKeep, UpSmoothBox, UpSmoothBoxWide));
             // A pass has 16 samplers and the cloud shader had one left: the blend reads this frame's
             // march through _TemporalTex and the blend so far through the rainbow's _BowTex (never the
             // rainbow on this material).
@@ -394,6 +401,75 @@ namespace VolumetricClouds.Sky
         /// march; a clip of 1.6 a little nearer to it than 1.)
         /// </summary>
         public static float UpClip = 1.3f;
+
+        // (2026-12-14, the grain fix) What replaces the past as it is given up (a move sideways or forward): a smooth read of
+        // this frame's march, never the raw ray, and with the smaller march a clip box of the pixel's own (_TemporalSoft and
+        // _TemporalSoft2 in CloudRaymarchPass.cginc). Before it, with the smaller march, the pixel a ray landed on took all
+        // of the frame from that one ray (speckle) and the clipped history was flat per march texel (blocks), for as long
+        // as the camera moved at a low frame rate. ALL EIGHT 0 = the blend exactly as it was (within one half-float step,
+        // in under 0.005% of values): the switch to bisect with.
+        // Measured in the cloud bench (4K screen, a sideways move at 10 fps, against a settled picture of the same sky, in
+        // screen codes; "fine" = the speckle part of the change between four noise runs): UpSoftGain 2.2, UpSmooth 1,
+        // UpOwnBox 1 and UpSmoothBox 1 together, against all 0, half the screen blended from a 960x540 march: mean error
+        // 0.39 -> 0.24, fine spread 0.16 -> 0.09; from 640x360: 0.68 -> 0.44, 0.42 -> 0.20; from 480x270: 1.21 -> 0.93,
+        // 0.72 -> 0.34. A still or turning camera measures the same as all 0.
+
+        /// <summary>
+        /// The march at the blend's size (under 1600 lines): how much faster the share of the frame given up comes from the
+        /// march softened by its 3x3 tent instead of the raw ray (0 = as before 2026-12-14). 1 (2026-12-14), the careful
+        /// value: a 480x270 march at 1080p, mean error 0.95 -> 0.89, fine spread 0.37 -> 0.30; 2 a little more (0.87,
+        /// 0.27) but softer than the settled picture (detail 0.94); 4 worse again. What changes between frames there is
+        /// mostly blob-sized (coarse spread 0.79), and this does not fix that.
+        /// </summary>
+        public static float SoftGain = 1f;
+
+        /// <summary>
+        /// The smaller march: how fast, as the past is given up, the pixel a ray landed on stops taking most of the frame
+        /// from that one ray and every pixel takes the same share from the smooth read (0 = as before 2026-12-14).
+        /// 2.2 (2026-12-14): 1.5 to 5 measured about the same.
+        /// </summary>
+        public static float UpSoftGain = 2.2f;
+
+        /// <summary>
+        /// The smaller march: how much of that smooth read is the nine-texel B-spline rather than the bilinear read, 0..1
+        /// (0 = as before 2026-12-14; only while <see cref="UpSoftGain"/> is over 0). 1 (2026-12-14): all B-spline, which
+        /// has no seam at a march texel's edge.
+        /// </summary>
+        public static float UpSmooth = 1f;
+
+        /// <summary>
+        /// The smaller march: how far the clip box's centre moves from the nearest march texel's mean to the pixel's own
+        /// smooth value as the three depths disagree (0 = as before 2026-12-14). 1 (2026-12-14): all the way, part of the
+        /// set measured above (the blocks).
+        /// </summary>
+        public static float UpOwnBox = 1f;
+
+        /// <summary>
+        /// The smaller march: added to the least share of the keep that is held while the three depths disagree (0.55)
+        /// (0 = as before 2026-12-14). 0 (2026-12-14): raising it (+0.15, +0.25) was worse on every measure; lowering it
+        /// (-0.15, -0.30) cut the single-frame speckle a little more but made the 480x270 march's blob-sized change
+        /// between frames larger (coarse spread 0.69 -> 0.73).
+        /// </summary>
+        public static float UpSoftKeep = 0f;
+
+        /// <summary>
+        /// The march at the blend's size: added to the least share of the keep that is held while the three depths
+        /// disagree (0.55) (0 = as before 2026-12-14). 0 (2026-12-14): not measured for the change between frames.
+        /// </summary>
+        public static float SoftKeep = 0f;
+
+        /// <summary>
+        /// The smaller march: how far the clip box becomes the pixel's own (its smooth value and the spread round it) as the
+        /// depths disagree (0 = as before 2026-12-14). 1 (2026-12-14): all the way, part of the set measured above (with
+        /// only the centre moved, the box's width was still the march texel's: stairs along hard cloud edges).
+        /// </summary>
+        public static float UpSmoothBox = 1f;
+
+        /// <summary>
+        /// The smaller march: that own box widened, 1 + this times (0 = as wide as the usual box; as before 2026-12-14).
+        /// 0 (2026-12-14): 0.5 and 1 were worse on every march size (mean error 0.24 -> 0.29 -> 0.35 from 960x540).
+        /// </summary>
+        public static float UpSmoothBoxWide = 0f;
 
         private bool Create(int width, int height, int marchWidth, int marchHeight, int choice, int divisor, string of)
         {

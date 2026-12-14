@@ -296,7 +296,12 @@ namespace VolumetricClouds.Sky
         {
             // SampleRain for the rings: where it rains, the wind, the cloud base.
             if (_field != null)
+            {
                 CloudShaderParams.Apply(_material, _field, null);
+                // 2026-12-14: the clouds' own map while they form and fade (Sky/LifeBake.cs): the rings show where it
+                // rains under the clouds that are drawn, not where the plain map would have it.
+                LifeBake.UseOn(_material);
+            }
 
             SimulationManager simulation = Singleton<SimulationManager>.exists ? Singleton<SimulationManager>.instance : null;
             bool paused = simulation == null || simulation.SimulationPaused || simulation.ForcedSimulationPaused;

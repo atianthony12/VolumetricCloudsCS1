@@ -468,6 +468,9 @@ namespace VolumetricClouds.Sky
             {
                 Color32[] a = null, b = null;
                 int width = 0, height = 0;
+                // 2026-12-14: one grey buffer for the whole load, refilled for every picture (it was made again for each of
+                // the eight). Only SkyLayerMix.Histogram reads it, right after it is filled, and keeps nothing of it.
+                float[] grey = null;
                 for (int p = 0; p < SkyLayerMix.Pictures.Length; p++)
                 {
                     string name = SkyLayerMix.Pictures[p];
@@ -495,7 +498,8 @@ namespace VolumetricClouds.Sky
 
                     Color32[] target = p < 4 ? a : b;
                     int channel = p % 4;
-                    var grey = new float[pixels.Length];
+                    if (grey == null || grey.Length != pixels.Length)
+                        grey = new float[pixels.Length];
                     for (int i = 0; i < pixels.Length; i++)
                     {
                         byte v = pixels[i].r;

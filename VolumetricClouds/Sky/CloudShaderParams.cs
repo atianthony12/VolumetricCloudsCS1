@@ -352,6 +352,7 @@ namespace VolumetricClouds.Sky
         {
             bool fragments = FragmentShare > 0f;
             bool puffs = CloudStyle.PuffsDrawn;
+            bool forming = CloudLifecycle.Active(CloudLifecycle.Row);
 
             float share = 0f;
             float threshold = field.GetThreshold(LayerCoverage);
@@ -367,7 +368,11 @@ namespace VolumetricClouds.Sky
                 }
             }
 
-            if (!fragments)
+            // No share while the clouds form and fade (2026-12-14): the skip is off then whatever it is (below), and
+            // the eased threshold moves every frame, so it was a walk over every cell of the skip map each frame for
+            // nothing (147,456 cells with Larger weather pattern). The cache below is left as it was: the first frame
+            // after the lifecycle stops compares against it and works the share out again if anything it holds moved.
+            if (!fragments && !forming)
             {
                 bool cumulus = CloudStyle.HeapsDrawn;
                 float lineA = 0f, lineB = 0f;
@@ -393,7 +398,7 @@ namespace VolumetricClouds.Sky
             // the state (and the log).
             // The lifecycle switches the skip off (2026-11-25): a layer's offset jumps inside a skip cell, where the cell's
             // bound no longer holds for every place in it. Its cost is measured later (the round's notes).
-            bool on = !fragments && !CloudLifecycle.Active(CloudLifecycle.Row)
+            bool on = !fragments && !forming
                 && share >= (_emptySkyLogged == "on" ? EmptySkyMinShare * 0.5f : EmptySkyMinShare);
             int cells = field.Resolution / EmptySky.CellTexels;
             material.SetVector(IdEmptySky, new Vector4(on ? 1f : 0f, cells, EmptySky.CoarseCells, puffs ? threshold : 0f));
@@ -402,7 +407,7 @@ namespace VolumetricClouds.Sky
 
             // Always on the log, once per state: it is the one thing in the march that decides what is
             // NOT looked at, so a hole in the sky after this would start here.
-            string state = on ? "on" : fragments ? "fragments" : "full";
+            string state = on ? "on" : fragments ? "fragments" : forming ? "forming" : "full";
             if (state != _emptySkyLogged)
             {
                 _emptySkyLogged = state;
@@ -412,7 +417,9 @@ namespace VolumetricClouds.Sky
                       " ms; " + (share * 100f).ToString("F0") + "% of the cells are empty now"
                     : state == "fragments"
                         ? "empty-sky skip: off while cloud fragments are on"
-                        : "empty-sky skip: off, almost no cell is empty at this cover");
+                        : state == "forming"
+                            ? "empty-sky skip: off while the clouds form and fade"
+                            : "empty-sky skip: off, almost no cell is empty at this cover");
             }
         }
 

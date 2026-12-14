@@ -15,6 +15,10 @@ below; the mods list shows it after the mod's name, and the first line of
   the Medium quality preset or higher sees it, in every city and save, including the far sky of *Curved clouds* and
   cloud fragments. The Low preset and *Simpler clouds* keep still clouds as before. A save keeps where the clouds
   were in their cycle.
+- A safe stop after a game update: at start-up the mod checks that the game still has everything it changes and
+  reads. If a game update has changed any of it, the mod undoes its changes, runs nothing, and says so once in a
+  message and on its options page, instead of risking errors. Your settings, profiles and the sky saved in your
+  cities are left untouched, and the mod works again once it is updated for the new game version.
 
 ### Changed
 
@@ -36,6 +40,10 @@ below; the mods list shows it after the mod's name, and the first line of
 
 ### Fixed
 
+- Grainy, blocky clouds while the camera moves. With *Smoother clouds* on, sliding the camera sideways or circling a spot
+  could turn the clouds grainy, with blocky edges, most of all at low frame rates and on 4K and other large
+  screens (1600 lines or more). The clouds are now rebuilt smoothly there. A still or turning camera looks the same as
+  before, and no setting changes.
 - Rain and fog together: buildings in fog no longer show as lighter cut-outs when it rains where you stand (rain
   alone and fog alone look exactly as before).
 - Wet roads no longer turn grainy as they dry. Each spot's material (hard and shiny, or porous and darker) is now

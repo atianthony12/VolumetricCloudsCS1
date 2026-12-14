@@ -20,8 +20,10 @@ namespace VolumetricClouds.Sky
     /// variance), and an 8-bit one would cut the thickest cores and the tallest heaps.</para>
     /// <para>What reads the target also reads the lifecycle where the shader's own blend never ran: Curved clouds' far
     /// patches and the layer's fragments, which read the plain map before. The column map keeps the shader's own blend
-    /// (it draws rarely, and may be aimed at its own clock). The rain streaks, splashes and wet ground have no extras'
-    /// variant: they read the plain map as before.</para>
+    /// (it draws rarely, and may be aimed at its own clock). The rain streaks, splashes and wet ground's rings have no
+    /// extras' variant to work the blend out themselves: since 2026-12-14 they read the target too, so the rain near the
+    /// camera falls under the clouds that are drawn (before, it fell where the plain map had it, against the lifecycle's
+    /// threshold). Without a bake this frame they read the plain map, as before.</para>
     /// <para>Safe by construction: a pass missing from the bundle, unsupported, drawing nothing in the startup check,
     /// a target that cannot be made, or a frame it was not drawn for leaves every material as it was (the shader's own
     /// blend). Rebaked at least once a second while it stands still (paused), so a target whose contents a driver lost
@@ -173,7 +175,16 @@ namespace VolumetricClouds.Sky
             }
         }
 
-        /// <summary>After CloudShaderParams.Apply on the cloud, air and shadow materials: the bake in place of the map, when there is one this frame.</summary>
+        /// <summary>
+        /// After CloudShaderParams.Apply on the cloud, air and shadow materials, and (2026-12-14) the rain streaks', the
+        /// splashes' and the wet ground's: the bake in place of the map, when there is one this frame.
+        /// </summary>
+        /// <remarks>
+        /// The rain's LateUpdates may run before CloudVolume's in a frame (no order is set between them): they then bind
+        /// last frame's target, which this frame's Update draws again in place before anything renders. In a frame where
+        /// Update lets the target go (the lifecycle off, a new map size, a lost target, a failure), that one frame's rain
+        /// reads a released target; the next frame's Apply binds the plain map again, before this is asked.
+        /// </remarks>
         public static void UseOn(Material material)
         {
             LifeBake bake = Current;
@@ -248,7 +259,7 @@ namespace VolumetricClouds.Sky
             if (state == 1)
                 Log.Msg("clouds form and fade: worked out once a frame into a " + _target.width + "x" + _target.height +
                         " map (" + (_target.width * _target.height * 8 / (1024 * 1024f)).ToString("0.0") +
-                        " MB); the clouds, the air and the shadows read it");
+                        " MB); the clouds, the air, the shadows, the rain near the camera and the wet ground's rings read it");
             else if (_logged == 1)
                 Log.Msg("clouds form and fade: off; its map let go");
             _logged = state;

@@ -112,5 +112,95 @@ $rgba = New-Object 'byte[]' (4 * 4)
 $rgba[0] = 10; $rgba[4] = 100; $rgba[8] = 200; $rgba[12] = 255
 Check "empty share at a threshold" ([math]::Abs($E::EmptyShare($rgba, 0.5) - 0.5) -lt 1e-6) ("" + $E::EmptyShare($rgba, 0.5))
 
+# ---- the share from the table (2026-12-14): the per-cell walk's answer to the last bit -------------------
+
+function Bits([single]$f) { return [BitConverter]::ToInt32([BitConverter]::GetBytes([single]$f), 0) }
+function FromBits([int]$i) { return [BitConverter]::ToSingle([BitConverter]::GetBytes([int]$i), 0) }
+function NextUp([single]$f) {
+    if ($f -eq 0) { return (FromBits 1) }
+    $i = Bits $f; if ($f -gt 0) { $i++ } else { $i-- }; return (FromBits $i)
+}
+function NextDown([single]$f) {
+    if ($f -eq 0) { return (FromBits ([int]-2147483647)) }   # the negative denormal next to 0
+    $i = Bits $f; if ($f -gt 0) { $i-- } else { $i++ }; return (FromBits $i)
+}
+
+$script:tableCases = 0; $script:tableBad = 0; $script:tableBetween = 0; $script:tableFirstBad = ""
+function Same($table, [byte[]]$cells, [single]$th, [bool]$cu, [single]$la, [single]$lb) {
+    $script:tableCases++
+    $a = $table.EmptyShare($th, $cu, $la, $lb)
+    $b = $E::EmptyShare($cells, $th, $cu, $la, $lb)
+    if ((Bits $a) -ne (Bits $b)) {
+        $script:tableBad++
+        if ($script:tableFirstBad -eq "") { $script:tableFirstBad = "threshold $th cumulus $cu lineA $la lineB $lb : table $a, walk $b" }
+    }
+    elseif ($b -gt 0 -and $b -lt 1) { $script:tableBetween++ }
+}
+
+$rng = New-Object System.Random 1214
+$arrays = @()
+
+# Uniform bytes.
+$u = New-Object 'byte[]' (4 * 3000)
+$rng.NextBytes($u)
+$arrays += , $u
+
+# Clustered: few byte values, many cells sharing each, the ends of the range among them.
+$few = [byte[]](0, 1, 2, 63, 127, 128, 200, 254, 255)
+$c = New-Object 'byte[]' (4 * 2500)
+for ($i = 0; $i -lt $c.Length; $i++) { $c[$i] = $few[$rng.Next($few.Length)] }
+$arrays += , $c
+
+# A real map, as Build makes it.
+$wn = New-Object 'byte[]' (64 * 64); $sn = New-Object 'byte[]' (64 * 64)
+for ($i = 0; $i -lt $wn.Length; $i++) { $wn[$i] = [byte]([math]::Min(255, [math]::Pow($rng.NextDouble(), 3) * 300)); $sn[$i] = [byte]$rng.Next(256) }
+$arrays += , ($E::Build($wn, $sn, 64, $true))
+
+$special = [single[]]([single]::NaN, [single]::PositiveInfinity, [single]::NegativeInfinity, [single]0, (FromBits ([int]-2147483648)), [single]0.5, [single]1, [single]-1, [single]0.3)
+
+foreach ($cells in $arrays) {
+    $table = [VolumetricClouds.Sky.EmptySky+ShareTable]::new($cells)
+
+    # Random inputs: thresholds round the bytes' range, heap lines either side of 0, a share with lineB 0 or negative.
+    for ($k = 0; $k -lt 3000; $k++) {
+        $th = [single]($rng.NextDouble() * 1.4 - 0.2)
+        $cu = $rng.Next(2) -eq 1
+        $la = [single]($rng.NextDouble() * 3 - 2)
+        $r = $rng.Next(10)
+        $lb = if ($r -eq 0) { [single]0 } elseif ($r -eq 1) { [single](-$rng.NextDouble()) } else { [single]($rng.NextDouble() * 4) }
+        Same $table $cells $th $cu $la $lb
+    }
+
+    # Thresholds on the byte boundaries, and the floats either side (two steps: the C# float division may round
+    # differently from this double one).
+    for ($bb = 0; $bb -le 255; $bb++) {
+        $at = [single]($bb / 255.0)
+        $d1 = NextDown $at; $d2 = NextDown $d1; $u1 = NextUp $at; $u2 = NextUp $u1
+        foreach ($th in $at, $d1, $d2, $u1, $u2) {
+            Same $table $cells $th $false 0 0
+            Same $table $cells $th $true ([single]-0.5) ([single]1)
+        }
+    }
+
+    # Heap lines on the score bytes' boundaries: lineA + lineB x s/255 = 0 at score byte sb.
+    for ($sb = 0; $sb -le 255; $sb += 5) {
+        $lb = [single]2
+        $la = [single](-2.0 * $sb / 255.0)
+        foreach ($a in $la, (NextDown $la), (NextUp $la)) { Same $table $cells ([single]0.7) $true $a $lb }
+    }
+
+    # NaN, infinities, signed zeros in every parameter, each with each.
+    foreach ($th in $special) { foreach ($la in $special) { foreach ($lb in $special) { foreach ($cu in $false, $true) {
+        Same $table $cells $th $cu $la $lb
+    } } } }
+}
+
+$none = New-Object 'byte[]' 0
+$emptyTable = [VolumetricClouds.Sky.EmptySky+ShareTable]::new($none)
+foreach ($th in $special) { foreach ($cu in $false, $true) { Same $emptyTable $none $th $cu ([single]-1) ([single]1) } }
+Check "the table's share of an empty map is 0" ($emptyTable.EmptyShare([single]0.5, $false, [single]0, [single]0) -eq 0)
+
+Check "the table's share equals the per-cell walk's, bit for bit" ($script:tableBad -eq 0) ("$($script:tableCases) cases, $($script:tableBetween) strictly between 0 and 1, $($script:tableBad) differ $($script:tableFirstBad)")
+
 Write-Host ""
 if ($failed -eq 0) { Write-Host "all passed" } else { Write-Host "$failed FAILED"; exit 1 }

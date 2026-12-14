@@ -140,14 +140,19 @@ namespace VolumetricClouds.Sky
             _thresholdTable = other._thresholdTable;
             _scale = other._scale;
             Seed = other.Seed;
-            _drawnMean = float.NaN;
+            _drawnMean = null;
             lock (_lifeLock)
             {
                 _lifeGeneration++;
                 _lifeSolves.Clear();
                 _lifePending.Clear();
                 _lifeSource = null;
+                // 2026-12-14: a new map starts with no failed solve behind it (no pause, its first failures logged).
+                System.Threading.Interlocked.Exchange(ref _lifeFailedAt, 0L);
+                System.Threading.Interlocked.Exchange(ref _lifeFailures, 0);
             }
+            // 2026-12-14: no old map's solves kept alive by the as-drawn thresholds' cache (main thread, as Adopt is).
+            System.Array.Clear(_asDrawnSolved, 0, _asDrawnSolved.Length);
             BuildMs = other.BuildMs;
             BuildThreads = other.BuildThreads;
 
@@ -284,6 +289,7 @@ namespace VolumetricClouds.Sky
 
         private Texture2D _emptySkyTexture;
         private byte[] _emptySky;
+        private EmptySky.ShareTable _emptyShareTable;   // _emptySky's share in O(1), built with it (~260 KB)
         private int _emptySkyVersion = -1;
         private bool _emptySkySrgb;
 
@@ -313,7 +319,7 @@ namespace VolumetricClouds.Sky
         public float EmptyShare(float threshold, bool cumulus, float lineA, float lineB)
         {
             EnsureEmptySky();
-            return EmptySky.EmptyShare(_emptySky, threshold, cumulus, lineA, lineB);
+            return _emptyShareTable.EmptyShare(threshold, cumulus, lineA, lineB);
         }
 
         private void EnsureEmptySky()
@@ -329,6 +335,7 @@ namespace VolumetricClouds.Sky
                 stored[i] = (byte)(Mathf.Clamp01(_density[i]) * 255f);
 
             _emptySky = EmptySky.Build(stored, ScoreBytes(), Resolution, GpuReadsSrgb);
+            _emptyShareTable = new EmptySky.ShareTable(_emptySky);   // one pass over the cells: the share, without walking them each frame
 
             int size = Resolution / EmptySky.CellTexels;
             if (_emptySkyTexture == null)
@@ -532,6 +539,15 @@ namespace VolumetricClouds.Sky
         private readonly System.Collections.Generic.HashSet<int> _lifePending = new System.Collections.Generic.HashSet<int>();
         private int _lifeGeneration;
 
+        // A cover solve that fails (2026-12-14): it was asked for again the next frame, so one that failed every time queued up
+        // to three jobs and wrote up to three log lines a frame for the whole session. Now nothing is asked for until the last
+        // failure is LifeRetrySeconds old, and only the first LifeFailuresLogged are logged. The time is DateTime ticks
+        // (UnityEngine.Time is main thread only, and a worker writes it), both through Interlocked; Adopt starts them again.
+        private const double LifeRetrySeconds = 10.0;
+        private const int LifeFailuresLogged = 3;
+        private long _lifeFailedAt;
+        private int _lifeFailures;
+
         /// <summary>
         /// What every solve of one map needs and the clock never changes: the drawn values (as the GPU reads them), their mean and
         /// the score bytes. Made ONCE per map on the first worker that needs it (2026-11-25 freeze fix: each solve used to make
@@ -588,6 +604,12 @@ namespace VolumetricClouds.Sky
                            " ms on a worker); reads on the plain cover while a solve was not ready: " + LifeFallbacks + ", heap line " + HeapFallbacks);
             }
 
+            // A solve failed a moment ago (2026-12-14): ask for nothing until LifeRetrySeconds have passed (the readers keep
+            // the plain cover meanwhile, as they do while any solve is not ready).
+            long failedAt = System.Threading.Interlocked.Read(ref _lifeFailedAt);
+            if (failedAt != 0 && System.DateTime.UtcNow.Ticks - failedAt < (long)(LifeRetrySeconds * System.TimeSpan.TicksPerSecond))
+                return;
+
             System.Collections.Generic.List<LifeJob> jobs = _lifeJobs;
             jobs.Clear();
             lock (_lifeLock)
@@ -635,9 +657,21 @@ namespace VolumetricClouds.Sky
             }
             catch (System.Exception e)
             {
+                // 2026-12-14: the time and the count first, then the index let go, so the main thread never sees the index
+                // free without the pause. A job of a map Adopt has replaced counts for nothing: the new map starts clean.
+                int failures = 0;
                 lock (_lifeLock)
+                {
+                    if (job.Generation == _lifeGeneration)
+                    {
+                        System.Threading.Interlocked.Exchange(ref _lifeFailedAt, System.DateTime.UtcNow.Ticks);
+                        failures = System.Threading.Interlocked.Increment(ref _lifeFailures);
+                    }
                     _lifePending.Remove(job.Index);
-                Log.Msg("clouds form and fade: a cover solve failed (" + e.GetType().Name + ": " + e.Message + "); the plain cover is used");
+                }
+                if (failures > 0 && failures <= LifeFailuresLogged)
+                    Log.Msg("clouds form and fade: a cover solve failed (" + e.GetType().Name + ": " + e.Message + "); the plain cover is used" +
+                            (failures == LifeFailuresLogged ? " (not logged again for this map; asked again every " + LifeRetrySeconds.ToString("0") + " s)" : ""));
             }
         }
 
@@ -745,10 +779,60 @@ namespace VolumetricClouds.Sky
                 if (!_lifeSolves.TryGetValue(k, out a) || !_lifeSolves.TryGetValue(k1, out b))
                     return false;
             }
-            float ta = CloudLifecycle.CoverTable.Solve(a.Hist, a.Total, coverage, softness);
-            float tb = CloudLifecycle.CoverTable.Solve(b.Hist, b.Total, coverage, softness);
+            float ta, tb;
+            if (!AsDrawnSolvedFor(a, b, coverage, softness, out ta, out tb))
+            {
+                ta = CloudLifecycle.CoverTable.Solve(a.Hist, a.Total, coverage, softness);
+                tb = CloudLifecycle.CoverTable.Solve(b.Hist, b.Total, coverage, softness);
+                KeepAsDrawnSolved(a, b, coverage, softness, ta, tb);
+            }
             threshold = ta + (tb - ta) * f;
             return true;
+        }
+
+        /// <summary>Two steps' solved thresholds for one coverage and softness (a LifeSolve never changes once made).</summary>
+        private sealed class AsDrawnSolved
+        {
+            public LifeSolve A, B;
+            public float Coverage, Softness, Ta, Tb;
+        }
+
+        // LifeThresholdAs's solves kept (2026-12-14): the fog asks every frame (twice with water banks) and the fragments twice
+        // per material per frame, and each ask solved both steps' histograms again (2 x 24 x 256 steps). Eight entries, round
+        // robin. MAIN THREAD ONLY, no lock: every caller of GetThresholdAsDrawn sets a material (CloudShaderParams.
+        // ApplyFragments, CloudVolume's fog), and that method's own plain path already fills _drawnHistogram unlocked. Adopt
+        // clears it. Holds at most eight pairs of solves the table has dropped, until they are pushed out.
+        private readonly AsDrawnSolved[] _asDrawnSolved = new AsDrawnSolved[8];
+        private int _asDrawnNext;
+
+        private bool AsDrawnSolvedFor(LifeSolve a, LifeSolve b, float coverage, float softness, out float ta, out float tb)
+        {
+            for (int i = 0; i < _asDrawnSolved.Length; i++)
+            {
+                AsDrawnSolved s = _asDrawnSolved[i];
+                if (s != null && ReferenceEquals(s.A, a) && ReferenceEquals(s.B, b) && s.Coverage == coverage && s.Softness == softness)
+                {
+                    ta = s.Ta;
+                    tb = s.Tb;
+                    return true;
+                }
+            }
+            ta = tb = 0f;
+            return false;
+        }
+
+        private void KeepAsDrawnSolved(LifeSolve a, LifeSolve b, float coverage, float softness, float ta, float tb)
+        {
+            AsDrawnSolved s = _asDrawnSolved[_asDrawnNext];
+            if (s == null)
+                _asDrawnSolved[_asDrawnNext] = s = new AsDrawnSolved();
+            s.A = a;
+            s.B = b;
+            s.Coverage = coverage;
+            s.Softness = softness;
+            s.Ta = ta;
+            s.Tb = tb;
+            _asDrawnNext = (_asDrawnNext + 1) % _asDrawnSolved.Length;
         }
 
         /// <summary>The score bytes of a density array, worked out on any thread (the same rule as ScoreBytes: the bins of
@@ -863,19 +947,43 @@ namespace VolumetricClouds.Sky
             return Mathf.Clamp01((value - threshold) / Softness);
         }
 
-        private float _drawnMean = float.NaN;
+        /// <summary>A drawn mean with what it was worked out for: never changed once made, so a reader gets all three of one.</summary>
+        private sealed class MeanOf
+        {
+            public readonly float[] Density;
+            public readonly bool Srgb;
+            public readonly float Mean;
 
-        /// <summary>The drawn map's mean (the blend's centre), computed once per map and reset on Adopt.</summary>
+            public MeanOf(float[] density, bool srgb, float mean)
+            {
+                Density = density;
+                Srgb = srgb;
+                Mean = mean;
+            }
+        }
+
+        private MeanOf _drawnMean;
+
+        /// <summary>
+        /// The drawn map's mean (the blend's centre), computed once per map and per reading of it, and reset on Adopt.
+        /// 2026-12-14: keyed on the array and the decoding as ReadStats is. Rain at load asks from the simulation thread
+        /// before MeasureGpuDecoding has run, and the mean of the undecoded map then stayed for the whole city while every
+        /// other read went decoded. No lock: the array, the flag and the mean travel together in one object swapped by
+        /// reference, so two threads at worst both work it out; the flag is read once, so a flip mid-sum cannot mix two.
+        /// </summary>
         private float DrawnMean(float[] density, int n)
         {
-            if (float.IsNaN(_drawnMean))
-            {
-                double sum = 0.0;
-                for (int i = 0; i < density.Length; i++)
-                    sum += AsTheGpuReadsIt(density[i]);
-                _drawnMean = (float)(sum / density.Length);
-            }
-            return _drawnMean;
+            bool srgb = GpuReadsSrgb;
+            MeanOf cached = _drawnMean;
+            if (cached != null && ReferenceEquals(cached.Density, density) && cached.Srgb == srgb)
+                return cached.Mean;
+
+            double sum = 0.0;
+            for (int i = 0; i < density.Length; i++)
+                sum += srgb ? SrgbToLinear(density[i]) : density[i];
+            cached = new MeanOf(density, srgb, (float)(sum / density.Length));
+            _drawnMean = cached;
+            return cached.Mean;
         }
 
         /// <summary>The drawn value at a point of the drifting frame: the nearest texel, wrapped (as this twin always has).</summary>
