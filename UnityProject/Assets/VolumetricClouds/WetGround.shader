@@ -97,14 +97,19 @@ Shader "VolumetricClouds/WetGround"
             }
 
             // The camera's own space at this screen point and depth.
+            // With the projection's off-centre terms (_m02, _m12): another mod's temporal anti-aliasing shifts the picture by
+            // part of a pixel each frame, and without them a point 250 m away came back ~6 cm off in height, another amount
+            // each frame: the water check below (0.8 m from dry to wet) made whole roads near water flicker (2026-12-15).
             float3 ViewPos(float2 uv, float depth)
             {
-                return float3((uv * 2.0 - 1.0) / float2(unity_CameraProjection._m00, unity_CameraProjection._m11) * depth, depth);
+                float2 ndc = uv * 2.0 - 1.0 + float2(unity_CameraProjection._m02, unity_CameraProjection._m12);
+                return float3(ndc / float2(unity_CameraProjection._m00, unity_CameraProjection._m11) * depth, depth);
             }
 
             float2 UvOf(float3 q)
             {
-                float2 ndc = float2(q.x * unity_CameraProjection._m00, q.y * unity_CameraProjection._m11) / max(q.z, 1e-3);
+                float2 ndc = float2(q.x * unity_CameraProjection._m00, q.y * unity_CameraProjection._m11) / max(q.z, 1e-3)
+                           - float2(unity_CameraProjection._m02, unity_CameraProjection._m12);
                 return ndc * 0.5 + 0.5;
             }
 
