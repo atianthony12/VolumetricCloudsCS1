@@ -138,8 +138,8 @@ if ($stale.Count -gt 0) {
 
 # ---- 2. Build ---------------------------------------------------------------------------------
 
-Step "Build (deploys to Addons\Mods)"
-$build = @(& dotnet build (Join-Path $root "VolumetricClouds\VolumetricClouds.csproj"))
+Step "Build Release (deploys to Addons\Mods)"
+$build = @(& dotnet build -c Release (Join-Path $root "VolumetricClouds\VolumetricClouds.csproj"))
 if ($LASTEXITCODE -ne 0 -or ($build -match "error CS")) {
     $build | Where-Object { $_ -match "error" } | ForEach-Object { Write-Host "   $_" }
     Stop-Release "the build failed"
