@@ -7,6 +7,7 @@
 [b]Changed[/b]
 [list]
 [*][i]Ignore the game's weather[/i] is now called [i]Override cloud cover[/i], which is what it does. It works as before.
+[*][i]Wind direction[/i] no longer offers [i]Follow the game slowly[/i]. If you used it, the clouds now follow the game's wind.
 [*][i]Distant clouds[/i] show one picture at a time, and their sliders now fade it in and out. Your values are carried over as about the same amount of cloud, but cirrus is thinner than before: raise its slider if you miss it.
 [*]Sharper clouds on 4K and other large screens with [i]Cloud drawing size[/i] on Balanced, Fastest or Automatic, at about the same cost.
 [*]Thunderstorms on Macs with Apple Silicon no longer stutter now and then: the map lightning keeps of the clouds is now updated in the background. Thanks to thedevdavid for the fix.

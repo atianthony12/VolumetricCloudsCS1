@@ -81,7 +81,6 @@
   <String key="WindSpeed.Label">Vitesse de déplacement</String>
   <String key="WindDirection.Label">Direction du vent</String>
   <String key="WindDirection.Follow">Suivre le jeu</String>
-  <String key="WindDirection.Slowly">Suivre le jeu lentement</String>
   <String key="WindDirection.Fixed">Fixe</String>
   <String key="WindAngle.Label">Direction fixe du vent</String>
   <String key="WindOverride.Label">Forcer le vent</String>

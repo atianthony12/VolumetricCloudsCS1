@@ -528,8 +528,8 @@ namespace VolumetricClouds
 
         /// <summary>
         /// Which way the clouds, the fog and the rain move (1.5.0): Sky.CloudWeather.WindFollow (the
-        /// game's wind, as always), WindSlowly (the game's wind, turning gradually) or WindFixed
-        /// (<see cref="WindAngle"/>). Stored by value, append-only.
+        /// game's wind, as always) or WindFixed (<see cref="WindAngle"/>). Stored by value, append-only;
+        /// 1, the game's wind turning slowly, was removed in 1.7.0 and reads as WindFollow.
         /// </summary>
         public static IntSetting WindDirection { get; private set; }
 

@@ -1094,6 +1094,19 @@ namespace VolumetricClouds
                     }
                 }
 
+                // A pick an update removed: read as the one that took its place, not as a mistake in the file.
+                if (isNumber && row.RetiredChoices != null)
+                {
+                    for (int i = 0; i + 1 < row.RetiredChoices.Length; i += 2)
+                    {
+                        if (row.RetiredChoices[i] == number)
+                        {
+                            row.Int.value = row.RetiredChoices[i + 1];
+                            return null;
+                        }
+                    }
+                }
+
                 return "ignored: not one of " + ChoiceList(row);
             }
 

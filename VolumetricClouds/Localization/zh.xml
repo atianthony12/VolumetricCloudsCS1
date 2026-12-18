@@ -95,7 +95,6 @@
   <String key="WindSpeed.Label">移动速度</String>
   <String key="WindDirection.Label">风向</String>
   <String key="WindDirection.Follow">跟随游戏</String>
-  <String key="WindDirection.Slowly">缓慢跟随游戏</String>
   <String key="WindDirection.Fixed">固定</String>
   <String key="WindAngle.Label">固定风向</String>
   <String key="WindOverride.Label">覆盖风力</String>

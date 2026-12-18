@@ -168,9 +168,8 @@ namespace VolumetricClouds.Sky
 
             float simulationRate = SimulationRate();
 
-            // The wind's direction first (1.5.0: the game's, turning slowly, or fixed): everything
-            // below that moves along the wind reads it.
-            CloudWeather.AdvanceWind(Time.deltaTime * simulationRate);
+            // The wind's direction (1.5.0: the game's, or fixed) needs no advancing: each new pick is logged.
+            CloudWeather.LogWindPick();
 
             // The cloud lifecycle clock (2026-11-25): the sim time at the row's rate, 0 while paused.
             // The row AS DRAWN (2026-11-25): 0 unless the PLUS program draws (Low, Lite or a failed probe: the plain map, the plain

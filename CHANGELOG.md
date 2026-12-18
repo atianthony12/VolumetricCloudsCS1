@@ -28,6 +28,8 @@ Macs. No setting is added to the panel or the options page. Your settings, profi
 
 - *Ignore the game's weather* on the Now tab is now called *Override cloud cover*: it only sets how cloudy the sky
   is, and never changed the game's own weather. It works as before, and your setting is kept.
+- *Wind direction* on the Now tab no longer offers *Follow the game slowly*. If you had picked it, the clouds now follow
+  the game's wind (*Follow the game*); pick *Fixed* to keep them moving one way.
 - Distant clouds show one picture at a time. Each kind's slider now fades its one picture in and out, so the
   clouds keep their shapes at every value (until now the slider swapped one photographed sky for another, and
   values in between laid two over each other). The sky

@@ -143,6 +143,12 @@ namespace VolumetricClouds.UI
         public int[] ChoiceValues;
 
         /// <summary>
+        /// Values the row no longer offers, in pairs (1.7.0): the old value, then the one a file that still
+        /// holds it is read as. Null: none.
+        /// </summary>
+        public int[] RetiredChoices;
+
+        /// <summary>
         /// A slider over a value that is NOT a setting (1.3.0: this city's cloud position, kept in
         /// its save): read and written through these, never saved to VolumetricClouds.xml, never
         /// reset, never in a profile -- the row has no setting, and everything that walks the
@@ -1676,7 +1682,7 @@ namespace VolumetricClouds.UI
                 Bool = Settings.CoverageOverride,
                 DefaultBool = Settings.Defaults.CoverageOverride,
                 Profiled = false,
-                AfterChange = State("override cloud cover", OnOff(Settings.CoverageOverride)),
+                AfterChange = State("override cloud cover",OnOff(Settings.CoverageOverride)),
             });
 
             Add(new Row
@@ -1702,19 +1708,20 @@ namespace VolumetricClouds.UI
             });
 
             // 1.5.0 (the author: "the whole clouds just shift direction suddenly"): the game's wind as
-            // always, the game's wind turning slowly, or a fixed direction (Sky.CloudWeather). Beside
-            // the movement speed and, like it, the weather of the moment: not in a profile (his call).
-            // Stored by value, append-only.
+            // always, or a fixed direction (Sky.CloudWeather). Beside the movement speed and, like it, the
+            // weather of the moment: not in a profile (his call). Stored by value, append-only. "Follow the
+            // game slowly" (1) was removed in 1.7.0 (his call): it reads as the game's wind.
             Add(new Row
             {
                 Kind = RowKind.Choice,
                 Panel = PanelPage.Now,
                 Int = Settings.WindDirection,
                 DefaultInt = Settings.Defaults.WindDirection,
-                ChoiceKeys = new[] { "WindDirection.Follow", "WindDirection.Slowly", "WindDirection.Fixed" },
-                ChoiceValues = new[] { CloudWeather.WindFollow, CloudWeather.WindSlowly, CloudWeather.WindFixed },
+                ChoiceKeys = new[] { "WindDirection.Follow", "WindDirection.Fixed" },
+                ChoiceValues = new[] { CloudWeather.WindFollow, CloudWeather.WindFixed },
+                RetiredChoices = new[] { CloudWeather.WindSlowlyRetired, CloudWeather.WindFollow },
                 Profiled = false,
-                // No AfterChange: CloudWeather.AdvanceWind logs each new pick, with the game's wind.
+                // No AfterChange: CloudWeather.LogWindPick logs each new pick, with the game's wind.
             });
 
             Add(new Row
