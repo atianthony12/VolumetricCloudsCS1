@@ -80,7 +80,7 @@ namespace VolumetricClouds.Sky
         public const float MaxReach = 250000f;
 
         /// <summary>
-        /// While Real Light carries the sky on below the horizon, what lies past the map's edge is sky, and
+        /// While Light and Shade carries the sky on below the horizon, what lies past the map's edge is sky, and
         /// the clouds go on down to it past the curved ground's horizon (they ended there on a straight
         /// line; the author, 2026-11-05: "the curve looks cut-off"). The ground still stops rays that come
         /// down to the world's level inside this square (half its side, m): 500 m inside the map's 8640,

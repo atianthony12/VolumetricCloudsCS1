@@ -4,7 +4,7 @@ param(
     [ValidateSet('All', 'Asm', 'Render')][string]$Part = 'All',
     [string]$Unity = "C:\Program Files\Unity\Editor\Unity.exe",
     [string]$GameAssets = "C:\Program Files (x86)\Steam\steamapps\common\Cities_Skylines\Cities_Data\resources.assets",
-    # The disassembler that also reads each program's keywords (Real Light's, the sibling repo's: VW's own
+    # The disassembler that also reads each program's keywords (Light and Shade's, the sibling repo's: VW's own
     # tools\shaderdump.ps1 has no keyword index).
     [string]$ShaderDump = (Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path))) "RealLight\tools\shaderdump.ps1"),
     [string]$Work = (Join-Path $env:TEMP "vw-tree-bench"),

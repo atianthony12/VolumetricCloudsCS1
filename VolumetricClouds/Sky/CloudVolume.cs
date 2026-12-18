@@ -307,15 +307,15 @@ namespace VolumetricClouds.Sky
         private float _frameWorst;
         private bool _loggedDecoupling;
 
-        // Whether Real Light held the game's ambient apart from the city's when last looked at
+        // Whether Light and Shade held the game's ambient apart from the city's when last looked at
         // (SceneAmbient): logged on every change, as it splits the clouds' light from the air's.
         private bool _ambientHeld;
 
-        // Whether the clouds were brightened to stand in Real Light's sky when last looked at
+        // Whether the clouds were brightened to stand in Light and Shade's sky when last looked at
         // (SceneAmbient.CloudLight): logged on every change.
         private bool _realLightSkyLogged;
 
-        // Whether Real Light's lift was shared unevenly between the clouds' sun and sky light when last
+        // Whether Light and Shade's lift was shared unevenly between the clouds' sun and sky light when last
         // looked at (CloudLightSplit), and the sun's share then: logged on every change.
         private bool _lightSplitLogged;
         private float _lightSplitSunLogged = 1f;
@@ -323,7 +323,7 @@ namespace VolumetricClouds.Sky
         private static readonly int IdSkyGlow = Shader.PropertyToID("_SkyGlow");
         private static readonly int IdSkyGlowMode = Shader.PropertyToID("_SkyGlowMode");
 
-        /// <summary>Over how much of Real Light's sky factor above 1 the painted sky eases out (ApplySkyGlow).</summary>
+        /// <summary>Over how much of Light and Shade's sky factor above 1 the painted sky eases out (ApplySkyGlow).</summary>
         private const float RealLightPaintFade = 0.3f;
 
         /// <summary>The game's sky as the clouds read it (ApplySkyGlow), for the log.</summary>
@@ -1336,7 +1336,7 @@ namespace VolumetricClouds.Sky
 
             // The air under the clouds -- rain curtains and fog -- in the light the CITY is lit with
             // (SceneAmbient.Air): seen against the city, it has to stand in the same light, or it
-            // vanishes into a brighter city. The same colour as the clouds' unless Real Light holds
+            // vanishes into a brighter city. The same colour as the clouds' unless Light and Shade holds
             // the game's apart, so without it this is exactly lightAmbient.
             Color airAmbient = SceneAmbient.Air();
             if (linear)
@@ -1349,32 +1349,37 @@ namespace VolumetricClouds.Sky
             {
                 _ambientHeld = held;
                 Log.Msg(held
-                    ? "lighting: Real Light holds the game's ambient apart from the city's -- the clouds take the game's " + lightAmbient +
+                    ? "lighting: Light and Shade holds the game's ambient apart from the city's -- the clouds take the game's " + lightAmbient +
                       ", the rain curtains, rain streaks and fog the city's " + airLightAmbient
-                    : "lighting: Real Light no longer holds the game's ambient apart -- clouds, rain and fog take the city's " + airLightAmbient);
+                    : "lighting: Light and Shade no longer holds the game's ambient apart -- clouds, rain and fog take the city's " + airLightAmbient);
             }
 
             // Sunset light (SunsetLight): the CLOUDS' sun only -- the fog is down in the dusk with the
             // city and keeps the game's (baseSun above), as do the ground and the shadows.
             Color cloudLightSun = SunsetSun(properties, sun, key, lightSun, sunElevation, linear);
 
-            // Under Real Light's sky, as bright as that sky's sun (SceneAmbient.CloudLight; 1 without it).
+            // Under Light and Shade's sky, as bright as that sky's sun (SceneAmbient.CloudLight; 1 without it).
             float underRealLight = SceneAmbient.CloudLight;
             bool brightened = underRealLight > 1.001f;
             if (brightened != _realLightSkyLogged)
             {
                 _realLightSkyLogged = brightened;
                 Log.Msg(brightened
-                    ? "lighting: Real Light's sky is drawn -- the clouds stand in its sun, x" + underRealLight.ToString("F2") + " the light they take from the game's"
-                    : "lighting: Real Light's sky is not drawn -- the clouds take the game's light as it is");
+                    ? "lighting: Light and Shade's sky is drawn -- the clouds stand in its sun, x" + underRealLight.ToString("F2") + " the light they take from the game's" +
+                      (Settings.CloudsForLightAndShade != null && Settings.CloudsForLightAndShade.value
+                          ? "; this look is made for it (CloudsForLightAndShade true): by day their shade takes less of that, for more detail"
+                          : "; this look is not marked as made for it (CloudsForLightAndShade false): all of it on sun and shade, as before 1.7")
+                    : "lighting: Light and Shade's sky is not drawn -- the clouds take the game's light as it is");
             }
 
-            // While Real Light shows the clouds through its picture's curve (by day), its lift is shared
+            // While Light and Shade shows the clouds through its picture's curve (by day), its lift is shared
             // unevenly: the sun takes part of it, the sky light none (CloudLightSplit), so the detail is
-            // not squeezed into the curve's top. Otherwise, and always without Real Light, both are
-            // underRealLight exactly.
+            // not squeezed into the curve's top. Only for a look made for that (Settings.CloudsForLightAndShade:
+            // Light and Shade's own profile says so; without its brighter clouds the split only darkens them).
+            // Otherwise, and always without Light and Shade, both are underRealLight exactly.
+            bool madeForIt = Settings.CloudsForLightAndShade != null && Settings.CloudsForLightAndShade.value;
             float sunLift, skyLift;
-            CloudLightSplit.Lifts(underRealLight, SceneAmbient.CloudsOnPicture, out sunLift, out skyLift);
+            CloudLightSplit.Lifts(underRealLight, madeForIt ? SceneAmbient.CloudsOnPicture : 0f, out sunLift, out skyLift);
             LogLightSplit(underRealLight, sunLift, skyLift);
 
             Color cloudSun = cloudLightSun * (brightness * sunLift);
@@ -1406,7 +1411,7 @@ namespace VolumetricClouds.Sky
 
             // The distant clouds' sky light (SkyLayer): the clouds', without the style's level, and with
             // the floor under Cloud brightness instead of over it. At night the game's sky light is below
-            // the floor (always under Real Light, which hands the clouds the game's), so the floor was all
+            // the floor (always under Light and Shade, which hands the clouds the game's), so the floor was all
             // of it and the night's Cloud brightness never reached them (2026-10-18). By day, far above
             // the floor, the same light as before.
             _skyLayerAmbient = WithFloor(lightAmbient) * (brightness * underRealLight) * shadeTint;
@@ -1422,7 +1427,7 @@ namespace VolumetricClouds.Sky
             // the CLOUD's sun (its sunset light included). (A cloud override at 20% with
             // another mod's rain at full is the one corner where that reads bright.) The cloud's
             // light, NOT its grading nor its brightness (below): rain shafts under pink clouds would read as a bug. Its
-            // ambient is the AIR's, though (the same as the cloud's unless Real Light holds the
+            // ambient is the AIR's, though (the same as the cloud's unless Light and Shade holds the
             // game's apart): lit by the game's while the city behind is lit ~20x brighter, the
             // curtains disappeared (2026-10-09).
             // Snow (winter maps, 1.3.0) hangs whiter and a little thicker than rain: flakes scatter
@@ -1448,10 +1453,10 @@ namespace VolumetricClouds.Sky
                 Settings.RainCurtainLightNight, Settings.Defaults.RainCurtainLight));
             Color rainAmbient = WithFloor(airLightAmbient * rainLevel) * curtainLight;
             _material.SetVector(IdRainAmbient, AsVector(rainAmbient) * (snow ? 1f : 0.6f));
-            // Its sun is the cloud's WITHOUT Real Light's sky multiplier (1.5.2): that lifts the clouds
+            // Its sun is the cloud's WITHOUT Light and Shade's sky multiplier (1.5.2): that lifts the clouds
             // to the sky drawn behind them, but the curtains are seen against the city, which is no
             // brighter for it -- with it they glowed x3-4 brighter than tuned (x3.87 at dusk, 2026-10-30),
-            // as the funnels did (2026-10-19). Without Real Light it is 1: the same light. The shader
+            // as the funnels did (2026-10-19). Without Light and Shade it is 1: the same light. The shader
             // then lets through only the sun the cloud above leaves it (SunShaft).
             Color rainSun = cloudLightSun * (rainLevel * curtainLight);
             _material.SetVector(IdRainSun, AsVector(rainSun) * (snow ? 0.3f : 0.12f));
@@ -1460,7 +1465,7 @@ namespace VolumetricClouds.Sky
             // fixed FogLightScale and lean, not the fog's own brightness/tint/colour rows: a funnel is not
             // fog), turning higher up to the clouds' own light where they meet the base (the shader's
             // CloudRadiance). The flecks and the water round their foot (FunnelDebris) take the same.
-            // (The clouds' sun -- under Real Light's sky x5 and more -- lit them a glowing white, 2026-10-19.)
+            // (The clouds' sun -- under Light and Shade's sky x5 and more -- lit them a glowing white, 2026-10-19.)
             Color funnelAmbient = WithFloor(airLightAmbient * FogLightScale) * 1.3f;
             Color funnelSun = baseSun * (FogLightScale * 0.7f);
             _material.SetVector(IdFunnelAmbient, AsVector(funnelAmbient));
@@ -1523,7 +1528,7 @@ namespace VolumetricClouds.Sky
                         " | fog x" + FogLightScale.ToString("F2") + " x fogBrightness" +
                         " | rain = the cloud's" +
                         (SceneAmbient.IsHeld
-                            ? " | Real Light holds the game's ambient apart: the clouds take it, the rain and the fog the city's, airAmbient=" + airLightAmbient
+                            ? " | Light and Shade holds the game's ambient apart: the clouds take it, the rain and the fog the city's, airAmbient=" + airLightAmbient
                             : ""));
             }
 
@@ -1622,7 +1627,7 @@ namespace VolumetricClouds.Sky
         }
 
         /// <summary>
-        /// One line when Real Light's lift starts or stops being shared unevenly (CloudLightSplit), and
+        /// One line when Light and Shade's lift starts or stops being shared unevenly (CloudLightSplit), and
         /// with detailed logging as it eases through the twilight.
         /// </summary>
         private void LogLightSplit(float lift, float sunLift, float skyLift)
@@ -1633,16 +1638,16 @@ namespace VolumetricClouds.Sky
                 _lightSplitLogged = split;
                 _lightSplitSunLogged = sunLift;
                 Log.Msg(split
-                    ? "lighting: the clouds are shown through Real Light's picture curve -- of its x" + lift.ToString("F2") +
+                    ? "lighting: the clouds are shown through Light and Shade's picture curve -- of its x" + lift.ToString("F2") +
                       " their sun takes x" + sunLift.ToString("F2") + " and their sky light x" + skyLift.ToString("F2") +
                       ", so the sunlit tops stay over its sky and the shade has room below it"
-                    : "lighting: Real Light's lift is on both of the clouds' lights again (x" + lift.ToString("F2") + ")");
+                    : "lighting: Light and Shade's lift is on both of the clouds' lights again (x" + lift.ToString("F2") + ")");
             }
             else if (split && Mathf.Abs(sunLift - _lightSplitSunLogged) >= 0.1f)
             {
                 _lightSplitSunLogged = sunLift;
                 if (Log.Detailed)
-                    Log.Detail("lighting: of Real Light's x" + lift.ToString("F2") + " the clouds' sun takes x" + sunLift.ToString("F2") +
+                    Log.Detail("lighting: of Light and Shade's x" + lift.ToString("F2") + " the clouds' sun takes x" + sunLift.ToString("F2") +
                                ", their sky light x" + skyLift.ToString("F2"));
             }
         }
@@ -1798,7 +1803,7 @@ namespace VolumetricClouds.Sky
             {
                 _loggedPastGround = pastGround;
                 Log.Msg(pastGround
-                    ? "curved clouds: Real Light carries the sky on below the horizon: the clouds go on past the curved ground's horizon, down to the map's edge (march to " +
+                    ? "curved clouds: Light and Shade carries the sky on below the horizon: the clouds go on past the curved ground's horizon, down to the map's edge (march to " +
                       (CurvedClouds.BelowReach / 1000f).ToString("F0") + " km, fading out from " + (CurvedClouds.BelowFrom / 1000f).ToString("F0") + " km)"
                     : "curved clouds: they end at the curved ground's horizon");
             }
@@ -1867,7 +1872,7 @@ namespace VolumetricClouds.Sky
             // alone a full deck ended on a line a degree above the horizon, dark against the bright sky
             // under it (the author: "the horizon becomes too obvious"). Thinning over a longer stretch
             // is the haze of the air in front of far cloud, and the haze it thins into is whatever sky
-            // is behind -- the game's, Real Light's or a cubemap -- so there is no colour to guess.
+            // is behind -- the game's, Light and Shade's or a cubemap -- so there is no colour to guess.
             _material.SetFloat(IdEdgeStart, Mathf.Lerp(DayEdgeStart, NightEdgeStart, night));
 
             // A small, even, pale luminance under the clouds. A night cloud is nearly black
@@ -1949,7 +1954,7 @@ namespace VolumetricClouds.Sky
             bool materialHdr = gameSky && skybox.IsKeywordEnabled("HDR_ON");
             bool compressed = !globalHdr && !materialHdr;
 
-            // Real Light's own sky (SceneAmbient.CloudLight above 1 while it is drawn) is 2-3x the
+            // Light and Shade's own sky (SceneAmbient.CloudLight above 1 while it is drawn) is 2-3x the
             // game's maths: painted with those, the far clouds' fade would be a dark band in it. There
             // they fade into the sky behind as in 1.4.0 -- it is no cubemap. Eased out over its first
             // 30%, not cut: it fades in and out with the sun, x1.00 to x1.3 round sunset, and a cut
@@ -1974,8 +1979,8 @@ namespace VolumetricClouds.Sky
 
             // The glow held back (SkyGlowPass) eases out with it: its share is the GAME's glow, and at
             // a low sun that is most of the game's sky round the sun (5% let through at the sun, 42% at
-            // 10 deg, 2.1 deg up) while Real Light's sky has far less there -- a dark disc round the
-            // sun in the far clouds at sunrise and sunset (the author, 2026-10-29). Real Light draws
+            // 10 deg, 2.1 deg up) while Light and Shade's sky has far less there -- a dark disc round the
+            // sun in the far clouds at sunrise and sunset (the author, 2026-10-29). Light and Shade draws
             // its own sun after the clouds, through what they leave, so the sun stays behind them.
             float glowShare = gameSky ? paintShare : 0f;
             _material.SetVector(IdSkyGlow, new Vector4(sunDir.x, sunDir.y, sunDir.z, sunSize));
@@ -2005,7 +2010,7 @@ namespace VolumetricClouds.Sky
                 ? "sun glow: the game's classic fog is on -- the far clouds let the fogged sky through, nothing painted (sun "
                 : paint
                 ? "sun glow: the far clouds fade into the game's sky painted without the sun's glow, " + (paintShare * 100f).ToString("F0") + "% painted (sun "
-                : "sun glow: Real Light's sky is drawn -- the far clouds let it all through, nothing painted (sun ");
+                : "sun glow: Light and Shade's sky is drawn -- the far clouds let it all through, nothing painted (sun ");
             text.Append((Mathf.Asin(Mathf.Clamp(sunDir.y, -1f, 1f)) * Mathf.Rad2Deg).ToString("F1"))
                 .Append(" deg up) -- share of the sky let through (the glow held back x").Append(glowShare.ToString("F2"))
                 .Append("), by degrees from the sun:");

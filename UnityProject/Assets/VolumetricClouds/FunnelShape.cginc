@@ -412,7 +412,7 @@ float4 MarchFunnel(int i, float3 origin, float3 dir, float t0, float t1, float j
                 // Low down lit as the fog round it is, dirtier near the ground where it has picked up what
                 // is there; higher, more and more in the cloud's own light over it, all of it where it
                 // meets the base. (Round 2 greyed only its top 20%, with a guess at the cloud's light: "an
-                // empty space" under the cloud. Round 3 took the clouds' sun -- under Real Light's sky x5
+                // empty space" under the cloud. Round 3 took the clouds' sun -- under Light and Shade's sky x5
                 // and more -- all the way up: a glowing white goblet.)
                 float dirt = _FunnelColor[i].a * (1.0 - smoothstep(0.0, 0.3, stemS));
                 float3 albedo = lerp(_FunnelColor[i].rgb, _FunnelSkirtColor[i].rgb, dirt);

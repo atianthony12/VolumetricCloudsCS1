@@ -492,6 +492,7 @@
   <String key="Profile.Note">Su archivo en VolumetricCloudsProfiles solo cambia al pulsar Guardar en el panel.</String>
 
   <String key="ModVersion.Label">La versión del mod que se usó por última vez con este archivo y mostró sus novedades. Déjala como está</String>
+  <String key="CloudsForLightAndShade.Label">Las nubes se iluminan para combinar con el cielo de Light and Shade. Lo activa el propio perfil de Light and Shade; déjalo como está</String>
 
   <String key="NewDefaults.Text">¡Volumetric Weather tiene muchas novedades! Puedes conservar tu configuración o tu perfil actual, pero te recomiendo probar los valores nuevos para no perderte nada. Tu configuración actual se guardará, si tienes alguna.</String>
   <String key="NewDefaults.Performance">Los valores nuevos le piden un poco más a tu tarjeta gráfica. Si el juego va más lento con ellos, elige (valores antiguos) en la lista de perfiles, arriba del panel.</String>

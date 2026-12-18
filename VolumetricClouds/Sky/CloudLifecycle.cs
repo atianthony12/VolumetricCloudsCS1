@@ -959,8 +959,8 @@ namespace VolumetricClouds.Sky
         /// <summary>
         /// CloudCommon.cginc's CellHash (Hoskins' hash, no sines), float for float: three numbers 0..1 for the cell (x, y) of a
         /// lattice that repeats every <paramref name="repeat"/> cells. The first two returned through out (2026-12-06: it
-        /// returned a new float[2] per call, ~177 000 a second = ~8 MB/s of garbage, a fifth of the game's: Real Light's
-        /// allocation probe).
+        /// returned a new float[2] per call, ~177 000 a second = ~8 MB/s of garbage, a fifth of the game's, measured
+        /// in game).
         /// </summary>
         private static void CellHashXY(float x, float y, float repeat, out float r0, out float r1)
         {

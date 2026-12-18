@@ -512,6 +512,7 @@
   </String>
 
   <String key="ModVersion.Label">上次使用此文件并显示其新内容的模组版本。请勿修改</String>
+  <String key="CloudsForLightAndShade.Label">云的光照与 Light and Shade 的天空相配。由 Light and Shade 自己的配置设定；请勿修改</String>
 
   <String key="NewDefaults.Text">Volumetric Weather 有很多新功能！你可以保留当前的设置或配置，但我建议你试试新默认设置，以免错过任何内容。如果你有当前设置，它们会被保存。</String>
   <String key="NewDefaults.Performance">新默认设置对显卡的要求稍高一些。如果使用后游戏变慢，可以在面板顶部的配置列表中选择（旧默认设置）。</String>

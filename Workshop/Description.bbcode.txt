@@ -12,6 +12,7 @@
 [list]
 [*]Raymarched volumetric clouds that drift with the wind and cast their shadows on the city
 [*]Towering cumulus, soft cotton puffs and flat overcast layers, mixed in one sky and changing as the clouds build up
+[*]Clouds that form and fade: old ones slowly disappear and new ones grow in their place (Medium quality preset and higher)
 [*]Sunlight that glows through thin edges, darker storm bases and red sunsets lighting the clouds from below
 [*]Clouds that follow the curve of the Earth all the way to the horizon
 [*]Distant clouds from HDRI skies by [url=https://polyhaven.com]Poly Haven[/url]

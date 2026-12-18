@@ -551,6 +551,7 @@
   </String>
 
   <String key="ModVersion.Label">The version of the mod that last ran with this file and showed its news. Leave it as it is</String>
+  <String key="CloudsForLightAndShade.Label">The clouds are lit to match Light and Shade's sky. Light and Shade's own profile sets this; leave it as it is</String>
 
   <!-- The one-time notice of the new mod defaults (UI/NewDefaultsNotice.cs), the first time the panel is opened after the update. -->
   <String key="NewDefaults.Text">Volumetric Weather has a lot of new features! You can keep your current settings or profile, but I recommend you try the new defaults to make sure you haven't missed anything. Your current settings will be saved if you have any.</String>

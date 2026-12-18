@@ -3697,6 +3697,16 @@ namespace VolumetricClouds.UI
                 KeptOnReset = true,
             });
 
+            // 2026-12-15: the look's clouds are lit for Light and Shade's sky (Sky.CloudLightSplit). Set by that mod's
+            // profile for this one, carried by every profile (Profiled): a profile without it reads as off.
+            Add(new Row
+            {
+                Kind = RowKind.Toggle,
+                Bool = Settings.CloudsForLightAndShade,
+                DefaultBool = Settings.Defaults.CloudsForLightAndShade,
+                AfterChange = State("clouds lit for Light and Shade", OnOff(Settings.CloudsForLightAndShade)),
+            });
+
             // Where the player dragged the mod's own button (no Unified UI). Wide ranges on
             // purpose: a value out of range is clamped AND written back, so a narrower range
             // would move a saved spot on a wide screen for good. The button keeps itself on

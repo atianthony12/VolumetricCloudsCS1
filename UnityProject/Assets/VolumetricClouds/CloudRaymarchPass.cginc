@@ -716,7 +716,7 @@ float2 CurveRoots(float a, float b, float c)
 // -- out of the top, or under the base (a ray that comes back up beyond the deck's horizon is not
 // marched again) -- and never past the ground: beyond the map there is no scene to stop it. Out to
 // the reach (_MaxDistance: CurvedClouds.Reach). tExit <= tEnter: not at all.
-// While Real Light carries the sky on below the horizon, what lies past the map's edge is sky, so
+// While Light and Shade carries the sky on below the horizon, what lies past the map's edge is sky, so
 // the ground stops only rays that come down on the map (_CurveFade.w, CurvedClouds.MapEdge; 0: every
 // ray). The others run on and meet the base further out: the clouds carry on past the curved
 // ground's horizon, with no line there, down to the map's edge. Rays that end on the map stay
@@ -937,7 +937,7 @@ float4 FinishClouds(float4 raw, float tEnter, float3 dir, bool skyBehind)
     float sky = 1.0;
     if (skyBehind && faded > 0.0)
     {
-        // _SkyGlowMode.x is how much is painted, 0..1 (eased out under Real Light's sky). Never in
+        // _SkyGlowMode.x is how much is painted, 0..1 (eased out under Light and Shade's sky). Never in
         // the light shader: there the sky behind shows through, less the sun's glow (1.4.0's way).
 #ifdef VC_LITE
         float paint = 0.0;

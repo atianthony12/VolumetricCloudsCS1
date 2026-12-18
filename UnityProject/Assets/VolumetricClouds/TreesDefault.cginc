@@ -12,7 +12,7 @@
 //   the natural-resource maps, snow (SNOW_ON) from the terrain's grass texture by the XYCA's blue; cut
 //   out at XYCA alpha 0.5 (0.6 in the caster); the normal: the mesh normal bent outward from the trunk
 //   by the XYCA's blue, then the XYCA's normal map on it. Lambert: the normals buffer's alpha is 0
-//   (Real Light reads that as "thin").
+//   (Light and Shade reads that as "thin").
 #ifndef VW_TREES_DEFAULT_INCLUDED
 #define VW_TREES_DEFAULT_INCLUDED
 

@@ -802,6 +802,16 @@ namespace VolumetricClouds
         /// </summary>
         public static FloatSetting CloudLightDifference { get; private set; }
 
+        /// <summary>
+        /// This look's clouds are lit for Light and Shade's sky (2026-12-15, Sky.CloudLightSplit): by day, while that mod
+        /// shows them through its picture's curve, their shade takes less of the light it lends them, for more detail.
+        /// No row: Light and Shade's own profile for this mod sets it, together with the brighter clouds it needs, and it
+        /// is carried by a profile, so a copy of that profile keeps it. Off everywhere else -- an older profile of that
+        /// mod, the player's own, the defaults: those clouds stay as they were. Without Light and Shade it does nothing.
+        /// Light and Shade looks for this name in a profile's file to know this version can do it: never rename it.
+        /// </summary>
+        public static BoolSetting CloudsForLightAndShade { get; private set; }
+
         /// <summary>Raymarch steps per pixel. Cost scales linearly.</summary>
         public static FloatSetting CloudQuality { get; private set; }
 
@@ -1222,6 +1232,9 @@ namespace VolumetricClouds
             /// </summary>
             // New Defaults 1.6.1 (2026-11-20): 50% (0% before).
             public const float CloudLightDifference = 0.5f;
+
+            /// <summary>Off: only Light and Shade's own profile for this mod turns it on.</summary>
+            public const bool CloudsForLightAndShade = false;
 
             /// <summary>
             /// 0 (1.5.0): by day the far clouds fade into the sky behind them, as they always have.
@@ -1686,6 +1699,7 @@ namespace VolumetricClouds
                 CloudLightSunsetOvercast = new FloatSetting("CloudLightSunsetOvercast", Defaults.LightSunsetOvercast);
                 CloudLightNightOvercast = new FloatSetting("CloudLightNightOvercast", Defaults.LightNightOvercast);
                 CloudLightDifference = new FloatSetting("CloudLightGap", Defaults.CloudLightDifference);
+                CloudsForLightAndShade = new BoolSetting("CloudsForLightAndShade", Defaults.CloudsForLightAndShade);
                 CloudQuality = new FloatSetting("CloudQuality", Defaults.Quality);
                 CloudDepthOcclusion = new BoolSetting("CloudDepthOcclusion", Defaults.DepthOcclusion);
                 // Stored as "SmootherClouds" since 2026-11-07: a new name so every existing file reads as on once

@@ -5,7 +5,11 @@ Notable changes to Volumetric Weather. The format follows
 below; the mods list shows it after the mod's name, and the first line of
 `VolumetricClouds.log` gives it with the exact build.
 
-## 1.6.2 — unreleased
+## 1.7.0 — unreleased
+
+Clouds that form and fade, sharper and steadier clouds on large screens, and fixes for snow, fog, wet roads, lights and
+Macs. No setting is added to the panel or the options page. Your settings, profiles and saved cities carry over; only
+*Distant clouds* are stored in a new way, and converted for you (see Changed).
 
 ### Added
 
@@ -32,7 +36,7 @@ below; the mods list shows it after the mod's name, and the first line of
   distant clouds* on, the same amounts now thin and thicken one sky instead of blending skies.
 - Thunderstorms on Macs with Apple Silicon no longer stutter now and then. Lightning keeps a map of where the clouds
   are, and each update of it froze the game for a moment; the map is now copied in the background. Windows, Linux and
-  Intel Macs work as before. Thanks to thedevdavid for the fix.
+  Intel Macs keep reading it as before. Thanks to thedevdavid for the fix.
 - Sharper clouds on 4K and other large screens (1600 lines or more) with *Cloud drawing size* on *Balanced*,
   *Fastest* or *Automatic*: the clouds are drawn as before but built up over the frames at a finer size, so they look
   a little crisper, most of all while the camera moves, at about the same cost. *Sharpest* and smaller screens look
@@ -66,9 +70,10 @@ below; the mods list shows it after the mod's name, and the first line of
   as before.
 - Snow on winter maps: the falling snowflakes near the camera show over the whole view again. The clouds, fog and
   distant snowfall were drawn over them, so they only showed against the sky and nearby buildings. Rain was not affected.
-- Clouds with Light and Shade's own sky (its *Sky override* on): by day they no longer wash out into flat white. Their
-  sunlit tops stay brighter than the sky and their shaded parts keep their depth. Without Light and Shade, with its
-  sky off, and around sunset and at night, the clouds look exactly as before.
+- Clouds with Light and Shade's own sky (its *Sky override* on) no longer have to wash out into flat white by day:
+  their sunlit tops can stay brighter than the sky while their shaded parts keep their depth. Light and Shade's own
+  profile for this mod turns it on, from Light and Shade's next update. Until then, with any other profile, and without
+  Light and Shade, the clouds look exactly as before.
 - Quality preset on Macs with an Apple Pro, Max or Ultra chip: a new install and *Reset all* now start on Medium
   instead of Low. The game reads the same small amount of graphics memory on every Apple chip, so all of them started
   on Low. Macs with a base M1, M2, M3 or M4 chip still start on Low, and existing settings keep the preset they have.
@@ -361,9 +366,9 @@ saved before read the new rows the same way. Nothing in saved cities changes.
 - *Curved clouds*: the noise that carves the clouds no longer repeats across the far sky. Past 20 km from
   the map's centre it is read in cells about 2.5 km wide, each from its own place, so its grid stops
   showing as a regular texture toward the horizon. The weather map's own patches are as they were.
-- *Curved clouds* under Real Light's sky below the horizon: the clouds carry on past the curved
-  ground's horizon, down to the map's edge, instead of ending there on a straight line. Without Real
-  Light, or with its haze look, they end at the horizon as before.
+- *Curved clouds* under Light and Shade's sky below the horizon: the clouds carry on past the curved
+  ground's horizon, down to the map's edge, instead of ending there on a straight line. Without Light
+  and Shade, or with its haze look, they end at the horizon as before.
 - *Curved clouds* has the clock and cloud buttons now, so it can differ by day, sunset and night and
   between clear sky and overcast. Its Overcast values come in between 70% and 90% cloud cover, half way
   at 80%: Clear sky 0% with Overcast 100% is flat clouds until the sky closes up. A settings file or
@@ -447,19 +452,19 @@ halos on. Profiles saved before read the new rows at those values. Nothing in sa
 
 ### Changed
 
-- With Real Light's sky drawn, the far clouds no longer hold back the game's sun glow from the sky
+- With Light and Shade's sky drawn, the far clouds no longer hold back the game's sun glow from the sky
   behind them, eased out together with the painted sky. The game's glow is far larger at a low sun
-  than Real Light's, so at sunrise and sunset it left a dark disc round the sun in the far clouds.
-  Real Light draws its own sun after the clouds, so the sun is still hidden behind them. Without
-  Real Light nothing changes.
+  than Light and Shade's, so at sunrise and sunset it left a dark disc round the sun in the far clouds.
+  Light and Shade draws its own sun after the clouds, so the sun is still hidden behind them. Without
+  Light and Shade nothing changes.
 
 - Rain curtains (and snow) are lit by the sun only where it reaches them: under the cloud the rain
   falls from, the cloud takes the sun's beam (read from the cloud shadow map, as the fog's sun shafts
   are), so a curtain is lit by the sky there and glows only where the sun gets in under the edge of
   the shower. With cloud shadows off, or *Shadow darkness* at 0%, every drop is in the sun as before.
-  Under Real Light's sky the curtains no longer take the extra light that sky gives the clouds (x3-4
+  Under Light and Shade's sky the curtains no longer take the extra light that sky gives the clouds (x3-4
   by day and at dusk): they are seen against the city, which is no brighter for it, and they glowed
-  well over the cloud base above them. Without Real Light that part changes nothing.
+  well over the cloud base above them. Without Light and Shade that part changes nothing.
 
 - *Dynamic distant clouds* is off by default. This reaches new installs and *Reset all* only: a
   `VolumetricClouds.xml` written by 1.5.0 or 1.5.1 already holds
@@ -610,7 +615,7 @@ Two more sliders on the Fog tab, 0% to 100%, 0% by default.
   shows through far clouds: where they fade into the distance they now fade into the game's own
   sky, without the sun's glow, instead of letting through whatever is behind them. With the game's
   sky that's what showed there anyway, so the clouds look as before. For everyone, nothing to turn
-  on. Under Real Light's sky the far clouds fade into it as before.
+  on. Under Light and Shade's sky the far clouds fade into it as before.
 - *Clouds to the horizon* on the Weather tab (advanced panel), off by default: with it on, under a
   full overcast (95% cover or more, fading in from 90%), the cloud deck carries on all the way to
   the horizon, following the curve of the Earth, instead of ending a few degrees above it with clear

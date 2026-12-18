@@ -302,7 +302,7 @@ foreach ($strength in 1.0, 4.0) {
 Check "slab = the walk along the ray" ($agree -eq $cases -and $crossing -gt $cases / 3) ("{0} of {1} rays, {2} of them in the layer" -f $agree, $cases, $crossing)
 foreach ($line in ($bad | Select-Object -First 6)) { Write-Host "      $line" }
 
-# ---- past the curved ground's horizon, with Real Light's sky below it (2026-11-05) -------------------
+# ---- past the curved ground's horizon, with Light and Shade's sky below it (2026-11-05) -------------------
 
 Check "march's end only grows, only when asked" ($C::MarchReach(246000, $false, 1) -eq 246000 -and $C::MarchReach(246000, $true, 1) -eq $C::BelowReach)
 Check "march's end comes in with the far sky" ($C::MarchReach(30000, $true, 0) -eq 30000 -and (Near $C::MarchReach(30000, $true, 0.5) (30000 + ($C::BelowReach - 30000) / 2) 1))
@@ -326,7 +326,7 @@ Check "a degree down meets the base ~300 km out" ($down1[0] -and $down1[1] -gt 2
 $map = Row ([math]::Sin(5 * [math]::PI / 180)) $C::MapEdge
 Check "a ray that comes down on the map stays stopped" (-not $map[0]) "5 deg from 176 m: 2 km out"
 $off = Row ([math]::Sin(1 * [math]::PI / 180)) 0
-Check "edge 0 = every ray stopped, as without Real Light" (-not $off[0])
+Check "edge 0 = every ray stopped, as without Light and Shade" (-not $off[0])
 
 # ---- the noise past the ring: its repeat no longer runs across the sky (2026-11-05) ---------------
 

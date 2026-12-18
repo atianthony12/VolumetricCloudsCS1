@@ -1,25 +1,30 @@
 namespace VolumetricClouds.Sky
 {
     /// <summary>
-    /// PURE. How Real Light's lift on the clouds (<see cref="SceneAmbient.CloudLight"/>, x5.4 by day) is
-    /// shared between their two lights, the sun and the sky light that fills their shade, while Real
-    /// Light shows them through its picture's curve (<see cref="SceneAmbient.CloudsOnPicture"/>).
+    /// PURE. How Light and Shade's lift on the clouds (<see cref="SceneAmbient.CloudLight"/>, x5.4 by day) is
+    /// shared between their two lights, the sun and the sky light that fills their shade, while that mod
+    /// shows them through its picture's curve (<see cref="SceneAmbient.CloudsOnPicture"/>).
     /// </summary>
     /// <remarks>
-    /// 2026-12-10, the author with Real Light's sky on: the clouds "lose a LOT of details", and Cloud
-    /// brightness did not bring them back. By day Real Light shows the clouds over its sky through its
+    /// Only for a look made for it (<see cref="Settings.CloudsForLightAndShade"/>, 2026-12-15): the split takes
+    /// about half of the clouds' light away, which Light and Shade's own profile gives back with brighter clouds.
+    /// Every other look, its older profile included, keeps the whole lift, so an update of this mod alone
+    /// never leaves a player with dark clouds.
+    ///
+    /// 2026-12-10, the author with Light and Shade's sky on: the clouds "lose a LOT of details", and Cloud
+    /// brightness did not bring them back. By day Light and Shade shows the clouds over its sky through its
     /// picture's curve (the city's), which is at screen code ~246 by a scene level of 2 and ~252 by 4; at
     /// x5.4 on both lights a whole cloud, shade to sunlit side, sat in ~10 codes (in the game's light, ~80).
     /// Its sky, through the sky's own curve, shows at ~218, so only ~37 codes are left above it: lowering
     /// both lights together (Cloud brightness) brings the detail back but sinks the sunlit tops to the
     /// sky's level and leaves grey cores. The sun taking part of the lift and the sky light none of it keeps
     /// the tops over the sky and lets the shade sit below it, as cumulus does against a bright blue sky
-    /// (a 1D model of Real Light's two curves: tops ~246, shade ~186 against the sky's 218). Real Light
+    /// (a 1D model of Light and Shade's two curves: tops ~246, shade ~186 against the sky's 218). Light and Shade
     /// and its sky are left exactly as they are.
     ///
-    /// Only while the clouds take the picture's curve: none of it from 4 degrees down, where Real Light
+    /// Only while the clouds take the picture's curve: none of it from 4 degrees down, where Light and Shade
     /// shows them through the sky's curve (and at night, the moon's lift), so the twilight and moonlit
-    /// clouds keep the whole lift they were tuned with. Without Real Light the lift is 1 and both lights
+    /// clouds keep the whole lift they were tuned with. Without Light and Shade the lift is 1 and both lights
     /// come back as exactly that.
     /// </remarks>
     public static class CloudLightSplit
