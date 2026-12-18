@@ -2,6 +2,7 @@
 [b]Changed[/b]
 [list]
 [*]Thunderstorms on Macs with Apple Silicon no longer stutter now and then: the map lightning keeps of the clouds is now updated in the background. Thanks to thedevdavid for the fix.
+[*]The mod's own work on the processor is a little lighter. Thanks to thedevdavid for finding why.
 [/list]
 [b]Fixed[/b]
 [list]

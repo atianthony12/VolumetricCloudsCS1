@@ -15,6 +15,10 @@
 
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <DebugType>full</DebugType>
+    <!-- Optimised IL in every configuration, so the build tried in the game is the build that ships.
+         Debug's default is no optimisation, and a DebuggableAttribute asking the JIT not to optimise
+         either: every release up to 1.6.1 went out that way. -->
+    <Optimize>true</Optimize>
 
     <GameManaged>$(MSBuildProgramFiles32)\Steam\steamapps\common\Cities_Skylines\Cities_Data\Managed</GameManaged>
     <ModsDir>$(LOCALAPPDATA)\Colossal Order\Cities_Skylines\Addons\Mods\$(AssemblyName)</ModsDir>

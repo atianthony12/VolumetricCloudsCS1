@@ -37,6 +37,9 @@ below; the mods list shows it after the mod's name, and the first line of
   *Fastest* or *Automatic*: the clouds are drawn as before but built up over the frames at a finer size, so they look
   a little crisper, most of all while the camera moves, at about the same cost. *Sharpest* and smaller screens look
   exactly as before.
+- The mod's own work on the processor is a little lighter. Until now every version went out without the compiler's
+  optimizations; they are on from this version. Nothing looks different, and settings, profiles and the sky saved in
+  your cities stay exactly the same. Thanks to thedevdavid for finding it.
 
 ### Fixed
 
