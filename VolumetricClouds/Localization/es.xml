@@ -74,7 +74,7 @@
 
   <!-- ==================== In-game panel: Now ==================== -->
 
-  <String key="CoverageOverride.Label">Ignorar el clima del juego</String>
+  <String key="CoverageOverride.Label">Forzar nubosidad</String>
 
   <String key="Coverage.Label">Intensidad fija</String>
 

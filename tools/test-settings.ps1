@@ -224,7 +224,7 @@ function Entry($section, $group, $name, $value, $comment) {
 }
 
 $list = [Activator]::CreateInstance([System.Collections.Generic.List``1].MakeGenericType($entryType))
-$list.Add((Entry "In-game panel: Now tab" $null "CoverageOverride" "false" "Ignore the game's weather. true or false, default false."))
+$list.Add((Entry "In-game panel: Now tab" $null "CoverageOverride" "false" "Override cloud cover. true or false, default false."))
 $list.Add((Entry "In-game panel: Now tab" $null "Coverage" "91" "Fixed intensity, in %. 0 to 100, default 91."))
 $list.Add((Entry "Options page: Weather tab" "Rain" "RainCurtains" "100" "A label -- with a dash -- and one at the end -"))
 $list.Add((Entry "Options page: Weather tab" $null "ToggleKey" "Ctrl+Shift+C" "Open this panel. A key such as F4."))

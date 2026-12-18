@@ -1676,7 +1676,7 @@ namespace VolumetricClouds.UI
                 Bool = Settings.CoverageOverride,
                 DefaultBool = Settings.Defaults.CoverageOverride,
                 Profiled = false,
-                AfterChange = State("ignore the game's weather", OnOff(Settings.CoverageOverride)),
+                AfterChange = State("override cloud cover", OnOff(Settings.CoverageOverride)),
             });
 
             Add(new Row

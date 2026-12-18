@@ -111,7 +111,7 @@
 
   <!-- ==================== In-game panel: Now ==================== -->
 
-  <String key="CoverageOverride.Label">Ignore the game's weather</String>
+  <String key="CoverageOverride.Label">Override cloud cover</String>
 
   <String key="Coverage.Label">Fixed intensity</String>
 

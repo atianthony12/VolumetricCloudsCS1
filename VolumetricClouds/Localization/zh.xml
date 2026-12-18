@@ -88,7 +88,7 @@
 
   <!-- ==================== In-game panel: Now ==================== -->
 
-  <String key="CoverageOverride.Label">忽略游戏天气</String>
+  <String key="CoverageOverride.Label">覆盖云量</String>
 
   <String key="Coverage.Label">固定强度</String>
 
