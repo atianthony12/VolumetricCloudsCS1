@@ -43,6 +43,10 @@ below; the mods list shows it after the mod's name, and the first line of
 
 ### Fixed
 
+- The in-game panel can no longer get lost above the top of the screen. A tab with many groups open could grow taller
+  than the screen, and dragging the panel then pushed its title bar out of reach, until the city was loaded again. The
+  panel now always stays on the screen, also after a change of resolution or UI size, and a tab too tall for the screen
+  scrolls. Tabs that fit look and work as before.
 - Grainy, blocky clouds while the camera moves. With *Smoother clouds* on, sliding the camera sideways or circling a spot
   could turn the clouds grainy, with blocky edges, most of all at low frame rates and on 4K and other large
   screens (1600 lines or more). The clouds are now rebuilt smoothly there. A still or turning camera looks the same as

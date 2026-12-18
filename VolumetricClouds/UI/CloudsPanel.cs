@@ -29,8 +29,10 @@ namespace VolumetricClouds.UI
     ///
     /// Every control comes from ModsLibCS1 (1.5.0), in the skin the "Panel look" row picks
     /// (<see cref="PanelLook"/>); Vanilla is the panel as it was before. Every look grows with the
-    /// tab shown. (A fixed height with the settings scrolling inside it, ModsLibCS1's ScrollView,
-    /// was tried 2026-10-13 and undone the same day, the author: "it was better before".)
+    /// tab shown, and only a tab taller than the screen scrolls (ModsLibCS1's FittedView, 1.7.0: a
+    /// player's panel lost its title bar above the screen). (A fixed height for every tab with the
+    /// settings scrolling inside it was tried 2026-10-13 and undone the same day, the author: "it was
+    /// better before".)
     /// </remarks>
     public class CloudsPanel : UIPanel
     {
@@ -194,6 +196,9 @@ namespace VolumetricClouds.UI
 
         private Builder _ui;
         private Frame _frame;
+
+        /// <summary>The pages: the panel as tall as the one shown, up to the screen; a taller one scrolls.</summary>
+        private FittedView _view;
         private TabStrip _tabs;
         private readonly List<string> _tabNames = new List<string>();
         private readonly List<UIPanel> _pages = new List<UIPanel>();
@@ -385,6 +390,9 @@ namespace VolumetricClouds.UI
                 _tabHeight, _tabNames, SelectPage, icons);
             FitTabs();
 
+            _view = _ui.AddFittedView(this, _frame, new Vector3(Margin, TitleBarHeight + BarHeight + _tabHeight + Margin),
+                _width - 2f * Margin, Margin, MinContentHeight);
+
             foreach (Tab tab in tabs)
             {
                 _tabIds.Add(tab.Panel != PanelPage.None ? tab.Panel.ToString() : tab.Options.ToString());
@@ -401,7 +409,7 @@ namespace VolumetricClouds.UI
             else
                 CenterOnScreen();
 
-            KeepOnScreen();
+            Builder.KeepOnScreen(this);
 
             eventVisibilityChanged += (component, visible) =>
             {
@@ -788,6 +796,27 @@ namespace VolumetricClouds.UI
             Log.Msg("panel: " + group + " " + (folded ? "folded" : "opened") + " (open now: " +
                     (_openRead.Length > 0 ? _openRead : "none") + ")");
             Relayout(page);
+
+            if (!folded && page == _selected)
+                RevealGroup(page, group);
+        }
+
+        /// <summary>A group just opened, on a tab that scrolls: its heading and rows brought into view, as far as they fit.</summary>
+        private void RevealGroup(int page, string group)
+        {
+            float top = -1f, bottom = 0f;
+            foreach (Item item in _layout[page])
+            {
+                if (item.Group != group || !item.Shown)
+                    continue;
+
+                if (top < 0f)
+                    top = item.Y;
+                bottom = item.Y + item.Height;
+            }
+
+            if (top >= 0f)
+                _view.Reveal(top, bottom);
         }
 
         /// <summary>
@@ -923,9 +952,7 @@ namespace VolumetricClouds.UI
 
         private UIPanel AddPage()
         {
-            UIPanel page = AddUIComponent<UIPanel>();
-            page.size = new Vector2(_width - 2f * Margin, MinContentHeight);
-            page.relativePosition = new Vector3(Margin, TitleBarHeight + BarHeight + _tabHeight + Margin);
+            UIPanel page = _view.AddPage();
             _pages.Add(page);
 
             return page;
@@ -944,30 +971,20 @@ namespace VolumetricClouds.UI
         }
 
         /// <summary>
-        /// The panel is as tall as the selected page needs, and never shorter than it started:
-        /// most pages fit, the Halos one has half as many rows again. Again whenever rows of the
-        /// page are shown or hidden.
+        /// The panel is as tall as the selected page needs, never shorter than it started, and it
+        /// grows downwards from where it stands but never off the screen. A page the screen has no room
+        /// for scrolls: the Weather tab with every group open is ~1650 high, the game's own UI 1080. Again
+        /// whenever rows of the page are shown or hidden.
         /// </summary>
         private void FitPage(int index)
         {
-            float content = Mathf.Max(MinContentHeight, _contentHeights[index]);
-            _pages[index].height = content;
-            height = TitleBarHeight + BarHeight + _tabHeight + 2f * Margin + content;
+            bool scrolled = _view.Scrolls;
+            _view.Show(_pages[index], _contentHeights[index]);
 
-            KeepOnScreen();
-        }
-
-        /// <summary>
-        /// It grows downwards from where it stands: kept on the screen. Centred on the Now tab at
-        /// the game's own 1080-high UI, the advanced Weather tab (~910 high) ended ~100 under the
-        /// bottom edge, its last rows out of reach. Also once it is placed (Start): a panel rebuilt
-        /// where a shorter one stood.
-        /// </summary>
-        private void KeepOnScreen()
-        {
-            UIView view = GetUIView();
-            if (view != null && relativePosition.y + height > view.fixedHeight)
-                relativePosition = new Vector3(relativePosition.x, Mathf.Max(0f, Mathf.Floor(view.fixedHeight - height)));
+            if (_view.Scrolls != scrolled)
+                Log.Msg("panel: the " + _tabIds[index] + " tab, " + _contentHeights[index].ToString("F0") + " high, " +
+                        (_view.Scrolls ? "is taller than the screen has room for (" + Builder.ScreenSize(this).y.ToString("F0") +
+                        "): it scrolls, the panel " : "fits the screen: no scrolling, the panel ") + height.ToString("F0") + " high");
         }
 
         /// <summary>
@@ -1895,10 +1912,10 @@ namespace VolumetricClouds.UI
 
         private void CenterOnScreen()
         {
-            UIView view = GetUIView();
+            Vector2 screen = Builder.ScreenSize(this);
             relativePosition = new Vector3(
-                Mathf.Floor((view.fixedWidth - _width) / 2f),
-                Mathf.Floor((view.fixedHeight - height) / 2f));
+                Mathf.Floor((screen.x - _width) / 2f),
+                Mathf.Floor((screen.y - height) / 2f));
         }
 
         public override void OnDestroy()
