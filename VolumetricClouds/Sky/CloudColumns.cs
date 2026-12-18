@@ -59,12 +59,30 @@ namespace VolumetricClouds.Sky
         /// <summary><see cref="DecodeTau"/> of every byte.</summary>
         private static readonly float[] TauTable = MakeTauTable();
 
+        // Preclassified optical depth per red byte: 0 = clear, 1 = cloudy (>= UndersideDepth * 0.5f), 2 = strong (>= TauStrong).
+        private static readonly byte[] TauClassTable = MakeTauClassTable();
+
         private static float[] MakeTauTable()
         {
             var t = new float[256];
             for (int v = 0; v < 256; v++)
                 t[v] = DecodeTau((byte)v);
             return t;
+        }
+
+        private static byte[] MakeTauClassTable()
+        {
+            var c = new byte[256];
+            float least = UndersideDepth * 0.5f;
+            for (int v = 0; v < 256; v++)
+            {
+                float tau = TauTable[v];
+                if (tau >= TauStrong)
+                    c[v] = 2;
+                else if (tau >= least)
+                    c[v] = 1;
+            }
+            return c;
         }
 
         /// <summary>One column, heights in world metres (NaN: none there).</summary>
@@ -149,20 +167,20 @@ namespace VolumetricClouds.Sky
                 return null;
 
             var map = new CloudColumns(texels, size, centreX, centreZ, side, bottom, top, driftX, driftZ);
-            float least = UndersideDepth * 0.5f;
-            float[] tauOf = TauTable;
+            byte[] tauClass = TauClassTable;
             int[] unders = map._underBytes, tops = map._topBytes;
             int cloudy = 0, strong = 0;
-            for (int i = 0; i < size * size; i++)
+            int count = size * size;
+            for (int i = 0; i < count; i++)
             {
                 Color32 p = texels[i];
-                if (p.r == 0 && p.g == 0 && p.b == 0 && p.a == 0)
+                if ((p.r | p.g | p.b | p.a) == 0)
                     return null;
-                float tau = tauOf[p.r];
-                if (p.g < 255 && tau >= least)
+                byte cls = tauClass[p.r];
+                if (cls != 0 && p.g < 255)
                 {
                     cloudy++;
-                    if (tau >= TauStrong)
+                    if (cls == 2)
                         strong++;
                     unders[p.g]++;
                     tops[p.b > p.g ? p.b : p.g]++;
