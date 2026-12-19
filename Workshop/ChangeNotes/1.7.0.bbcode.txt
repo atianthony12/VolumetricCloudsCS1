@@ -10,8 +10,8 @@
 [*][i]Wind direction[/i] no longer offers [i]Follow the game slowly[/i]. If you used it, the clouds now follow the game's wind.
 [*][i]Distant clouds[/i] show one picture at a time, and their sliders now fade it in and out. Your values are carried over as about the same amount of cloud, but cirrus is thinner than before: raise its slider if you miss it.
 [*]Sharper clouds on 4K and other large screens with [i]Cloud drawing size[/i] on Balanced, Fastest or Automatic, at about the same cost.
-[*]Thunderstorms on Macs with Apple Silicon no longer stutter now and then: the map lightning keeps of the clouds is now updated in the background. Thanks to thedevdavid for the fix.
-[*]The mod's own work on the processor is a little lighter. Thanks to thedevdavid for finding why.
+[*]Thunderstorms on Macs with Apple Silicon no longer stutter now and then: the map lightning keeps of the clouds is now updated in the background. Thanks to [url=https://github.com/thedevdavid]thedevdavid[/url] for the fix.
+[*]The mod's own work on the processor is a little lighter. Thanks to [url=https://github.com/thedevdavid]thedevdavid[/url] for finding why.
 [/list]
 [b]Fixed[/b]
 [list]
@@ -21,6 +21,7 @@
 [*]Buildings in fog no longer show as lighter cut-outs when it rains.
 [*]Wet roads no longer turn grainy as they dry, and trees, poles and cars keep their shape in puddles.
 [*]Wet roads near water no longer flicker with an anti-aliasing that shifts the picture a little each frame, such as the temporal one in Light and Shade.
+[*]Clouds under Light and Shade's own sky can keep their detail by day instead of washing out to flat white. Light and Shade's next update turns this on.
 [*]Light flares no longer fade away when a light is seen from one side.
-[*]Macs with an Apple Pro, Max or Ultra chip now start on the Medium [i]Quality preset[/i] instead of Low (new installs and [i]Reset all[/i]). Thanks to thedevdavid for the fix.
+[*]Macs with an Apple Pro, Max or Ultra chip now start on the Medium [i]Quality preset[/i] instead of Low (new installs and [i]Reset all[/i]). Thanks to [url=https://github.com/thedevdavid]thedevdavid[/url] for the fix.
 [/list]
