@@ -7,36 +7,81 @@ below; the mods list shows it after the mod's name, and the first line of
 
 ## 1.7.0 — unreleased
 
-Your settings, profiles and saved cities carry over.
+Clouds that form and fade, sharper and steadier clouds on large screens, and fixes for snow, fog, wet roads, lights and
+Macs. No setting is added to the panel or the options page. Your settings, profiles and saved cities carry over; only
+*Distant clouds* are stored in a new way, and converted for you (see Changed).
 
 ### Added
 
-- Clouds form and fade: old clouds slowly disappear and new ones grow in their place. Always on from the Medium quality
-  preset up, with no setting; off on Low and with *Simpler clouds*.
-- If a game update changes something the mod needs, the mod switches itself off and tells you once.
+- Clouds form and fade: clouds slowly fade away and new ones grow in their place, at different times in different
+  parts of the sky, while the amount of cloud stays the same. About one cycle every 8 minutes of game time; it follows
+  the game's speed and stops while paused. It is simply how the clouds behave now, with no setting: every player on
+  the Medium quality preset or higher sees it, in every city and save, including the far sky of *Curved clouds* and
+  cloud fragments. The Low preset and *Simpler clouds* keep still clouds as before. A save keeps where the clouds
+  were in their cycle.
+- A safe stop after a game update: at start-up the mod checks that the game still has everything it changes and
+  reads. If a game update has changed any of it, the mod undoes its changes, runs nothing, and says so once in a
+  message and on its options page, instead of risking errors. Your settings, profiles and the sky saved in your
+  cities are left untouched, and the mod works again once it is updated for the new game version.
 
 ### Changed
 
-- *Ignore the game's weather* is now called *Override cloud cover*. It works as before.
-- *Wind direction* no longer offers *Follow the game slowly*: if you used it, the clouds now follow the game's wind.
-- *Distant clouds* show one picture at a time, and their sliders fade it in and out. Your values are converted to about
-  the same amount of cloud; cirrus is thinner than before.
-- Sharper clouds on 4K and other large screens with *Cloud drawing size* on Balanced, Fastest or Automatic.
-- Thunderstorms on Macs with Apple Silicon no longer stutter now and then. Thanks to [thedevdavid](https://github.com/thedevdavid) for the fix.
-- The mod's own work on the processor is a little lighter. Thanks to [thedevdavid](https://github.com/thedevdavid) for finding why.
+- *Ignore the game's weather* on the Now tab is now called *Override cloud cover*: it only sets how cloudy the sky
+  is, and never changed the game's own weather. It works as before, and your setting is kept.
+- *Wind direction* on the Now tab no longer offers *Follow the game slowly*. If you had picked it, the clouds now follow
+  the game's wind (*Follow the game*); pick *Fixed* to keep them moving one way.
+- Distant clouds show one picture at a time. Each kind's slider now fades its one picture in and out, so the
+  clouds keep their shapes at every value (until now the slider swapped one photographed sky for another, and
+  values in between laid two over each other). The sky
+  changes picture now and then as it travels, with a short fade, instead of always showing two at once.
+  Existing values are carried over as about the same amount of cloud (the four rows are stored under new names in
+  `VolumetricClouds.xml` and profiles; older files and profiles are read and converted). Cirrus shows one picture
+  for now, a thinner one than before: a cirrus value set before this update shows less cloud. With *Dynamic
+  distant clouds* on, the same amounts now thin and thicken one sky instead of blending skies.
+- Thunderstorms on Macs with Apple Silicon no longer stutter now and then. Lightning keeps a map of where the clouds
+  are, and each update of it froze the game for a moment; the map is now copied in the background. Windows, Linux and
+  Intel Macs keep reading it as before. Thanks to [thedevdavid](https://github.com/thedevdavid) for the fix.
+- Sharper clouds on 4K and other large screens (1600 lines or more) with *Cloud drawing size* on *Balanced*,
+  *Fastest* or *Automatic*: the clouds are drawn as before but built up over the frames at a finer size, so they look
+  a little crisper, most of all while the camera moves, at about the same cost. *Sharpest* and smaller screens look
+  exactly as before.
+- The mod's own work on the processor is a little lighter. Until now every version went out without the compiler's
+  optimizations; they are on from this version. Nothing looks different, and settings, profiles and the sky saved in
+  your cities stay exactly the same. Thanks to [thedevdavid](https://github.com/thedevdavid) for finding it.
 
 ### Fixed
 
-- The panel could get lost above the top of the screen. A tab too tall for the screen now scrolls.
-- Grainy, blocky clouds while the camera moves, most of all on large screens at low frame rates.
-- Snowflakes on winter maps only showed against the sky.
-- Buildings in fog showed as lighter cut-outs when it rained.
-- Wet roads turned grainy as they dried, flickered near water with a temporal anti-aliasing, and mirrored trees, poles
-  and cars with dark smudges.
-- Light flares faded away when a light was seen from one side.
-- Clouds under Light and Shade's own sky can keep their detail by day, from Light and Shade's next update.
-- Macs with an Apple Pro, Max or Ultra chip start on the Medium quality preset instead of Low (new installs and *Reset
-  all*). Thanks to [thedevdavid](https://github.com/thedevdavid) for the fix.
+- The in-game panel can no longer get lost above the top of the screen. A tab with many groups open could grow taller
+  than the screen, and dragging the panel then pushed its title bar out of reach, until the city was loaded again. The
+  panel now always stays on the screen, also after a change of resolution or UI size, and a tab too tall for the screen
+  scrolls. Tabs that fit look and work as before.
+- Grainy, blocky clouds while the camera moves. With *Smoother clouds* on, sliding the camera sideways or circling a spot
+  could turn the clouds grainy, with blocky edges, most of all at low frame rates and on 4K and other large
+  screens (1600 lines or more). The clouds are now rebuilt smoothly there. A still or turning camera looks the same as
+  before, and no setting changes.
+- Rain and fog together: buildings in fog no longer show as lighter cut-outs when it rains where you stand (rain
+  alone and fog alone look exactly as before).
+- Wet roads no longer turn grainy as they dry. Each spot's material (hard and shiny, or porous and darker) is now
+  judged from its surroundings, not pixel by pixel, so a road's texture no longer flickers between the two. Where the
+  lights are a different colour from the one assumed (white street lamps at night, for example), roads are no longer
+  taken for soil: they stay shiny and keep their puddles. Where the light is the colour assumed, the puddles stay where
+  they were.
+- Trees, poles and cars mirrored in puddles keep their shape instead of trailing dark smudges down the water.
+- Wet roads near water no longer flicker, even while the game is paused, with an anti-aliasing that shifts the picture a
+  little each frame (Light and Shade's temporal one, for example). How wet such a road looked changed with every shift.
+- Light flares: the rays and the glow close around lights that shine in every direction no longer fade away when
+  seen from one side. They now show at full strength from every side. Street lamps and other spotlights look exactly
+  as before.
+- Snow on winter maps: the falling snowflakes near the camera show over the whole view again. The clouds, fog and
+  distant snowfall were drawn over them, so they only showed against the sky and nearby buildings. Rain was not affected.
+- Clouds with Light and Shade's own sky (its *Sky override* on) no longer have to wash out into flat white by day:
+  their sunlit tops can stay brighter than the sky while their shaded parts keep their depth. Light and Shade's own
+  profile for this mod turns it on, from Light and Shade's next update. Until then, with any other profile, and without
+  Light and Shade, the clouds look exactly as before.
+- Quality preset on Macs with an Apple Pro, Max or Ultra chip: a new install and *Reset all* now start on Medium
+  instead of Low. The game reads the same small amount of graphics memory on every Apple chip, so all of them started
+  on Low. Macs with a base M1, M2, M3 or M4 chip still start on Low, and existing settings keep the preset they have.
+  Thanks to [thedevdavid](https://github.com/thedevdavid) for the fix.
 
 ## 1.6.1 — 2026-11-20
 
