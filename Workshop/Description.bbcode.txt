@@ -10,29 +10,29 @@
 [h1]Features[/h1]
 [h3]Clouds[/h3]
 [list]
-[*]Raymarched volumetric clouds that drift with the wind and cast their shadows on the city
-[*]Towering cumulus, soft cotton puffs and flat overcast layers, mixed in one sky and changing as the clouds build up
-[*]Clouds that form and fade: old ones slowly disappear and new ones grow in their place (Medium quality preset and higher)
-[*]Sunlight that glows through thin edges, darker storm bases and red sunsets lighting the clouds from below
-[*]Clouds that follow the curve of the Earth all the way to the horizon
-[*]Distant clouds from HDRI skies by [url=https://polyhaven.com]Poly Haven[/url]
+[*]Volumetric clouds that move with the wind and cast shadows on your city
+[*]Clouds slowly form and fade over time (Medium quality preset and higher)
+[*]Several cloud styles, by default the mod will mix them based on how cloudy it is (Auto)
+[*]Clouds are lit by the sun and the moon
+[*]Clouds can stretch all the way to the horizon
+[*]Optional distant clouds, made from HDRI skies by [url=https://polyhaven.com]Poly Haven[/url]
 [/list]
 [h3]Weather[/h3]
 [list]
-[*]A complete weather overhaul that follows the game's weather, or lets you set your own
-[*]Rain that falls only under the clouds that carry it, slanting and gusting with the wind
-[*]Thunderstorms that travel across the map, with lightning striking the ground and crawling through the clouds
-[*]Wet roads, puddles and spray from car wheels
-[*]Volumetric fog: morning fog, mist after rain, fog filling valleys and lying over water, lit by the city's lights
+[*]Follows the game's weather, or you can set your own
+[*]Rain only falls under rain clouds
+[*]Thunderstorms move across the map
+[*]Roads get wet, with puddles and spray behind cars
+[*]Optional volumetric fog that can settle in valleys and over water, and glows around city lights
 [*]Rainbows and waterspouts
-[*]Enhanced trees movement in the wind (experimental, Weather tab)
+[*]Trees sway more in the wind (experimental, Weather tab)
 [*]BONUS: a fix for the lights in the game (Halos tab)
 [/list]
 [h3]Mod options[/h3]
 [list]
-[*]Separate settings for day, sunset, night and overcast skies
-[*]Profiles to save and switch between your favorite settings
-[*]4 in-game panel looks
+[*]Different settings for day, sunset, night and overcast skies
+[*]Profiles to save your favorite settings and switch between them
+[*]4 looks for the in-game panel
 [*]Localization: English, Spanish, French and Simplified Chinese
 [/list]
 
