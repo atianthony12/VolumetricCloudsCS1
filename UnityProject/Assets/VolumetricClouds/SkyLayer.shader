@@ -14,6 +14,8 @@ Shader "VolumetricClouds/SkyLayer"
     {
         _SkyPicturesA ("Pictures (four, one per channel)", 2D) = "black" {}
         _SkyPicturesB ("Pictures (four, one per channel)", 2D) = "black" {}
+        _SkyShadeA ("Their light and shade", 2D) = "gray" {}
+        _SkyShadeB ("Their light and shade", 2D) = "gray" {}
     }
 
     SubShader
@@ -43,6 +45,14 @@ Shader "VolumetricClouds/SkyLayer"
             sampler2D _SkyPicturesA;
             sampler2D _SkyPicturesB;
             float4 _SkyPicturesA_TexelSize;   // (Unity's: 1/w, 1/h, w, h; both textures are one size)
+
+            // The light and shade each photo had (1.7.0, SkyLayerMaker.Shade), in the same channels: how much
+            // brighter or darker the cloud is there than the cloud round it, 0.5 = the same, 0 and 1 =
+            // SKY_SHADE_STOPS doublings less and more. Grey bellies, bright tops, folds: without it a picture is one
+            // flat white, for its amount of cloud alone says nothing about its shape.
+            sampler2D _SkyShadeA;
+            sampler2D _SkyShadeB;
+            #define SKY_SHADE_STOPS 2.0   // SkyLayerMaker.ShadeStops: change both
 
             // Which picture each kind shows, per copy (Sky/SkyLayerMix, 2026-11-25: ONE picture a kind per life of
             // a copy, never two laid over each other): kind k reads [2k] against A's four and [2k + 1] against
@@ -175,6 +185,14 @@ Shader "VolumetricClouds/SkyLayer"
                 return Cut(sharp, coarse, c);
             }
 
+            // Each kind's light and shade there (0..1, 0.5 = none). Its weights carry the row's fade: taken out again.
+            float4 KindsShade(float2 uv, float2 gx, float2 gy, int c)
+            {
+                float4 shade = Kinds(tex2Dgrad(_SkyShadeA, uv, gx, gy), tex2Dgrad(_SkyShadeB, uv, gx, gy), c);
+                float4 weight = Kinds(1.0, 1.0, c);
+                return (shade + 0.5e-3) / (weight + 1e-3);
+            }
+
             // At a fixed mip (the looks towards the sun: already coarse, so cut on themselves).
             float4 KindsLod(float3 d, float4 copy, float lod, int c)
             {
@@ -207,8 +225,9 @@ Shader "VolumetricClouds/SkyLayer"
 
             // A kind's light: the sun through its own cloud (Beer, with a floor for the light scattered
             // round inside), in the clouds' phase, the sky light, a little less on its thick parts, and
-            // at night the glow from below.
-            float3 KindLight(float4 kind, float opacity, float tau, float cosTheta)
+            // at night the glow from below. The photo's own light and shade (gain, 1 = none) on the sun,
+            // and half of it (in stops) on the sky light, which reaches into the folds more evenly.
+            float3 KindLight(float4 kind, float opacity, float tau, float cosTheta, float gain)
             {
                 float3 sun = _SunColor;
                 if (_SunsetEdge.w > 0.0)
@@ -216,7 +235,7 @@ Shader "VolumetricClouds/SkyLayer"
                 float phase = 0.65 + 0.35 * min(HenyeyGreenstein(cosTheta, kind.z), 5.0);
                 float depth = tau * kind.y;
                 float through = max(exp(-depth), 0.5 * exp(-depth * 0.3));
-                return sun * (through * phase) + _AmbientColor * (1.0 - 0.2 * opacity) +
+                return sun * (through * phase * gain) + _AmbientColor * ((1.0 - 0.2 * opacity) * sqrt(gain)) +
                        _NightGlow * min(GLOW_HEIGHT / kind.x, 1.0);
             }
 
@@ -265,19 +284,25 @@ Shader "VolumetricClouds/SkyLayer"
                 // is cut by its own share (the going one's thin parts gone first) and they lie one over the other
                 // -- never averaged (until 2026-11-25 they were, every frame: a flat, ghosted haze). _SkyFlow.xy
                 // = 1 for a copy to read, 0 for one with nothing to show (the same for every pixel).
-                float4 cover0 = 0, cover1 = 0, tau0 = 0, tau1 = 0;
+                float4 cover0 = 0, cover1 = 0, tau0 = 0, tau1 = 0, shade0 = 0.5, shade1 = 0.5;
                 if (_SkyFlow.x > 0.5)
                 {
                     cover0 = KindsGrad(uv0, g0.xy, g0.zw, 0);
                     tau0 = TowardsSun(dir, _SkyCopy0, 0);
+                    shade0 = KindsShade(uv0, g0.xy, g0.zw, 0);
                 }
                 if (_SkyFlow.y > 0.5)
                 {
                     cover1 = KindsGrad(uv1, g1.xy, g1.zw, 1);
                     tau1 = TowardsSun(dir, _SkyCopy1, 1);
+                    shade1 = KindsShade(uv1, g1.xy, g1.zw, 1);
                 }
                 float4 cover = 1.0 - (1.0 - saturate(cover0)) * (1.0 - saturate(cover1));
                 float4 tau = 1.0 - (1.0 - saturate(tau0)) * (1.0 - saturate(tau1));
+
+                // In a swap each copy's shade counts by its cloud there.
+                float4 shade = (shade0 * cover0 + shade1 * cover1 + 0.5e-4) / (cover0 + cover1 + 1e-4);
+                float4 gain = exp2((shade - 0.5) * (2.0 * SKY_SHADE_STOPS));
 
                 float4 opacity = cover *
                                  float4(_SkyKinds[0].w, _SkyKinds[1].w, _SkyKinds[2].w, _SkyKinds[3].w);
@@ -292,10 +317,10 @@ Shader "VolumetricClouds/SkyLayer"
 
                 // Back to front: the cirrus highest, then the sheep clouds, the layered sky, and the far
                 // clouds lowest.
-                float4 cirrus = float4(KindLight(_SkyKinds[0], opacity.x, tau.x, cosTheta) * opacity.x, 1.0 - opacity.x);
-                float4 sheep = float4(KindLight(_SkyKinds[1], opacity.y, tau.y, cosTheta) * opacity.y, 1.0 - opacity.y);
-                float4 far = float4(KindLight(_SkyKinds[2], opacity.z, tau.z, cosTheta) * opacity.z, 1.0 - opacity.z);
-                float4 layers = float4(KindLight(_SkyKinds[3], opacity.w, tau.w, cosTheta) * opacity.w, 1.0 - opacity.w);
+                float4 cirrus = float4(KindLight(_SkyKinds[0], opacity.x, tau.x, cosTheta, gain.x) * opacity.x, 1.0 - opacity.x);
+                float4 sheep = float4(KindLight(_SkyKinds[1], opacity.y, tau.y, cosTheta, gain.y) * opacity.y, 1.0 - opacity.y);
+                float4 far = float4(KindLight(_SkyKinds[2], opacity.z, tau.z, cosTheta, gain.z) * opacity.z, 1.0 - opacity.z);
+                float4 layers = float4(KindLight(_SkyKinds[3], opacity.w, tau.w, cosTheta, gain.w) * opacity.w, 1.0 - opacity.w);
                 float4 result = Over(far, Over(layers, Over(sheep, cirrus)));
 
                 return float4(result.rgb, 1.0 - result.a);

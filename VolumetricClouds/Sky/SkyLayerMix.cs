@@ -91,15 +91,32 @@ namespace VolumetricClouds.Sky
         public const float BandTop = 45f;
 
         /// <summary>
-        /// Each picture's mean opacity in the band (<see cref="Histogram"/>), measured from the embedded
-        /// JPEGs by tools/test-skylayer.ps1, which checks these against them. Needed before any picture is
-        /// decoded: <see cref="ConvertOld"/> runs when the settings are read.
+        /// Each picture's mean opacity in the band (<see cref="Histogram"/>) AS 1.5.0 TO 1.6.1 SHIPPED IT: what the
+        /// old rows showed (<see cref="ConvertOld"/>, which runs when the settings are read, before any picture is
+        /// decoded). Never measured again: those pictures were cut anew for 1.7.0 (<see cref="CutMean"/>).
         /// </summary>
         public static readonly float[] PictureMean =
         {
             0.3288f, 0.1285f, 0.4226f, 0.3493f,
             0.2117f, 0.4179f, 0.3008f, 0.5190f,
         };
+
+        /// <summary>
+        /// The same of the pictures as they are now, 0 for one that is not embedded (never picked:
+        /// <see cref="PicksOf"/>). tools/test-skylayer.ps1 checks these against the files.
+        /// </summary>
+        public static readonly float[] CutMean =
+        {
+            0f, 0.1193f, 0f, 0.3484f,
+            0.1704f, 0.3766f, 0.2992f, 0.5656f,
+        };
+
+        /// <summary>Whether a picture ships: only what a life may pick (cirrus-1 and cirrus-3 never do; out since 1.7.0).</summary>
+        public static bool Embedded(int picture)
+        {
+            int kind = KindOf(picture);
+            return kind >= 0 && Array.IndexOf(KindPicks[kind], picture) >= 0;
+        }
 
         /// <summary>
         /// A picture's histogram for the cut: its texels (<paramref name="grey"/> 0..1, row 0 the horizon,
@@ -220,12 +237,26 @@ namespace VolumetricClouds.Sky
         /// <summary>
         /// How far a life's copy is carried, from first showing to gone, in lives: (1 + <see cref="SwapShare"/>).
         /// SkyLayer starts it half that much UPWIND of where it would be (carried -half .. +half): a copy carried
-        /// along the flat layer is stretched into streaks fanning from the horizon from ~4 km on (Phase 1 probe,
-        /// carry sheet), so the stretch is shared out each side of the picture as photographed.
+        /// along the flat layer is stretched, so the stretch is shared out each side of the picture as photographed.
         /// </summary>
         public static float CarrySpan
         {
             get { return 1f + Clamp01(SwapShare); }
+        }
+
+        /// <summary>
+        /// Holds a carry (m, x and z) near <paramref name="most"/>: the same up to it, then ever slower, never past
+        /// <paramref name="most"/> x 1.3. A wind that turned during a life took a copy further than its line allows.
+        /// </summary>
+        public static void HoldCarry(ref double x, ref double z, double most)
+        {
+            double far = Math.Sqrt(x * x + z * z);
+            if (far <= most || far <= 0.0)
+                return;
+            double room = 0.3 * most;
+            double held = most + room * Math.Tanh((far - most) / room);
+            x *= held / far;
+            z *= held / far;
         }
 
         /// <summary>
@@ -301,7 +332,7 @@ namespace VolumetricClouds.Sky
             double mean = 0;
             int[] pictures = KindPicks[kind];
             for (int i = 0; i < pictures.Length; i++)
-                mean += PictureMean[pictures[i]];
+                mean += CutMean[pictures[i]];
             mean /= pictures.Length;
             return mean > 0 ? Clamp01((float)(old / mean)) : 0f;
         }

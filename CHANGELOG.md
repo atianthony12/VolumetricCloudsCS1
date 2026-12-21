@@ -58,6 +58,14 @@ clouds, and the clouds near the horizon.
   `VolumetricClouds.xml` and profiles; older files and profiles are read and converted). Cirrus shows one picture
   for now, a thinner one than before: a cirrus value set before this update shows less cloud. With *Dynamic
   distant clouds* on, the same amounts now thin and thicken one sky instead of blending skies.
+- Distant clouds look much better. They have light and shade of their own now (bright tops, gray undersides, folds) instead
+  of one flat white. They are no longer drawn out into long smears as they travel: a cloud was stretched up to almost five
+  times its length, most of all right after a city was loaded, and is now stretched by less than half at most (a little more
+  for a moment after the wind turns sharply). For that they
+  drift more slowly across the sky, and the picture changes more often. All six pictures were cut out of their photos
+  again: poles, treetops and smudges left in them are gone (a slanted white stick stood alone in the *Cirrus* sky), and dark
+  undersides are no longer see-through. Every player who has distant clouds on sees this, with no setting to change. The mod
+  gets about 1.5 MB smaller; distant clouds take about 11 MB more graphics memory while they are on.
 - Thunderstorms on Macs with Apple Silicon no longer stutter now and then. Lightning keeps a map of where the clouds
   are, and each update of it froze the game for a moment; the map is now copied in the background. Windows, Linux and
   Intel Macs keep reading it as before. Thanks to [thedevdavid](https://github.com/thedevdavid) for the fix.

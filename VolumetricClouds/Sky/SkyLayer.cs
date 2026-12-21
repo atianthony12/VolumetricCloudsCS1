@@ -11,16 +11,17 @@ namespace VolumetricClouds.Sky
     /// a sky of several layers -- as Cities: Skylines II draws its distant clouds (Unity HDRP's Cloud
     /// Layer): a picture of the whole sky per kind, a slider each, and they add up. The pictures are cut
     /// out of CC0 photographs (Poly Haven) by tools/make-skylayer.ps1 and embedded as grey JPEGs
-    /// (Resources/SkyLayer, 4096x1024 each since 2026-10-13 -- 2048 was "too blurry" -- ~4.7 MB for all
-    /// eight at quality 85; the author's cap is the whole mod around 5 MB, "we have some leeway").
+    /// (Resources/SkyLayer, 4096x1024 each since 2026-10-13 -- 2048 was "too blurry"), and since 1.7.0 a second,
+    /// smaller map of each photo's own light and shade (&lt;name&gt;-shade.jpg): ~3.3 MB for the six (4.7 MB for eight before;
+    /// the author's cap is the whole mod around 5 MB, "we have some leeway").
     /// </summary>
     /// <remarks>
     /// A child of the cloud box with its own shader (SkyLayer.shader) and queue: after the game's stars,
     /// before the lightning bolt and the clouds, so everything else in the sky lays itself over it. Lit
     /// with the clouds' own light, copied from their material each frame (their brightness and tints
     /// included, invariant 8), and at night by the glow under the clouds as well (2026-10-18, the author:
-    /// "I don't see them at all at night"). Nothing of it exists until a row is above 0: then the eight pictures are
-    /// decoded once (two RGBA textures, ~45 MB of graphics memory with mips) and kept for the session.
+    /// "I don't see them at all at night"). Nothing of it exists until a row is above 0: then the pictures are
+    /// decoded once (four RGBA textures, ~53 MB of graphics memory with mips) and kept for the session.
     /// The pictures are turned per city (its seed), and carried by the wind at half the volumetric
     /// clouds' speed (2026-10-13; first built as HDRP's distortion, a little way along the wind and
     /// back, which read as still): two copies take turns, each carried for a life, then the other comes
@@ -40,16 +41,24 @@ namespace VolumetricClouds.Sky
         /// </summary>
         private const double Speed = 0.5;
 
-        /// <summary>How high the layer the pictures lie on is taken to be (m): overhead they move like a cloud this high.</summary>
-        private const float LayerHeight = 2000f;
+        /// <summary>
+        /// How high the layer the pictures lie on is taken to be (m): overhead they move like a cloud this high.
+        /// 4 km since 1.7.0 (2 before): they are the far clouds, and the higher, the less a carry stretches them.
+        /// </summary>
+        private const float LayerHeight = 4000f;
+
+        /// <summary>
+        /// The furthest a copy is carried from the picture as photographed (m), before and after it. THE STRETCH is this
+        /// over <see cref="LayerHeight"/>: at 0.35 a cloud is drawn out 1.4x at worst; until 1.7.0 it was 1.7 (3.45 km
+        /// at 2 km), 4.7x: flat smears, and a city opened on them (the author, 2026-12-21: "it's like they stretch").
+        /// </summary>
+        private const double MostCarry = 1400.0;
 
         /// <summary>
         /// Metres of travel a life lasts: one copy shows its pictures this far, then the other takes over
-        /// (SkyLayerMix.Presence: the last SwapShare of it is the swap). 6 km (8 until 2026-11-25): carried
-        /// -3.45 .. +3.45 km about the picture as photographed (SkyLayerMix.CarrySpan), short of the ~4 km where
-        /// the flat layer's stretch begins to show (Phase 1 probe).
+        /// (SkyLayerMix.Presence: the last SwapShare of it is the swap). ~2.4 km: what <see cref="MostCarry"/> allows.
         /// </summary>
-        private const double Lifetime = 6000.0;
+        private static readonly double Lifetime = 2.0 * MostCarry / SkyLayerMix.CarrySpan;
 
         /// <summary>
         /// Dynamic distant clouds' clock (SkyLayerMix.Dynamic counts its spells and waves in these): the old
@@ -89,6 +98,8 @@ namespace VolumetricClouds.Sky
 
         private static readonly int IdPicturesA = Shader.PropertyToID("_SkyPicturesA");
         private static readonly int IdPicturesB = Shader.PropertyToID("_SkyPicturesB");
+        private static readonly int IdShadeA = Shader.PropertyToID("_SkyShadeA");
+        private static readonly int IdShadeB = Shader.PropertyToID("_SkyShadeB");
         private static readonly int IdWeights = Shader.PropertyToID("_SkyWeights");
         private static readonly int IdWeights1 = Shader.PropertyToID("_SkyWeights1");
         private static readonly int IdCut0 = Shader.PropertyToID("_SkyCut0");
@@ -115,6 +126,8 @@ namespace VolumetricClouds.Sky
         private readonly MeshRenderer _renderer;
         private Texture2D _picturesA;
         private Texture2D _picturesB;
+        private Texture2D _shadeA;
+        private Texture2D _shadeB;
         private bool _loadFailed;
 
         private readonly float[] _amounts = new float[SkyLayerMix.Kinds];
@@ -126,7 +139,8 @@ namespace VolumetricClouds.Sky
         // The motion: how far the wind has carried the distant clouds this session (m, along its path),
         // where they are (m, x and z: Speed x the wind's drift), and per copy where it started, in which
         // life (a new life = a new turn and new pictures), how present it is, its picture and cut per kind.
-        private double _travel;
+        // It starts in the middle of a life: a city opens on a picture as photographed, not on a stretched end.
+        private double _travel = 0.5 * (1.0 - SkyLayerMix.SwapShare) * Lifetime;
         private double _lastX;
         private double _lastZ;
         private bool _haveLast;
@@ -235,6 +249,8 @@ namespace VolumetricClouds.Sky
 
             _material.SetTexture(IdPicturesA, _picturesA);
             _material.SetTexture(IdPicturesB, _picturesB);
+            _material.SetTexture(IdShadeA, _shadeA);
+            _material.SetTexture(IdShadeB, _shadeB);
 
             // The two copies: how far each has been carried, its turn, its pictures and their cuts.
             bool show0, show1;
@@ -324,12 +340,13 @@ namespace VolumetricClouds.Sky
                     _life[c] = life;
                     for (int k = 0; k < SkyLayerMix.Kinds; k++)
                         _picture[c][k] = SkyLayerMix.PictureFor(k, life, seed);
-                    Anchor(c);
+                    // (Already showing: the session starts in mid-life, so its carry starts as far along.)
+                    Anchor(c, presence > 0f ? (_travel / Lifetime - life + SkyLayerMix.SwapShare) * Lifetime : 0.0);
                 }
 
                 // Carried from where it first shows: till then (presence 0) the anchor follows.
                 if (presence <= 0f)
-                    Anchor(c);
+                    Anchor(c, 0.0);
                 _presence[c] = presence;
             }
         }
@@ -386,7 +403,9 @@ namespace VolumetricClouds.Sky
 
             uint hash = unchecked((uint)seed * 2654435761u);
             double turn = hash / 4294967296.0 * 2.0 * Math.PI + life * 2.399963229728653;
-            return new Vector4((float)(_lastX - _anchorX[c]), (float)(_lastZ - _anchorZ[c]),
+            double x = _lastX - _anchorX[c], z = _lastZ - _anchorZ[c];
+            SkyLayerMix.HoldCarry(ref x, ref z, MostCarry);
+            return new Vector4((float)x, (float)z,
                                (float)Math.Cos(turn), (float)Math.Sin(turn));
         }
 
@@ -395,12 +414,12 @@ namespace VolumetricClouds.Sky
         /// the clouds are now, so it shows carried -half .. +half of the span, never far from the picture as
         /// photographed (the flat layer stretches a copy carried far). Downwind = the weather's wind
         /// (CloudWeather.WindDirection, known while paused too); the last motion only where that has none. A wind
-        /// that turns during a life carries the copy off that line: it can end a little further out (the game's own
-        /// wind swings round every few minutes; harness, an instant 90 deg turn: 5.2 km at most, against 3.45).
+        /// that turns during a life carries the copy off that line, further out: SkyLayerMix.HoldCarry holds it there.
+        /// <paramref name="along"/> = how much of its span it has behind it already (m).
         /// </summary>
-        private void Anchor(int c)
+        private void Anchor(int c, double along)
         {
-            double half = 0.5 * SkyLayerMix.CarrySpan * Lifetime;
+            double half = MostCarry - along;
             double dx = _windX, dz = _windZ;
             Vector3 wind = CloudWeather.WindDirection;
             double length = Math.Sqrt((double)wind.x * wind.x + (double)wind.z * wind.z);
@@ -457,22 +476,26 @@ namespace VolumetricClouds.Sky
         }
 
         /// <summary>
-        /// The eight pictures, decoded (LoadImage, probed in the 5.6 editor 2026-10-12: a JPEG comes out
+        /// The pictures, decoded (LoadImage, probed in the 5.6 editor 2026-10-12: a JPEG comes out
         /// RGB24, its rows bottom up -- row 0 the horizon) and packed four to a linear, mipmapped RGBA
-        /// texture. Once per session; a failure leaves the layer off and says why.
+        /// texture; their light and shade the same way in two more. Once per session; a picture that fails leaves the
+        /// layer off and says why, a shading map that fails only leaves its picture evenly lit.
         /// </summary>
         private void Load()
         {
             Stopwatch watch = Stopwatch.StartNew();
             try
             {
-                Color32[] a = null, b = null;
-                int width = 0, height = 0;
+                Color32[] a = null, b = null, shadeA = null, shadeB = null;
+                int width = 0, height = 0, shadeWidth = 0, shadeHeight = 0, count = 0;
                 // 2026-12-14: one grey buffer for the whole load, refilled for every picture (it was made again for each of
                 // the eight). Only SkyLayerMix.Histogram reads it, right after it is filled, and keeps nothing of it.
                 float[] grey = null;
                 for (int p = 0; p < SkyLayerMix.Pictures.Length; p++)
                 {
+                    if (!SkyLayerMix.Embedded(p))
+                        continue;
+                    count++;
                     string name = SkyLayerMix.Pictures[p];
                     Color32[] pixels;
                     int w, h;
@@ -504,37 +527,79 @@ namespace VolumetricClouds.Sky
                     {
                         byte v = pixels[i].r;
                         grey[i] = v / 255f;
-                        switch (channel)
-                        {
-                            case 0: target[i].r = v; break;
-                            case 1: target[i].g = v; break;
-                            case 2: target[i].b = v; break;
-                            default: target[i].a = v; break;
-                        }
+                        Put(ref target[i], channel, v);
                     }
 
                     // For the cut (SkyLayerMix.SolveCut); its whole-picture mean is checked against the baked one
-                    // the old rows' values were converted with (SkyLayerMix.PictureMean).
+                    // the old rows' values were converted with (SkyLayerMix.CutMean).
                     var hist = new float[SkyLayerMix.Bins];
                     SkyLayerMix.Histogram(grey, w, h, hist);
                     _hist[p] = hist;
                     float mean = SkyLayerMix.MeanAt(hist, -SkyLayerMix.CutSoft);
-                    if (Math.Abs(mean - SkyLayerMix.PictureMean[p]) > 0.01f)
+                    if (Math.Abs(mean - SkyLayerMix.CutMean[p]) > 0.01f)
                         Log.Msg("sky layer: picture '" + name + "' has mean " + mean.ToString("F4") + " where " +
-                                SkyLayerMix.PictureMean[p].ToString("F4") + " was measured (old rows were converted with that)");
+                                SkyLayerMix.CutMean[p].ToString("F4") + " was measured (old rows were converted with that)");
+
+                    error = Decode(name + "-shade", out pixels, out w, out h);
+                    if (error == null && shadeA != null && (w != shadeWidth || h != shadeHeight))
+                        error = "is " + w + "x" + h + ", the others " + shadeWidth + "x" + shadeHeight;
+                    if (error != null)
+                    {
+                        Log.Warn("sky layer: the light and shade of '" + name + "' " + error + "; it is lit evenly.");
+                        continue;
+                    }
+                    if (shadeA == null)
+                    {
+                        shadeWidth = w;
+                        shadeHeight = h;
+                        shadeA = Even(w * h);
+                        shadeB = Even(w * h);
+                    }
+                    target = p < 4 ? shadeA : shadeB;
+                    for (int i = 0; i < pixels.Length; i++)
+                        Put(ref target[i], channel, pixels[i].r);
+                }
+                if (shadeA == null)
+                {
+                    shadeWidth = shadeHeight = 4;
+                    shadeA = Even(16);
+                    shadeB = Even(16);
                 }
 
                 _picturesA = Make(a, width, height, "VolumetricCloudsSkyPicturesA");
                 _picturesB = Make(b, width, height, "VolumetricCloudsSkyPicturesB");
-                float megabytes = 2f * width * height * 4f * (4f / 3f) / (1024f * 1024f);
-                Log.Msg("sky layer: " + SkyLayerMix.Pictures.Length + " pictures of " + width + "x" + height +
-                        " decoded in " + watch.ElapsedMilliseconds + " ms, two textures, " + megabytes.ToString("F1") +
+                _shadeA = Make(shadeA, shadeWidth, shadeHeight, "VolumetricCloudsSkyShadeA");
+                _shadeB = Make(shadeB, shadeWidth, shadeHeight, "VolumetricCloudsSkyShadeB");
+                float megabytes = 2f * (width * height + shadeWidth * shadeHeight) * 4f * (4f / 3f) / (1024f * 1024f);
+                Log.Msg("sky layer: " + count + " pictures of " + width + "x" + height + ", their light and shade of " +
+                        shadeWidth + "x" + shadeHeight +
+                        ", decoded in " + watch.ElapsedMilliseconds + " ms, four textures, " + megabytes.ToString("F1") +
                         " MB of graphics memory with mips; kept for the session");
             }
             catch (Exception e)
             {
                 Fail(e.GetType().Name + ": " + e.Message);
             }
+        }
+
+        private static void Put(ref Color32 texel, int channel, byte v)
+        {
+            switch (channel)
+            {
+                case 0: texel.r = v; break;
+                case 1: texel.g = v; break;
+                case 2: texel.b = v; break;
+                default: texel.a = v; break;
+            }
+        }
+
+        /// <summary>Shading maps that change nothing (the middle of their range).</summary>
+        private static Color32[] Even(int texels)
+        {
+            var even = new Color32[texels];
+            for (int i = 0; i < even.Length; i++)
+                even[i] = new Color32(128, 128, 128, 128);
+            return even;
         }
 
         private void Fail(string why)
@@ -614,6 +679,10 @@ namespace VolumetricClouds.Sky
                 UnityEngine.Object.Destroy(_picturesA);
             if (_picturesB != null)
                 UnityEngine.Object.Destroy(_picturesB);
+            if (_shadeA != null)
+                UnityEngine.Object.Destroy(_shadeA);
+            if (_shadeB != null)
+                UnityEngine.Object.Destroy(_shadeB);
         }
     }
 }

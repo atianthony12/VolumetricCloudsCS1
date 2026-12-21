@@ -5,8 +5,9 @@
 #
 # What it guards:
 #   - every picture belongs to exactly one kind; the names match the embedded files; sizes;
-#   - the baked means (SkyLayerMix.PictureMean, used by the old rows' conversion before any picture is decoded)
-#     match the embedded JPEGs;
+#   - the baked means (SkyLayerMix.CutMean, used by the old rows' conversion before any picture is decoded)
+#     match the embedded JPEGs; the means of the pictures 1.6.1 shipped (PictureMean) are left as they were;
+#   - every embedded picture has its light and shade beside it, all one size, whose mean light is ~1;
 #   - the cut: 100% = the whole picture, 0 = nothing, the cloud shown follows the amount (share x the picture's own)
 #     and never falls as the amount rises; the cut only removes cloud, never adds or moves any;
 #   - a kind's picture per life: never by the amount, every picture of the kind used, lives in a row not stuck;
@@ -21,6 +22,19 @@ Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices;
 public static class SkyTestJpeg {
+  // The mean gain of a shading map over a picture's cloud (the shader's 2^((s - 0.5) x 4)), each row by its share of the sky.
+  public static double MeanLight(float[] cloud, int w, int h, float[] shade, int sw, int sh) {
+    double sum = 0, all = 0;
+    for (int y = 0; y < h; y++) {
+      double cos = Math.Cos((y + 0.5) / h * Math.PI * 0.5);
+      for (int x = 0; x < w; x++) {
+        double c = cloud[y * w + x] * cos;
+        sum += c * Math.Pow(2, (shade[(y * sh / h) * sw + x * sw / w] - 0.5) * 4);
+        all += c;
+      }
+    }
+    return sum / all;
+  }
   // Rows bottom up (row 0 = the image's bottom = the horizon), as Unity's LoadImage gives them; red / 255.
   public static float[] Read(string path, out int w, out int h) {
     using (var bmp = new Bitmap(path)) {
@@ -62,15 +76,26 @@ for ($k = 0; $k -lt $M::Kinds; $k++) {
 Check "every picture is used" ($owner.Count -eq $n) "$($owner.Count) of $n"
 
 $folder = Join-Path $PSScriptRoot "..\VolumetricClouds\Resources\SkyLayer"
-foreach ($p in $M::Pictures) {
-    Check "embedded file for $p" (Test-Path (Join-Path $folder "$p.jpg"))
+$project = Get-Content (Join-Path $PSScriptRoot "..\VolumetricClouds\VolumetricClouds.csproj") -Raw
+$bytes = 0
+for ($p = 0; $p -lt $n; $p++) {
+    $name = $M::Pictures[$p]
+    $left = $project.Contains("Resources\SkyLayer\$name.jpg")   # (only an Exclude names one)
+    if ($M::Embedded($p)) {
+        Check "embedded files for $name" (-not $left -and (Test-Path (Join-Path $folder "$name.jpg")) -and (Test-Path (Join-Path $folder "$name-shade.jpg")))
+        foreach ($part in "", "-shade") { $bytes += (Get-Item (Join-Path $folder "$name$part.jpg")).Length }
+    } else {
+        Check "$name is never picked and not embedded" ($left -and $M::CutMean[$p] -eq 0)
+    }
 }
-$bytes = (Get-ChildItem $folder -Filter *.jpg | Measure-Object Length -Sum).Sum
-Check "pictures within 5 MB together" ($bytes -lt 5MB) ("{0:N0} bytes" -f $bytes)
+Check "pictures within 4 MB together" ($bytes -lt 4MB) ("{0:N0} bytes" -f $bytes)
+Check "the 1.6.1 means are untouched" (($M::PictureMean -join ' ') -eq '0.3288 0.1285 0.4226 0.3493 0.2117 0.4179 0.3008 0.519')
 
 # ---- histograms from the embedded pictures; the baked means -------------------------------------------------
 $hists = @()
+$shadeSize = ""
 for ($p = 0; $p -lt $n; $p++) {
+    if (-not $M::Embedded($p)) { $hists += ,$null; continue }
     $w = 0; $h = 0
     $grey = [SkyTestJpeg]::Read((Join-Path $folder "$($M::Pictures[$p]).jpg"), [ref]$w, [ref]$h)
     $hist = New-Object 'float[]' $M::Bins
@@ -79,11 +104,18 @@ for ($p = 0; $p -lt $n; $p++) {
     $sum = 0.0; foreach ($x in $hist) { $sum += $x }
     Check "histogram of $($M::Pictures[$p]) sums to 1" ([math]::Abs($sum - 1) -lt 1e-3) ("{0:F5}" -f $sum)
     $mean = $M::MeanAt($hist, -$M::CutSoft)
-    Check "baked mean of $($M::Pictures[$p])" ([math]::Abs($mean - $M::PictureMean[$p]) -lt 0.002) ("measured {0:F4}, baked {1:F4}" -f $mean, $M::PictureMean[$p])
+    Check "baked mean of $($M::Pictures[$p])" ([math]::Abs($mean - $M::CutMean[$p]) -lt 0.002) ("measured {0:F4}, baked {1:F4}" -f $mean, $M::CutMean[$p])
+    $sw = 0; $sh = 0
+    $shade = [SkyTestJpeg]::Read((Join-Path $folder "$($M::Pictures[$p])-shade.jpg"), [ref]$sw, [ref]$sh)
+    if ($shadeSize -eq "") { $shadeSize = "${sw}x$sh" }
+    Check "shade of $($M::Pictures[$p]): the others' size" ("${sw}x$sh" -eq $shadeSize) "${sw}x$sh"
+    $light = [SkyTestJpeg]::MeanLight($grey, $w, $h, $shade, $sw, $sh)
+    Check "shade of $($M::Pictures[$p]): the cloud as bright as without it" ([math]::Abs($light - 1) -lt 0.12) ("{0:F3}" -f $light)
 }
 
 # ---- the cut ------------------------------------------------------------------------------------------------
 for ($p = 0; $p -lt $n; $p++) {
+    if (-not $M::Embedded($p)) { continue }
     $hist = $hists[$p]; $name = $M::Pictures[$p]
     $full = $M::MeanAt($hist, -$M::CutSoft)
     Check "$name at 100%: the whole picture" ($M::SolveCut($hist, 1.0) -le -$M::CutSoft)
@@ -171,12 +203,27 @@ foreach ($overlap in 1.0, 0.5, 0.0) {
 $M::SwapOverlap = 1.0
 Check "the carry span covers the swap" ([math]::Abs($M::CarrySpan - (1 + $M::SwapShare)) -lt 1e-6)
 
+# ---- the carry is held ---------------------------------------------------------------------------------------------
+$okHeld = $true; $most = 0.0; $prev = 0.0
+for ($i = 0; $i -le 2000; $i++) {
+    $far = $i * 5.0
+    $x = [double]($far * 0.6); $z = [double](-$far * 0.8)
+    $M::HoldCarry([ref]$x, [ref]$z, 1400.0)
+    $held = [math]::Sqrt($x * $x + $z * $z)
+    if ($far -le 1400 -and [math]::Abs($held - $far) -gt 1e-9) { $okHeld = $false }
+    if ($held -lt $prev - 1e-9 -or $held -gt $prev + 5.0001) { $okHeld = $false }
+    if ($far -gt 0 -and [math]::Abs($x / $held - 0.6) -gt 1e-9) { $okHeld = $false }
+    $prev = $held; $most = [math]::Max($most, $held)
+}
+Check "a carry is itself up to the most, then slows, never jumps or turns" $okHeld
+Check "a carry never passes 1.3 x the most" ($most -le 1820.0001) ("{0:F1} m" -f $most)
+
 # ---- the old rows' conversion ------------------------------------------------------------------------------------
 $w8 = New-Object 'float[]' $n
 for ($k = 0; $k -lt $M::Kinds; $k++) {
     Check "convert $($M::KindNames[$k]) 0 -> 0" ($M::ConvertOld($k, 0) -eq 0)
     $pics = $M::PicksOf($k)
-    $avg = 0.0; foreach ($p in $pics) { $avg += $M::PictureMean[$p] }; $avg /= $pics.Length
+    $avg = 0.0; foreach ($p in $pics) { $avg += $M::CutMean[$p] }; $avg /= $pics.Length
     $okRange = $true; $worst = 0.0
     for ($i = 0; $i -le 100; $i++) {
         $a = $i / 100.0
@@ -229,7 +276,7 @@ foreach ($cover in 0.1, 0.35, 0.55, 0.95) {
         for ($k = 0; $k -lt 4; $k++) {
             $M::Weights($k, $a[$k], $w8)
             for ($p = 0; $p -lt $n; $p++) { $oldSum += $w8[$p] * $M::PictureMean[$p] }
-            $picks = $M::PicksOf($k); $avg = 0.0; foreach ($q in $picks) { $avg += $M::PictureMean[$q] }; $avg /= $picks.Length
+            $picks = $M::PicksOf($k); $avg = 0.0; foreach ($q in $picks) { $avg += $M::CutMean[$q] }; $avg /= $picks.Length
             $newSum += $M::ConvertOld($k, $a[$k]) * $avg
         }
     }

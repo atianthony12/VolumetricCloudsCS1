@@ -1413,8 +1413,10 @@ namespace VolumetricClouds.Sky
             // the floor under Cloud brightness instead of over it. At night the game's sky light is below
             // the floor (always under Light and Shade, which hands the clouds the game's), so the floor was all
             // of it and the night's Cloud brightness never reached them (2026-10-18). By day, far above
-            // the floor, the same light as before.
-            _skyLayerAmbient = WithFloor(lightAmbient) * (brightness * underRealLight) * shadeTint;
+            // the floor, the same light as before. Its lift is the clouds' own (skyLift, 1.7.0): in a look made for
+            // Light and Shade the clouds' sky light keeps the game's level, while the pictures' took all of the lift and
+            // came out one flat white. Without such a look skyLift is underRealLight.
+            _skyLayerAmbient = WithFloor(lightAmbient) * (brightness * skyLift) * shadeTint;
 
             // The light in the clouds' shade (CloudShade): the sky light at the base as a share of the
             // top's, and the sunlit ground's light on the undersides as a share of the sun above (the

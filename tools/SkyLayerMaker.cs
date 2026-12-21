@@ -47,6 +47,13 @@ public static class SkyLayerMaker
     /// <summary>How high (degrees) ground is looked for; 0 for a "pure sky" photo with none (2026-11-15: its low clouds were taken for hills).</summary>
     public static float SkylineMax = 20f;
 
+    /// <summary>
+    /// How strongly cloud DARKER than the clear sky behind it counts as cloud (1.7.0; 0 = not at all, as until then).
+    /// A cloud that let the sky through would add its own light to it: what is darker than the sky must hide it. The
+    /// colour split alone took a grey, bluish belly for clear sky, and a cumulus came out as a bright rim round a hole.
+    /// </summary>
+    public static float Belly = 0f;
+
     // ---- reading ---------------------------------------------------------------------------------
 
     /// <summary>A Radiance .hdr (RGBE; RLE scanlines or flat), its upper half only.</summary>
@@ -485,6 +492,7 @@ public static class SkyLayerMaker
     // pull towards "no cloud" where the clear sky's colour is too close to the cloud's to tell.
     private static void Unmix(Sky sky, float[] gamma, int w, int h, float[,] tr, float[,] tg, float[,] tb, float[] colour, float[] cloud)
     {
+        var dark = Belly > 0f ? new double[w * h] : null;
         const double Ridge = 0.05;
         double wr = colour[0], wg = colour[1], wb = colour[2];
         double ww = wr * wr + wg * wg + wb * wb;
@@ -509,8 +517,39 @@ public static class SkyLayerMaker
                     if (light < 0.0)
                         alpha = b1 / a11;
                 }
+                if (Belly > 0f)
+                {
+                    double behind = 0.2126 * sr + 0.7152 * sg + 0.0722 * sb;
+                    double here = 0.2126 * sky.R[i] + 0.7152 * sky.G[i] + 0.0722 * sky.B[i];
+                    // (10% darker is still the clear sky's own unevenness.)
+                    if (behind > 1e-6)
+                        dark[i] = Math.Max(0.0, Math.Min(1.0, Belly * (0.9 - here / behind)));
+                }
                 cloud[i] = Clamp01((float)alpha);
             }
+        }
+
+        // Between a cloud's bright side and its dark belly lies a ring as bright as the sky: neither rule sees it.
+        // Round a belly the cloud is closed over: as much there as there is about it.
+        if (dark != null)
+        {
+            var both = new double[w * h];
+            for (int i = 0; i < both.Length; i++)
+            {
+                // (Not the ground, which is dark too.)
+                if (ElevationOf(i / w, h) < 14f)
+                    dark[i] *= Clamp01((ElevationOf(i / w, h) - 8f) / 6f);
+            }
+            // A belly is wide: a small dark spot alone in the clear sky is the sky's own unevenness, and came out as a round blot.
+            double[] wide = Average(dark, null, w, h, 2.5f);
+            for (int i = 0; i < both.Length; i++)
+            {
+                dark[i] *= Clamp01((float)((wide[i] - 0.25) / 0.2));
+                both[i] = Math.Max(cloud[i], dark[i]);
+            }
+            double[] about = Average(both, null, w, h, 1.2f), belly = Average(dark, null, w, h, 1.8f);
+            for (int i = 0; i < cloud.Length; i++)
+                cloud[i] = Clamp01((float)Math.Max(both[i], Clamp01((float)(belly[i] * 6.0)) * Clamp01((float)(about[i] * 1.5))));
         }
     }
 
@@ -1026,6 +1065,194 @@ public static class SkyLayerMaker
                     t[a, b] = (float)(sum / count);
                 }
         }
+    }
+
+    // ---- mending and shading (1.7.0) -------------------------------------------------------------
+
+    /// <summary>
+    /// Repaints the box <paramref name="x0"/>..<paramref name="x1"/>, <paramref name="y0"/>..<paramref name="y1"/>
+    /// (texels of a map <paramref name="unit"/> wide; row 0 straight up) with the same rows <paramref name="shift"/>
+    /// columns away, faded in over <paramref name="softX"/> / <paramref name="softY"/> texels outside the box: a pole, a
+    /// mast, a tree the skyline search missed, or its smooth filling, replaced by real cloud at the same height.
+    /// <paramref name="shift"/> 0 = nothing there at all (0).
+    /// </summary>
+    public static void Clone(float[] map, int w, int h, int unit, int x0, int y0, int x1, int y1, int shift, int softX, int softY)
+    {
+        float s = w / (float)unit;
+        int ax = (int)(x0 * s), bx = (int)Math.Ceiling(x1 * s), ay = (int)(y0 * s), by = (int)Math.Ceiling(y1 * s);
+        int fx = Math.Max(1, (int)(softX * s)), fy = Math.Max(1, (int)(softY * s)), d = (int)Math.Round(shift * s);
+        var row = new float[w];
+        for (int y = Math.Max(0, ay - fy); y <= Math.Min(h - 1, by + fy); y++)
+        {
+            Array.Copy(map, y * w, row, 0, w);
+            float ty = y < ay ? 1f - (ay - y) / (float)fy : y > by ? 1f - (y - by) / (float)fy : 1f;
+            for (int x = ax - fx; x <= bx + fx; x++)
+            {
+                float tx = x < ax ? 1f - (ax - x) / (float)fx : x > bx ? 1f - (x - bx) / (float)fx : 1f;
+                float t = Clamp01(tx) * Clamp01(ty);
+                t = t * t * (3f - 2f * t);
+                int i = ((x % w) + w) % w;
+                float from = shift == 0 ? 0f : row[(((x + d) % w) + w) % w];
+                map[y * w + i] = row[i] + (from - row[i]) * t;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Takes the cut's speckle out (the photo's grain, blown up by the split: at 4K a texel is four pixels wide):
+    /// a texel within <paramref name="noise"/> of its 3 x 3 neighbours' mean moves to it; an edge is further away and stays.
+    /// </summary>
+    public static void Calm(float[] map, int w, int h, float noise)
+    {
+        for (int pass = 0; pass < 2; pass++)
+        {
+            var src = (float[])map.Clone();
+            for (int y = 1; y < h - 1; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int l = (x + w - 1) % w, r = (x + 1) % w, o = y * w;
+                    float c = src[o + x];
+                    float m = (src[o + l] + src[o + r] + src[o - w + x] + src[o + w + x]) * 0.125f + c * 0.25f +
+                              (src[o - w + l] + src[o - w + r] + src[o + w + l] + src[o + w + r]) * 0.0625f;
+                    float k = Clamp01(1.5f - Math.Abs(m - c) / noise);
+                    map[o + x] = c + (m - c) * k;
+                }
+        }
+    }
+
+    /// <summary>How many stops (doublings) of light a shading map holds each way: 0 = this much darker, 1 = this much brighter.</summary>
+    public const float ShadeStops = 2f;
+
+    /// <summary>How wide (degrees, one sigma) the light a cloud is compared with is averaged: a cloud against its neighbourhood, not the whole sky.</summary>
+    public static float ShadeWide = 9f;
+
+    /// <summary>
+    /// The clouds' own light and shade in the photo, which the cut throws away: per texel of an
+    /// <paramref name="outW"/> x <paramref name="outH"/> map, how much brighter or darker the cloud there is than the
+    /// cloud round it (<see cref="ShadeWide"/>), in stops, stored 0.5 + stops / (2 x <see cref="ShadeStops"/>).
+    /// Compared with its surroundings only, so the photo's sun side is not carried along; grey bellies, bright tops
+    /// and folds are. Where there is no cloud it runs smoothly on from the cloud beside it; the mean light over all the
+    /// cloud is 1, so a picture is as bright as before.
+    /// </summary>
+    public static float[] Shade(Sky sky, Cut cut, int outW, int outH)
+    {
+        int w = sky.Width, h = sky.Height, fx = w / outW, fy = h / outH;
+        var light = new double[outW * outH];
+        var weight = new double[outW * outH];
+        for (int y = 0; y < outH; y++)
+            for (int x = 0; x < outW; x++)
+            {
+                double l = 0, c = 0;
+                bool ok = true;
+                for (int j = 0; j < fy; j++)
+                    for (int i = 0; i < fx; i++)
+                    {
+                        int sx = x * fx + i, sy = y * fy + j, k = sy * w + sx;
+                        float el = ElevationOf(sy, h);
+                        if (cut.Skyline[sx] > 0f && el < cut.Skyline[sx] + 0.4f)
+                            ok = false;
+                        l += Lum(sky, k);
+                        c += cut.Cloud[k];
+                    }
+                double elev = ElevationOf(y, outH), n = fx * fy;
+                if (elev < 1.5 || Angle(AzimuthOf(x, outW), (float)elev, cut.SunAzimuth, cut.SunElevation) < cut.SunRadius + 1f)
+                    ok = false;
+                int o = y * outW + x;
+                double v = Clamp01((float)((c / n - 0.25) / 0.5));
+                weight[o] = ok ? v * v : 0.0;
+                light[o] = Math.Log(Math.Max(l / n, 1e-6)) / Math.Log(2.0);
+            }
+
+        // Against the cloud round it; then smoothed over the thin edges, where the photo mixes sky into the cloud.
+        double[] wide = Average(light, weight, outW, outH, ShadeWide);
+        var rel = new double[outW * outH];
+        for (int i = 0; i < rel.Length; i++)
+            rel[i] = light[i] - wide[i];
+        double[] near = Average(rel, weight, outW, outH, 0.7f), beside = Average(rel, weight, outW, outH, 2.5f);
+        double[] some = Average(weight, null, outW, outH, 0.7f);
+        for (int i = 0; i < rel.Length; i++)
+            near[i] = beside[i] + (near[i] - beside[i]) * Clamp01((float)(some[i] * 8.0));
+        double sum = 0, total = 0;
+        for (int i = 0; i < rel.Length; i++)
+        {
+            double k = Clamp01((float)(weight[i] * 1.5));
+            rel[i] = near[i] + (rel[i] - near[i]) * k;
+            rel[i] = ShadeStops * Math.Tanh(rel[i] / ShadeStops);
+            double area = weight[i] * Math.Cos(ElevationOf(i / outW, outH) * Math.PI / 180.0);
+            sum += area * Math.Pow(2.0, rel[i]);
+            total += area;
+        }
+        double level = total > 0 ? Math.Log(sum / total) / Math.Log(2.0) : 0.0;
+        var result = new float[outW * outH];
+        for (int i = 0; i < result.Length; i++)
+            result[i] = Clamp01((float)(0.5 + (rel[i] - level) / (2.0 * ShadeStops)));
+        return result;
+    }
+
+    // The weighted mean of v over a disc-like neighbourhood (three box passes each way, one sigma = the angle given; a row's
+    // width grows with its height, as the picture's columns run together). Reaches on where nothing has weight.
+    private static double[] Average(double[] v, double[] weight, int w, int h, float sigmaDeg)
+    {
+        if (weight == null)
+        {
+            weight = new double[v.Length];
+            for (int i = 0; i < weight.Length; i++)
+                weight[i] = 1.0;
+        }
+        var a = new double[w * h];
+        var b = new double[w * h];
+        double mean = 0, all = 0;
+        for (int i = 0; i < a.Length; i++)
+        {
+            mean += v[i] * weight[i];
+            all += weight[i];
+        }
+        mean = all > 0 ? mean / all : 0;
+        for (int i = 0; i < a.Length; i++)
+        {
+            a[i] = (v[i] - mean) * weight[i];
+            b[i] = weight[i];
+        }
+        int ry = Math.Max(1, (int)Math.Round(sigmaDeg / 90.0 * h));
+        for (int pass = 0; pass < 3; pass++)
+        {
+            foreach (double[] m in new[] { a, b })
+            {
+                var line = new double[w];
+                for (int y = 0; y < h; y++)
+                {
+                    double cos = Math.Max(0.03, Math.Cos(ElevationOf(y, h) * Math.PI / 180.0));
+                    int r = Math.Min(w / 2 - 1, Math.Max(1, (int)Math.Round(sigmaDeg / 360.0 * w / cos)));
+                    double s = 0;
+                    for (int k = -r; k <= r; k++)
+                        s += m[y * w + ((k % w) + w) % w];
+                    for (int x = 0; x < w; x++)
+                    {
+                        line[x] = s / (2 * r + 1);
+                        s += m[y * w + (x + r + 1) % w] - m[y * w + ((x - r) % w + w) % w];
+                    }
+                    Array.Copy(line, 0, m, y * w, w);
+                }
+                var col = new double[h];
+                for (int x = 0; x < w; x++)
+                {
+                    double s = 0;
+                    for (int k = -ry; k <= ry; k++)
+                        s += m[Math.Max(0, Math.Min(h - 1, k)) * w + x];
+                    for (int y = 0; y < h; y++)
+                    {
+                        col[y] = s / (2 * ry + 1);
+                        s += m[Math.Min(h - 1, y + ry + 1) * w + x] - m[Math.Max(0, y - ry) * w + x];
+                    }
+                    for (int y = 0; y < h; y++)
+                        m[y * w + x] = col[y];
+                }
+            }
+        }
+        const double Little = 1e-5;   // far from any cloud: no difference
+        for (int i = 0; i < a.Length; i++)
+            a[i] = mean + a[i] / (Math.Max(b[i], 0.0) + Little);
+        return a;
     }
 
     // ---- output ----------------------------------------------------------------------------------
