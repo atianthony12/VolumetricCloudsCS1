@@ -145,19 +145,22 @@ namespace VolumetricClouds
         }
 
         /// <summary>
-        /// A patch class that would not apply (Patcher, when Harmony is ready): the check has failed
-        /// late, the patches are undone, and the mod switches off as at start-up.
+        /// A late failure while starting Harmony. The callbacks are inactive even if the
+        /// cleanup has to be retried. A failed patch class already recorded its own problem.
         /// </summary>
-        public static void PatchFailed()
+        public static void PatchFailed(string problem = null)
         {
             if (Off)
                 return;
 
+            if (_check == null)
+                _check = new GameCheck(Mod.DisplayName, line => Log.Error(line));
+            if (problem != null)
+                _check.Problem(problem);
             SwitchOff();
-            Announce();
-
             // Harmony was ready only after a city had loaded (the mod enabled mid-game): its sky goes too.
             Loader.StandDownForGameUpdate();
+            Announce();
         }
 
         private static void SwitchOff()
@@ -167,7 +170,10 @@ namespace VolumetricClouds
             // Nothing written over the player's settings or profiles: they wait for the fixed version.
             SettingsXml.ReadOnly = true;
 
-            _check.Summary(Mod.Version);
+            // Our own line, not GameCheck.Summary: that one says the game changed, and since 2026-12-21 a Harmony
+            // error switches the mod off too. His call: never blame a game update, name it as a possibility.
+            Log.Error(Mod.DisplayName + " " + Mod.Version + " has switched itself off on the game " + GameCheck.GameVersion + ": " +
+                      _check.Problems.Count + " problem(s), listed above. Possibly a game update, or another mod in the way.");
             Log.Error(Mod.DisplayName + " is off until it is updated: nothing of it runs, and its settings, profiles and " +
                       "the cities' saved skies are left as they are");
         }

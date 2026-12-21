@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using CitiesHarmony.API;
 using HarmonyLib;
@@ -14,19 +15,44 @@ namespace VolumetricClouds
     {
         private const string HarmonyId = "volumetricclouds.lighting";
 
-        private static bool _patched;
+        // Callbacks are live only after every class applied. A partial install still needs cleanup,
+        // even when Harmony throws before the first class returns.
+        private static volatile bool _patched;
+        private static bool _cleanupPending;
+        private static bool _enabled;
 
         public static bool IsPatched => _patched;
 
         public static void PatchOnReady()
         {
+            _enabled = true;
             try
             {
-                HarmonyHelper.DoOnHarmonyReady(Patch);
+                HarmonyHelper.DoOnHarmonyReady(OnReady);
             }
             catch (Exception e)
             {
-                Log.Error("Could not schedule Harmony patching.", e);
+                Fail("could not schedule Harmony patching: " + e);
+            }
+        }
+
+        // Keep the Harmony references in Patch so a failure to JIT it is caught here too.
+        private static void OnReady()
+        {
+            if (!_enabled || _patched || GameUpdate.Off)
+                return;
+
+            try
+            {
+                // Do not install a second copy after an incomplete disable.
+                RetryCleanup();
+                if (_cleanupPending)
+                    throw new InvalidOperationException("Previous patches could not be removed.");
+                Patch();
+            }
+            catch (Exception e)
+            {
+                Fail("Harmony patching failed: " + e);
             }
         }
 
@@ -49,47 +75,43 @@ namespace VolumetricClouds
 
         private static void Patch()
         {
-            // Switched off by the game check (GameUpdate): nothing of ours is patched.
-            if (_patched || GameUpdate.Off)
-                return;
+            ModsLibCS1.GameCheck check = GameUpdate.Current;
+            if (check == null)
+                throw new InvalidOperationException("The game check has not run.");
 
-            try
+            Harmony harmony = new Harmony(HarmonyId);
+
+            Type[] patchClasses =
             {
-                Harmony harmony = new Harmony(HarmonyId);
+                typeof(Lighting.DrawLightParametersPatch), typeof(Lighting.LampRenderEffectPatch),
+                typeof(Lighting.VehicleRenderPatch), typeof(Lighting.DrawLightDataPatch),
+                typeof(Sky.SampleRainIntensityPatch),
+            };
 
-                // Each class on its own, through the game check (GameUpdate), in place of PatchAll
-                // (which stops at the first target it cannot find and leaves the ones before it on).
-                // One that will not apply is the game changed under the mod: every patch of ours is
-                // undone and the mod switches itself off -- never left half-patched. No transpilers.
-                Type[] patchClasses =
+            _cleanupPending = true;
+            foreach (Type patch in patchClasses)
+            {
+                Type captured = patch;
+                if (!check.Patch(patch.Name, () => harmony.CreateClassProcessor(captured).Patch()))
                 {
-                    typeof(Lighting.DrawLightParametersPatch), typeof(Lighting.LampRenderEffectPatch),
-                    typeof(Lighting.VehicleRenderPatch), typeof(Lighting.DrawLightDataPatch),
-                    typeof(Sky.SampleRainIntensityPatch),
-                };
-                ModsLibCS1.GameCheck check = GameUpdate.Current;
-                foreach (Type patch in patchClasses)
-                {
-                    Type captured = patch;
-                    if (check != null)
-                        check.Patch(patch.Name, () => harmony.CreateClassProcessor(captured).Patch());
-                    else
-                        harmony.CreateClassProcessor(captured).Patch(); // never: GameUpdate.Check runs first in OnEnabled
-                }
-
-                if (check != null && check.UndoIfFailed(() => harmony.UnpatchAll(HarmonyId)))
-                {
-                    Log.Msg("Harmony patches removed (" + HarmonyId + "): the game check failed");
-                    GameUpdate.PatchFailed();
+                    Fail(); // GameCheck already logged the class and the exception.
                     return;
                 }
-
-                _patched = true;
-                Log.Msg("Harmony patches applied (" + HarmonyId + "). Harmony installed=" + HarmonyHelper.IsHarmonyInstalled);
             }
-            catch (Exception e)
+
+            _patched = true;
+            Log.Msg("Harmony patches applied (" + HarmonyId + ").");
+        }
+
+        private static void Fail(string problem = null)
+        {
+            try
             {
-                Log.Error("Harmony patching failed; light halo options disabled.", e);
+                Unpatch();
+            }
+            finally
+            {
+                GameUpdate.PatchFailed(problem);
             }
         }
 
@@ -136,20 +158,78 @@ namespace VolumetricClouds
 
         public static void Unpatch()
         {
-            if (!_patched)
+            _enabled = false; // A pending CitiesHarmony callback must not patch after disable.
+            _patched = false;
+            Lighting.HaloAdjuster.InLampEffect = false;
+            Lighting.HaloAdjuster.InVehicle = 0;
+            RetryCleanup();
+        }
+
+        internal static void RetryCleanup()
+        {
+            if (!_cleanupPending || _patched)
                 return;
 
-            try
+            if (RemoveOwned(OwnedMethods, RemoveMethod, line => Log.Error(line)))
             {
-                new Harmony(HarmonyId).UnpatchAll(HarmonyId);
-                Log.Msg("Harmony patches removed.");
+                _cleanupPending = false;
+                Log.Msg("Harmony patches removed (" + HarmonyId + ").");
             }
-            catch (Exception e)
+            else
             {
-                Debug.LogException(e);
+                Log.Error("Harmony cleanup incomplete (" + HarmonyId + "). Callbacks are inactive. Cleanup will be retried.");
             }
+        }
 
-            _patched = false;
+        // GetPatchedMethods filters by this instance's ID. Snapshot before changing the collection.
+        private static MethodBase[] OwnedMethods()
+        {
+            return new List<MethodBase>(new Harmony(HarmonyId).GetPatchedMethods()).ToArray();
+        }
+
+        private static void RemoveMethod(MethodBase method)
+        {
+            new Harmony(HarmonyId).Unpatch(method, HarmonyPatchType.All, HarmonyId);
+        }
+
+        // GameCheck.UndoIfFailed reports whether the check failed, even if its one undo attempt
+        // threw. Verify ownership ourselves. One failing target must not strand the others.
+        private static bool RemoveOwned(Func<MethodBase[]> owned, Action<MethodBase> remove, Action<string> report)
+        {
+            for (int pass = 0; pass <= 2; pass++)
+            {
+                MethodBase[] methods;
+                try
+                {
+                    methods = owned();
+                }
+                catch (Exception e)
+                {
+                    report("Harmony cleanup could not check patch ownership: " + e);
+                    continue;
+                }
+
+                if (methods.Length == 0)
+                    return true;
+                if (pass == 2)
+                {
+                    report("Harmony still lists " + methods.Length + " method(s) patched by " + HarmonyId);
+                    break;
+                }
+
+                foreach (MethodBase method in methods)
+                {
+                    try
+                    {
+                        remove(method);
+                    }
+                    catch (Exception e)
+                    {
+                        report("Harmony cleanup failed for " + method + ": " + e);
+                    }
+                }
+            }
+            return false;
         }
     }
 }

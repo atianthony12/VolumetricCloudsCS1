@@ -20,9 +20,11 @@ Macs. No setting is added to the panel or the options page. Your settings, profi
   cloud fragments. The Low preset and *Simpler clouds* keep still clouds as before. A save keeps where the clouds
   were in their cycle.
 - A safe stop after a game update: at start-up the mod checks that the game still has everything it changes and
-  reads. If a game update has changed any of it, the mod undoes its changes, runs nothing, and says so once in a
-  message and on its options page, instead of risking errors. Your settings, profiles and the sky saved in your
-  cities are left untouched, and the mod works again once it is updated for the new game version.
+  reads. If a game update has changed any of it, or the mod's changes to the game can't be put in place (another
+  mod in the way, for example), the mod undoes its changes, runs nothing, and says so once in a message and on its
+  options page, instead of risking errors. The message names a game update only as a possible cause. Only this
+  mod's own changes are undone, never another mod's, and an undo that fails is tried again later. Your settings,
+  profiles and the sky saved in your cities are left untouched, and the mod works again once it is updated.
 
 ### Changed
 

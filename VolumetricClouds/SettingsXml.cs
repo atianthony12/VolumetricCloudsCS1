@@ -475,7 +475,7 @@ namespace VolumetricClouds
         internal static void WriteReplacing(string path, string text)
         {
             if (ReadOnly)
-                throw new IOException("not written: " + Mod.DisplayName + " is off after a game update");
+                throw new IOException("not written: " + Mod.DisplayName + " has switched itself off");
 
             string temp = TempOf(path);
             File.WriteAllText(temp, text, new UTF8Encoding(false));

@@ -8,6 +8,7 @@
 #     such class (a new patch cannot go unchecked or unapplied);
 #   - GameCheck itself reports a missing member, a field of another type, changed parameter names
 #     and a patch that throws, and undoes once.
+#   - Patcher verifies cleanup even when an undo throws or leaves a method patched.
 #
 #   dotnet build VolumetricClouds/VolumetricClouds.csproj
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\test-gamecheck.ps1 [-Dll <built dll>]
@@ -175,6 +176,50 @@ Check "a patch that throws is a problem; none applied after it; undone once" ($o
 $c = NewCheck
 $script:undone = 0
 Check "nothing failed: nothing undone" (-not $c.UndoIfFailed([Action] { $script:undone++ }) -and $script:undone -eq 0) ""
+
+# 5. Exercise the mod's actual rollback loop with simulated Harmony ownership. A partial
+# installation has no successful "patched" flag. Every removal must still be attempted.
+$patcher = $mod.GetType("VolumetricClouds.Patcher", $true)
+$cleanup = $patcher.GetMethod("RemoveOwned", [Reflection.BindingFlags]"NonPublic,Static")
+$script:owned = New-Object 'System.Collections.Generic.List[System.Reflection.MethodBase]'
+$script:owned.Add($targets[0])
+$script:owned.Add($targets[1])
+$script:calls = 0
+$script:lines.Clear()
+$list = [Func[Reflection.MethodBase[]]] { return ,$script:owned.ToArray() }
+$remove = [Action[Reflection.MethodBase]] {
+    param($method)
+    $script:calls++
+    if ($script:calls -eq 1) { throw "first removal failed" }
+    [void]$script:owned.Remove($method)
+}
+$clean = $cleanup.Invoke($null, @($list, $remove, $sink))
+Check "one failed removal does not block other targets and only leftovers are retried" ($clean -and $script:calls -eq 3 -and $script:owned.Count -eq 0 -and $script:lines.Count -eq 1) ($script:lines -join " | ")
+
+$script:owned.Add($targets[2])
+$script:calls = 0
+$noop = [Action[Reflection.MethodBase]] { $script:calls++ }
+$clean = $cleanup.Invoke($null, @($list, $noop, $sink))
+Check "silent failure is detected and retries are bounded" (-not $clean -and $script:calls -eq 2 -and $script:owned.Count -eq 1) "$script:calls"
+$broken = [Action[Reflection.MethodBase]] { throw "removal still failing" }
+Check "persistent exception is never reported as success" (-not $cleanup.Invoke($null, @($list, $broken, $sink))) ""
+$unreadable = [Func[Reflection.MethodBase[]]] { throw "ownership unavailable" }
+Check "unknown ownership is never reported as success" (-not $cleanup.Invoke($null, @($unreadable, $remove, $sink))) ""
+Check "later cleanup succeeds after failure" ($cleanup.Invoke($null, @($list, $remove, $sink)) -and $script:owned.Count -eq 0) ""
+$before = $script:calls
+Check "verified clean is idempotent" ($cleanup.Invoke($null, @($list, $remove, $sink)) -and $script:calls -eq $before) ""
+
+# Residual callbacks must be harmless even if Harmony cannot remove them.
+$vehicle = $mod.GetType("VolumetricClouds.Lighting.VehicleRenderPatch", $true)
+$halo = $mod.GetType("VolumetricClouds.Lighting.HaloAdjuster", $true)
+$flag = $patcher.GetField("_patched", [Reflection.BindingFlags]"NonPublic,Static")
+$flag.SetValue($null, $true)
+$vehicle::Prefix()
+Check "fully installed vehicle patch is live" ($halo::InVehicle -eq 1) ""
+$vehicle::Finalizer()
+$flag.SetValue($null, $false)
+$vehicle::Prefix()
+Check "a stranded vehicle patch is inert" ($halo::InVehicle -eq 0) ""
 
 ""
 if ($failed -gt 0) { "$failed FAILED"; exit 1 } else { "all passed" }

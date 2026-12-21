@@ -37,8 +37,9 @@ namespace VolumetricClouds
             // it at the main menu.
             if (GameUpdate.Off)
             {
-                Log.Warn("NOT RUNNING in this city: " + Mod.DisplayName + " switched itself off after a game update (" +
-                         ModsLibCS1.GameCheck.GameVersion + "); nothing of it runs, and the city's saved sky is left as it is");
+                Patcher.RetryCleanup();
+                Log.Warn("NOT RUNNING in this city: " + Mod.DisplayName + " switched itself off (game " +
+                         ModsLibCS1.GameCheck.GameVersion + "; the game check's lines say why); nothing of it runs, and the city's saved sky is left as it is");
                 return;
             }
 
@@ -93,7 +94,7 @@ namespace VolumetricClouds
             if (_root == null)
                 return;
 
-            Log.Warn("NOT RUNNING any more in this city: " + Mod.DisplayName + " switched itself off after a game update");
+            Log.Warn("NOT RUNNING any more in this city: " + Mod.DisplayName + " switched itself off (the game check's lines say why)");
             Object.Destroy(_root);
             _root = null;
             CloudShaders.Clear();

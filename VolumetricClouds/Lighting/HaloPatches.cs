@@ -23,6 +23,8 @@ namespace VolumetricClouds.Lighting
         public static bool Prefix(LightType type, Vector3 pos, Vector3 dir, ref Vector3 vel, Color color, float intensity,
             float range, float spotAngle, bool volume)
         {
+            if (!Patcher.IsPatched)
+                return true;
             if (FogLampMap.Collecting)
                 FogLampMap.Record(type, pos, dir, color, intensity, range, spotAngle);
 
@@ -52,12 +54,14 @@ namespace VolumetricClouds.Lighting
     {
         public static void Prefix(LightEffect __instance, InstanceID id)
         {
-            HaloAdjuster.InLampEffect = __instance.m_batchedLight && id.IsEmpty;
+            if (Patcher.IsPatched)
+                HaloAdjuster.InLampEffect = __instance.m_batchedLight && id.IsEmpty;
         }
 
         public static void Finalizer()
         {
-            HaloAdjuster.InLampEffect = false;
+            if (Patcher.IsPatched)
+                HaloAdjuster.InLampEffect = false;
         }
     }
 
@@ -78,12 +82,13 @@ namespace VolumetricClouds.Lighting
     {
         public static void Prefix()
         {
-            HaloAdjuster.InVehicle++;
+            if (Patcher.IsPatched)
+                HaloAdjuster.InVehicle++;
         }
 
         public static void Finalizer()
         {
-            if (HaloAdjuster.InVehicle > 0)
+            if (Patcher.IsPatched && HaloAdjuster.InVehicle > 0)
                 HaloAdjuster.InVehicle--;
         }
     }
@@ -97,7 +102,8 @@ namespace VolumetricClouds.Lighting
     {
         public static void Prefix()
         {
-            HaloAdjuster.CountLightDataCall();
+            if (Patcher.IsPatched)
+                HaloAdjuster.CountLightDataCall();
         }
     }
 }

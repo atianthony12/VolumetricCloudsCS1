@@ -25,7 +25,7 @@ namespace VolumetricClouds.Sky
         public static void Postfix(Vector3 pos, bool ignoreWeather, ref float __result)
         {
             // ignoreWeather asks "what if it rained": not ours to localise.
-            if (ignoreWeather || __result <= 0f)
+            if (ignoreWeather || __result <= 0f || !Patcher.IsPatched)
                 return;
 
             __result *= CloudRain.LocalRain(pos);

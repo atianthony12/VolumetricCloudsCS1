@@ -59,7 +59,7 @@ namespace VolumetricClouds
                 if (GameUpdate.Off)
                 {
                     Loaded = null;
-                    Log.Msg("sky: savegame not read -- " + Mod.DisplayName + " is off after a game update; its sky stays in the save as it is");
+                    Log.Msg("sky: savegame not read -- " + Mod.DisplayName + " has switched itself off; its sky stays in the save as it is");
                     return;
                 }
 
@@ -109,7 +109,7 @@ namespace VolumetricClouds
                 // so a city saved while off keeps the sky it was loaded with, for the fixed version.
                 if (GameUpdate.Off)
                 {
-                    Log.Msg("sky: nothing written into this save -- " + Mod.DisplayName + " is off after a game update; the sky it had is kept");
+                    Log.Msg("sky: nothing written into this save -- " + Mod.DisplayName + " has switched itself off; the sky it had is kept");
                     return;
                 }
 
