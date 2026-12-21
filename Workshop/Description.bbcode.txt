@@ -52,15 +52,18 @@ This mod was made with substantial help from AI. I set the goals, made the desig
 
 [hr][/hr]
 [h1]Troubleshooting and reporting bugs[/h1]
+Please avoid saying things like “[i]it doesn't work[/i]” without being specific. It's not helpful and won't receive a response. For actual help:
+[h3]I subscribed, but nothing changed in the game[/h3]
 [b]⚠️ On Windows, DirectX 11 is required.[/b] Make sure the Steam launch arguments for the game don't have [i]-force-dx9[/i], [i]-force-d3d9[/i] or [i]-dx9[/i].
-
-To report a bug, include the following:
+[h3]Game is crashing because of the mod[/h3]
+Get [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2881031511]Skyve[/url] to make sure you don't have outdated mods. Then, do simple repeated tests like disabling and enabling this mod and seeing if the crashing stops without it. This could confirm that this mod is the cause, and if so, your logs are needed.
+[h3]To send your logs:[/h3]
 [olist]
 [*][b]output_log.txt[/b]: In Steam, right-click Cities: Skylines → [i]Manage → Browse local files[/i], then open the [i]Cities_Data[/i] folder. On a Mac it is [i]~/Library/Logs/Unity/Player.log[/i], on Linux [i]~/.config/unity3d/Colossal Order/Cities_Skylines/Player.log[/i].
 [*][b]VolumetricClouds.log[/b]: Tick [i]Detailed logging[/i] (Options → Volumetric Weather) first, then make the problem happen again. To find it, paste this into File Explorer's address bar:
 [code]%LOCALAPPDATA%\Colossal Order\Cities_Skylines[/code]
 On a Mac it is in [i]~/Library/Application Support/Colossal Order/Cities_Skylines[/i], on Linux in [i]~/.local/share/Colossal Order/Cities_Skylines[/i].
-[*][b]What happened[/b]: what you did and expected, screenshots, your graphics card and your other mods.
+[*][b]What happened[/b]: what you did and expected, screenshots, your PC specs (mainly GPU) and your other mods.
 [/olist]
 Both logs start fresh at every launch, so copy them before restarting, upload them (Google Drive, Pastebin...) and post the link in the comments.
 Or [url=https://github.com/atianthony12/VolumetricCloudsCS1/issues]open an issue on GitHub[/url] instead, where you can attach the log files directly.
