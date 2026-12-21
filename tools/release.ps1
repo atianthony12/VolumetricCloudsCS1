@@ -3,7 +3,7 @@
 # that is not right; nothing it does is hard to undo (the one folder it takes away is moved,
 # not deleted).
 #
-#   powershell -NoProfile -ExecutionPolicy Bypass -File tools\release.ps1 -DryRun   # every check, no copy, no move
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tools\release.ps1 -DryRun   # every check on a scratch build, no copy, no move
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\release.ps1           # the real thing
 #
 # What it does, in order:
@@ -36,6 +36,12 @@ $root = Split-Path -Parent $PSScriptRoot
 $workshopId = "3805863507"
 $workshop = "C:\Program Files (x86)\Steam\steamapps\workshop\content\255710\$workshopId"
 $deployed = "$env:LOCALAPPDATA\Colossal Order\Cities_Skylines\Addons\Mods\VolumetricClouds"
+# A dry run builds into a scratch folder and checks that build: the build's deploy step must not
+# replace the DLL in Addons\Mods, which may be a test build he is running (2026-12-21).
+if ($DryRun) {
+    $deployed = Join-Path $env:TEMP "VolumetricClouds-release-dryrun"
+    if (Test-Path $deployed) { Remove-Item $deployed -Recurse -Force }
+}
 $parked = "$env:LOCALAPPDATA\Colossal Order\Cities_Skylines\VolumetricClouds-dev-parked"
 $shipped = @("VolumetricClouds.dll", "UnifiedUILib.dll", "CitiesHarmony.API.dll")
 # "metal" compiles every shipped Metal program with Apple's compiler (needs Apple's Metal Developer
@@ -138,8 +144,8 @@ if ($stale.Count -gt 0) {
 
 # ---- 2. Build ---------------------------------------------------------------------------------
 
-Step "Build Release (deploys to Addons\Mods)"
-$build = @(& dotnet build -c Release (Join-Path $root "VolumetricClouds\VolumetricClouds.csproj"))
+if ($DryRun) { Step "Build Release (dry run: into $deployed, Addons\Mods untouched)" } else { Step "Build Release (deploys to Addons\Mods)" }
+$build = @(& dotnet build -c Release (Join-Path $root "VolumetricClouds\VolumetricClouds.csproj") "-p:ModsDir=$deployed")
 if ($LASTEXITCODE -ne 0 -or ($build -match "error CS")) {
     $build | Where-Object { $_ -match "error" } | ForEach-Object { Write-Host "   $_" }
     Stop-Release "the build failed"
