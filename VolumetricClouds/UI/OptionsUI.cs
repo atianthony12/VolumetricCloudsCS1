@@ -356,6 +356,8 @@ namespace VolumetricClouds.UI
                             captured.Int.value = captured.ChoiceValues[index];
                             if (captured.AfterChange != null)
                                 captured.AfterChange();
+                            if (captured.OnPicked != null)
+                                captured.OnPicked();
 
                             SettingsCatalog.RefreshAllUIs();
                         }) as UIDropDown;

@@ -241,6 +241,13 @@ namespace VolumetricClouds.Sky
             // its detail too. Under Cumulus the heaps come on top, under Soft and Mixed the puffs (ApplyStyle).
             ApplyStyle(material, field, thickness, detailScale, density);
             ApplyFragments(material, field, weatherTile, thickness);
+            // Not the rain's and the ground's materials: they only read the weather map.
+            if (noise != null && !CloudShaders.Lite)
+            {
+                ApplyClassic(material);
+                ApplyHorizonHaze(material, share);
+            }
+
             ApplyClassicShape(material);
             ApplyDetail(material, detailScale);
             ApplyEmptySky(material, field);
@@ -641,6 +648,36 @@ namespace VolumetricClouds.Sky
         }
 
         private static readonly int IdClassicShape = Shader.PropertyToID("_ClassicShape");
+        private static readonly int IdClassicCover = Shader.PropertyToID("_ClassicCover");
+        private static readonly int IdHorizonHaze = Shader.PropertyToID("_HorizonHaze");
+
+        /// <summary>
+        /// The Classic style's own program (1.7.0, VC_CLASSIC, on every quality): its cloud shape (Sky.ClassicShape.Body)
+        /// with the other styles' code left out. On every material that marches the clouds, so the shadows and the column
+        /// map follow (invariant 1).
+        /// </summary>
+        private static void ApplyClassic(Material material)
+        {
+            bool classic = CloudShaders.ClassicOn;
+            if (classic != material.IsKeywordEnabled(CloudShaders.ClassicKeyword))
+            {
+                if (classic)
+                    material.EnableKeyword(CloudShaders.ClassicKeyword);
+                else
+                    material.DisableKeyword(CloudShaders.ClassicKeyword);
+            }
+
+            if (classic)
+                material.SetFloat(IdClassicCover, Coverage);
+        }
+
+        /// <summary>The horizon haze (Sky.HorizonHaze), every style; <paramref name="curvedShare"/>: how far Curved clouds are in.</summary>
+        private static void ApplyHorizonHaze(Material material, float curvedShare)
+        {
+            float cover = Coverage;
+            material.SetVector(IdHorizonHaze, new Vector4(HorizonHaze.Strength(cover, curvedShare), HorizonHaze.Deck(cover), HorizonHaze.Gone(cover), 0f));
+        }
+
         private static readonly int IdClassicRim = Shader.PropertyToID("_ClassicRim");
         private static int _classicLogged = -1;
 

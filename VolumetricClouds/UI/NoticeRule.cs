@@ -20,8 +20,9 @@ namespace VolumetricClouds.UI
     public static class NoticeRule
     {
         /// <summary>The version whose defaults the notice is about: a file stamped older than it is shown it once.</summary>
-        // (1.6.1: the author's "New Defaults 1.6.1" profile moved four rows: a file stamped 1.6.0 is offered them once.)
-        public const string DefaultsChangedIn = "1.6.1";
+        // (1.6.1: the author's "New Defaults 1.6.1" profile moved four rows: a file stamped 1.6.0 is offered them once.
+        // 1.7.0: the defaults follow the quality preset. A sky that is already its preset's is told nothing, NewDefaultsNotice.)
+        public const string DefaultsChangedIn = "1.7.0";
 
         /// <summary>The stamp of a new install that has not answered the welcome yet. Never a version.</summary>
         public const string NewInstall = "new install";
@@ -31,10 +32,10 @@ namespace VolumetricClouds.UI
             /// <summary>Nothing to show.</summary>
             None,
 
-            /// <summary>An existing player, from before the defaults moved: offered the new defaults.</summary>
+            /// <summary>An existing player, from before the defaults moved: offered their quality preset's.</summary>
             Existing,
 
-            /// <summary>A new install: the welcome, with the old defaults offered for a slower computer.</summary>
+            /// <summary>A new install: the welcome, with the High preset offered.</summary>
             Welcome,
         }
 

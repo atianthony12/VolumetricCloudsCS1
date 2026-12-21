@@ -514,7 +514,14 @@ float3 _DetailTexPhase;  // the wind's drift over one repeat of it (CloudWind.No
 // and a heaped top) -- with the CLASSIC LAYER among and under them (the author's idea: "combine the
 // classic and cumulus clouds"), its thickness following the map. _CloudStyle == 0 is Classic: the
 // layer alone, computed exactly as it always was.
+#ifdef VC_CLASSIC
+// The variant drawn while the cloud style is Classic (Sky/CloudShaderParams.cs): the compiler drops the other
+// styles from every density and lighting sample.
+static const float _CloudStyle = 0.0;
+float _ClassicCover;        // the drawn cover, 0..1: the shape eases back to the plain layer over a closed deck
+#else
 float _CloudStyle;          // 0 Classic, 1 Cumulus, 2 Mixed and Auto (the type: puffs, heaps, layer), 3 Soft
+#endif
                             // (below); above 0.5 the Cumulus light
 float4 _LayerShape;         // the layer under the Cumulus style: x = Layer thickness in metres; its
                             // factor on that is a line in the map's score, y + z * score (thick where
@@ -904,9 +911,23 @@ float LayerDensity(float3 p, bool detailed, float lod, float h, float weather, f
     // in the same cases, with the same numbers, as before they existed.)
     float shaped = coverage * HeightShape(h);
 
-#ifdef VC_PLUS
+#if defined(VC_PLUS) || defined(VC_CLASSIC)
     // Natural Classic clouds (above). Off, the slab as it always was, and the detail's edge times exactly 1.
     float classicEdge = 1.0;
+#ifdef VC_CLASSIC
+    {
+        // (C# twin: Sky/ClassicShape.cs Body.) A broad base, a narrower crown. Work in units of the weather edge
+        // before coverage saturates, so adjacent columns can have different tops.
+        float inside = saturate((weather - threshold) * (0.5 / _Softness));
+        float below = saturate(1.0 - 4.0 * h);
+        float above = saturate((h - 0.25) * (4.0 / 3.0));
+        float dome = saturate(2.85 * inside - below * below - above * (0.7 + 0.6 * above));
+        float deck = smoothstep(0.85, 0.95, _ClassicCover);
+        float weight = 1.0 - deck;
+        shaped = lerp(shaped, min(dome, HeightShape(h)), weight);
+        classicEdge += weight * 3.0 * (1.0 - inside);
+    }
+#else
     [branch]
     if (_ClassicShape.x > 0.0)
     {
@@ -918,6 +939,7 @@ float LayerDensity(float3 p, bool detailed, float lod, float h, float weather, f
         float natural = min(saturate(c * _ClassicShape.z - off), HeightShape(h));
         shaped = lerp(shaped, natural, _ClassicShape.x);
     }
+#endif
 #endif
 
     // Fragments: where both are present the larger shape wins, so the big clouds are untouched.
@@ -932,7 +954,7 @@ float LayerDensity(float3 p, bool detailed, float lod, float h, float weather, f
             float fragShape = FragmentShape(p, weather, hFrag);
             fragWeight = saturate((fragShape - shaped) / 0.1);
             shaped = max(shaped, fragShape);
-#ifdef VC_PLUS
+#if defined(VC_PLUS) || defined(VC_CLASSIC)
             // A fragment keeps its own edge (2026-11-18): Natural Classic clouds' soft rim is the big clouds' only.
             // Without it every fragment point (outside the big clouds, where the rim is widest) got the soft edge too.
             classicEdge = lerp(classicEdge, 1.0, fragWeight);
@@ -1006,7 +1028,7 @@ float LayerDensity(float3 p, bool detailed, float lod, float h, float weather, f
         if (soft > 0.0)
             edge = max(edge, _DetailParams.y * (1.0 + soft * _DeepSoft.w));
         d = saturate(d / edge);
-#elif defined(VC_PLUS)
+#elif defined(VC_PLUS) || defined(VC_CLASSIC)
         // The shadow map's extras variant: the same soft rim as the clouds (invariant 1).
         d = saturate(d / (_DetailParams.y * classicEdge));
 #else

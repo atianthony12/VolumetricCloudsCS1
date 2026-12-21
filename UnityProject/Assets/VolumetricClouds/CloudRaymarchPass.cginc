@@ -145,6 +145,11 @@ float4 _TemporalSoft2;      // mode 2 (2026-12-14): x (UpSoftKeep) = the smaller
 
 float3 _SunColor;      // (_SunDir, towards the light, is in CloudMedia)
 float3 _AmbientColor;
+#ifndef VC_LITE
+// The horizon haze (1.7.0, Sky/HorizonHaze.cs): x = its strength (0: nothing of it runs), y = how closed the sky
+// is, 0..1, z = the ray's height (dir.y) where it is gone.
+float4 _HorizonHaze;
+#endif
 
 // Lightning: point sources INSIDE the cloud layer (CloudLightning.cs). The clouds
 // only ever knew the sun, the moon and the ambient, so the game's strikes lit the
@@ -1987,6 +1992,27 @@ float4 frag(v2f i) : SV_Target
             clouds = MarchClouds(origin, dir, tEnter, tExit, boltStop, jitter, cosTheta, sceneDist >= 1e9);
     }
 
+#endif
+
+#ifndef VC_LITE
+    // The clouds dissolve into the air near the horizon, in every style (C# twin: Sky/HorizonHaze.cs At). The camera's
+    // composite only, rays that miss the slab included: near banks, terrain, bolts and the blend's history are left alone.
+    [branch]
+    if (_HorizonHaze.x > 0.0 && drawClouds && sceneDist >= 1e9 && boltStop >= 1e9 && _UseDepth > 0.5)
+    {
+        float gap = _CloudBottom - origin.y;
+        float angle = 1.0 - smoothstep(0.035, _HorizonHaze.z, dir.y);
+        // The distance to the base, without dividing by a nearly level ray.
+        float farSky = smoothstep(0.0, 280.0, gap - 1800.0 * max(dir.y, 0.0));
+        float haze = _HorizonHaze.x * angle * farSky;
+        float veil = haze * (0.35 + 0.65 * _HorizonHaze.y);
+        // The skylight alone is already dimmed by the cover: some scattered direct light with it.
+        float3 air = _AmbientColor * 2.15 + _SunColor * 0.64;
+        // The contrast goes first, then the empty sky fills as the cover closes.
+        clouds.rgb = lerp(clouds.rgb, air * (1.0 - clouds.a), haze);
+        clouds.rgb += air * (veil * clouds.a);
+        clouds.a *= 1.0 - veil;
+    }
 #endif
 
     // The part of the ray under the cloud base: from the camera when it is below

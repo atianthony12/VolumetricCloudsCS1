@@ -2,10 +2,14 @@
 [b]New[/b]
 [list]
 [*][b]Clouds form and fade[/b]: clouds slowly fade away and new ones grow in their place, about every 8 minutes of game time. It is on for everyone on the Medium [i]Quality preset[/i] or higher, with no setting.
+[*][b]Soft horizon[/b]: near the horizon the clouds now fade into the air instead of ending on a line, in every cloud style.
 [*][b]Safe after game updates[/b]: if something the mod needs stops working, after a game update or because of another mod, the mod switches itself off and tells you once, instead of causing errors. Your settings and saves are left untouched.
 [/list]
 [b]Changed[/b]
 [list]
+[*]The [i]Classic[/i] cloud style looks more natural and less blocky, at about the same cost, on every quality preset.
+[*]The mod's defaults now follow the [i]Quality preset[/i]: the lighter Classic clouds on Low and Medium, the more detailed clouds and effects on High. The update doesn't change your settings; a message offers you the new defaults once.
+[*]The profile list has one [i](mod defaults)[/i] entry instead of (new defaults) and (old defaults).
 [*][i]Ignore the game's weather[/i] is now called [i]Override cloud cover[/i], which is what it does. It works as before.
 [*][i]Wind direction[/i] no longer offers [i]Follow the game slowly[/i]. If you used it, the clouds now follow the game's wind.
 [*][i]Distant clouds[/i] show one picture at a time, and their sliders now fade it in and out. Your values are carried over as about the same amount of cloud, but cirrus is thinner than before: raise its slider if you miss it.

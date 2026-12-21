@@ -12,6 +12,7 @@
 
 $source = Join-Path $PSScriptRoot "..\VolumetricClouds\Sky\ClassicShape.cs"
 Add-Type -TypeDefinition (Get-Content $source -Raw)
+Add-Type -TypeDefinition (Get-Content (Join-Path $PSScriptRoot "..\VolumetricClouds\Sky\HorizonHaze.cs") -Raw)
 
 $C = [VolumetricClouds.Sky.ClassicShape]
 $soft = 0.18
@@ -113,6 +114,36 @@ Check "rim: never wider further in" $fall
 # ---- the constants the shader is handed -----------------------------------------------------------------
 Check "constants: span >= 1, gain >= span (at the widest level never thinner than before), widest level inside (0, 1)" `
     ($C::Span -ge 1 -and $C::Gain -ge $C::Span -and $C::Middle -gt 0 -and $C::Middle -lt 1) "(span $($C::Span), gain $($C::Gain), middle $($C::Middle))"
+
+$bounds = $true
+$closed = $true
+foreach ($h in $heights) {
+    $prev = 0
+    foreach ($e in $excesses) {
+        $d = $C::Body($e, $soft, $h, 0.58)
+        if ($d -lt $prev - 1e-6 -or $d -gt $C::HeightShape($h) + 1e-6 -or ($e -le 0 -and $d -ne 0)) { $bounds = $false }
+        $prev = $d
+        if ($C::Body($e, $soft, $h, 1) -ne $C::Shaped($e, $soft, $h, 0)) { $closed = $false }
+    }
+}
+Check "Classic body stays inside the layer and grows monotonically with weather" $bounds
+Check "Classic body preserves a closed deck" $closed
+Check "Classic body replaces the vertical shoulder with a taper" ($C::Body(0.10, $soft, 0.55, 0.58) -lt $C::Body(0.10, $soft, 0.25, 0.58))
+$smooth = $true
+foreach ($cover in 0,0.58,0.84,1) {
+    $prev = 1
+    foreach ($i in 0..300) {
+        $f = [VolumetricClouds.Sky.HorizonHaze]::At(555, $i / 1000.0, $cover)
+        if ($f -gt $prev -or $f -lt 0 -or $prev - $f -gt 0.02) { $smooth = $false }
+        $prev = $f
+    }
+}
+Check "horizon haze follows elevation smoothly" $smooth
+Check "horizon haze spares near banks and cameras in or above the deck" ([VolumetricClouds.Sky.HorizonHaze]::At(100, 0.1, 1) -eq 0 -and [VolumetricClouds.Sky.HorizonHaze]::At(0, 0, 1) -eq 0 -and [VolumetricClouds.Sky.HorizonHaze]::At(-50, -0.1, 1) -eq 0)
+
+$H = [VolumetricClouds.Sky.HorizonHaze]
+Check "horizon haze: none in an empty sky, all there from 20% cover" ($H::Strength(0, 0) -eq 0 -and $H::Strength(0.2, 0) -eq 1 -and $H::Strength(1, 0) -eq 1)
+Check "horizon haze: gone with Curved clouds all in, half with them half in" ($H::Strength(0.9, 1) -eq 0 -and [Math]::Abs($H::Strength(0.9, 0.5) - 0.5) -lt 1e-6)
 
 if ($failed -gt 0) { Write-Host "$failed FAILED"; exit 1 }
 Write-Host "all passed"

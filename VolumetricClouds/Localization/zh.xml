@@ -57,8 +57,7 @@
 
   <String key="Profiles.Label">配置</String>
   <String key="Profiles.UnsavedProfile">（未保存的配置）</String>
-  <String key="Profiles.NewDefaults">（新默认设置）</String>
-  <String key="Profiles.OldDefaults">（旧默认设置）</String>
+  <String key="Profiles.ModDefaults">（模组默认设置）</String>
   <String key="Profiles.Save">保存</String>
   <String key="Profiles.Revert">还原</String>
   <String key="Profiles.Reverted">已还原！</String>
@@ -138,7 +137,7 @@
 
   <String key="CloudThickness.Label">云层厚度</String>
   <String key="ClassicShape.Label">自然的经典云</String>
-  <String key="ClassicShape.Tooltip">让经典云的形状像真实的云：越到边缘越薄，顶部和底部都是圆的，而不是平平的板块。适用于所有云的风格。0% = 经典云与以前相同</String>
+  <String key="ClassicShape.Tooltip">让经典云层的形状像真实的云：越到边缘越薄，顶部和底部都是圆的，而不是平平的板块。用于其他云层样式：“经典”样式已有自己的形状。0% = 云层与以前相同</String>
 
   <String key="CloudDetail.Label">云层细节（柔和→立体）</String>
 
@@ -440,7 +439,7 @@
   <String key="QualityPreset.Medium">中</String>
   <String key="QualityPreset.High">高</String>
   <String key="QualityPreset.Custom">自定义</String>
-  <String key="QualityPreset.Tooltip">“低”最快：云层以最小尺寸绘制，并且不含“更柔和的积云”、“自然的经典云”、“云的多样性”以及超过 100% 的辉光。“中”和“高”绘制全部效果，“高”使用最清晰的尺寸。“自定义”会显示每一项设置</String>
+  <String key="QualityPreset.Tooltip">“低”最快：云层以最小尺寸绘制，并且不含“更柔和的积云”、“自然的经典云”、“云的多样性”以及超过 100% 的辉光。“高”最清晰。使用（模组默认设置）配置时，外观也会随之改变：“低”和“中”为经典云，“高”为更精细的云和更多效果。你自己的配置和更改保持不变。“自定义”会显示每一项设置</String>
 
   <String key="CloudQuality.Label">云层和雾质量</String>
 
@@ -513,9 +512,11 @@
   <String key="ModVersion.Label">上次使用此文件并显示其新内容的模组版本。请勿修改</String>
   <String key="CloudsForLightAndShade.Label">云的光照与 Light and Shade 的天空相配。由 Light and Shade 自己的配置设定；请勿修改</String>
 
-  <String key="NewDefaults.Text">Volumetric Weather 有很多新功能！你可以保留当前的设置或配置，但我建议你试试新默认设置，以免错过任何内容。如果你有当前设置，它们会被保存。</String>
-  <String key="NewDefaults.Performance">新默认设置对显卡的要求稍高一些。如果使用后游戏变慢，可以在面板顶部的配置列表中选择（旧默认设置）。</String>
-  <String key="NewDefaults.Try">试用新默认设置</String>
+  <String key="NewDefaults.Text">默认设置现在取决于质量预设。“低”和“中”使用更轻量的经典云，现在看起来更自然。“高”使用更精细的云。在所有样式中，云现在都会逐渐融入地平线。</String>
+  <String key="NewDefaults.Ask">你的设置没有被更改。要试试质量“{0}”的默认设置吗？如果当前设置还没有保存在配置中，会先保存它们。</String>
+  <String key="NewDefaults.AskCustom">你的设置没有被更改。要试试更轻量的默认设置（“低”和“中”使用的那一套）吗？如果当前设置还没有保存在配置中，会先保存它们。</String>
+  <String key="NewDefaults.Performance">“高”的默认设置对显卡的要求更高。如果使用后游戏变慢，可以在模组选项的“质量预设”中选择“中”或“低”。</String>
+  <String key="NewDefaults.Try">试一试</String>
   <String key="NewDefaults.Keep">不用了</String>
   <String key="NewDefaults.SavePicked">你的配置“{0}”有未保存的更改。会先把它们保存到该配置中，之后选择它即可回到这些设置，然后再应用{1}。</String>
   <String key="NewDefaults.SaveNew">你当前的设置没有保存在任何配置中。会先把它们保存为新配置“{0}”，之后选择它即可回到这些设置，然后再应用{1}。</String>
@@ -526,10 +527,11 @@
   <String key="NewDefaults.SavedName">{0} 之前未保存的配置</String>
 
   <String key="Welcome.Thanks">感谢安装 Volumetric Weather！</String>
-  <String key="Welcome.Performance">这个模组可能比较占用性能，尤其是在较旧的硬件上。如果新默认设置导致卡顿或帧数下降，请试试旧默认设置。</String>
-  <String key="Welcome.Change">你可以随时在面板顶部的配置列表中更改。</String>
-  <String key="Welcome.Keep">保留新默认设置</String>
-  <String key="Welcome.TryOld">试用旧默认设置</String>
+  <String key="Welcome.Quality">质量预设已设为“{0}”，这是根据你的电脑选择的。</String>
+  <String key="Welcome.High">“低”和“中”使用更轻量的云。“高”有更精细的云和更多天气效果，但对显卡的要求更高。</String>
+  <String key="Welcome.Change">你可以随时在模组选项的“质量预设”中更改。</String>
+  <String key="Welcome.KeepQuality">保留“{0}”</String>
+  <String key="Welcome.SwitchHigh">切换到“高”</String>
 
   <String key="HudButtonX.Label">模组按钮（不使用 Unified UI）：距左边缘</String>
   <String key="HudButtonY.Label">模组按钮（不使用 Unified UI）：距上边缘</String>

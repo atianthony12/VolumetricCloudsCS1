@@ -12,9 +12,9 @@
 [list]
 [*]Volumetric clouds that move with the wind and cast shadows on your city
 [*]Clouds slowly form and fade over time (Medium quality preset and higher)
-[*]Several cloud styles, by default the mod will mix them based on how cloudy it is (Auto)
+[*]Several cloud styles: light Classic clouds on the Low and Medium quality presets, more detailed ones on High that change with how cloudy it is (Auto)
 [*]Clouds are lit by the sun and the moon
-[*]Clouds can stretch all the way to the horizon
+[*]Clouds fade softly into the horizon
 [*]Optional distant clouds, made from HDRI skies by [url=https://polyhaven.com]Poly Haven[/url]
 [/list]
 [h3]Weather[/h3]

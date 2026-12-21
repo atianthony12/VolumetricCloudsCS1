@@ -78,8 +78,7 @@
 
   <String key="Profiles.Label">Profile</String>
   <String key="Profiles.UnsavedProfile">(unsaved profile)</String>
-  <String key="Profiles.NewDefaults">(new defaults)</String>
-  <String key="Profiles.OldDefaults">(old defaults)</String>
+  <String key="Profiles.ModDefaults">(mod defaults)</String>
   <String key="Profiles.Save">Save</String>
   <String key="Profiles.Revert">Revert</String>
   <String key="Profiles.Reverted">Reverted!</String>
@@ -162,7 +161,7 @@
 
   <String key="CloudThickness.Label">Layer thickness</String>
   <String key="ClassicShape.Label">Natural Classic clouds</String>
-  <String key="ClassicShape.Tooltip">Shapes the Classic clouds like real ones: thinner toward their edges, rounded on top and underneath, instead of flat slabs. Works in every cloud style. 0% = the Classic clouds as before</String>
+  <String key="ClassicShape.Tooltip">Shapes the Classic cloud layer like real clouds: thinner toward the edges, rounded on top and underneath, instead of flat slabs. For the other cloud styles: the Classic style has its own shape built in. 0% = the layer as before</String>
 
   <String key="CloudDetail.Label">Cloud detail (soft to sculpted)</String>
 
@@ -473,7 +472,7 @@
   <String key="QualityPreset.Medium">Medium</String>
   <String key="QualityPreset.High">High</String>
   <String key="QualityPreset.Custom">Custom</String>
-  <String key="QualityPreset.Tooltip">Low is the fastest: the clouds are drawn at the smallest size, and without Softer cumulus, Natural Classic clouds, Cloud variety and the glow above 100%. Medium and High draw everything, High at the sharpest size. Custom shows each setting</String>
+  <String key="QualityPreset.Tooltip">Low is the fastest: the clouds are drawn at the smallest size, and without Softer cumulus, Natural Classic clouds, Cloud variety and the glow above 100%. High is the sharpest. With the profile (mod defaults), the look follows too: Classic clouds on Low and Medium, more detailed clouds and more effects on High. Your own profiles and changes stay as they are. Custom shows each setting</String>
 
   <String key="CloudQuality.Label">Cloud and fog quality</String>
 
@@ -553,13 +552,15 @@
   <String key="ModVersion.Label">The version of the mod that last ran with this file and showed its news. Leave it as it is</String>
   <String key="CloudsForLightAndShade.Label">The clouds are lit to match Light and Shade's sky. Light and Shade's own profile sets this; leave it as it is</String>
 
-  <!-- The one-time notice of the new mod defaults (UI/NewDefaultsNotice.cs), the first time the panel is opened after the update. -->
-  <String key="NewDefaults.Text">Volumetric Weather has a lot of new features! You can keep your current settings or profile, but I recommend you try the new defaults to make sure you haven't missed anything. Your current settings will be saved if you have any.</String>
-  <!-- Shown in yellow under the text above. Mild on purpose: a heads-up, not a warning. -->
-  <String key="NewDefaults.Performance">The new defaults ask a bit more of your graphics card. If the game feels slower with them, pick (old defaults) in the Profile list at the top of the panel.</String>
-  <String key="NewDefaults.Try">Try new defaults</String>
+  <!-- The one-time notice that the defaults follow the quality preset (UI/NewDefaultsNotice.cs), the first time the panel is opened after the update. Ask: {0} is the preset (Low, Medium, High); AskCustom when it is Custom. -->
+  <String key="NewDefaults.Text">The default settings now follow your quality preset. Low and Medium use the lighter Classic clouds, which look more natural now. High uses the more detailed clouds. In every style, the clouds now fade into the horizon.</String>
+  <String key="NewDefaults.Ask">Your settings have not been changed. Do you want to try the defaults for {0}? Your current settings will be saved first if they are not in a profile yet.</String>
+  <String key="NewDefaults.AskCustom">Your settings have not been changed. Do you want to try the lighter defaults, the ones for Low and Medium? Your current settings will be saved first if they are not in a profile yet.</String>
+  <!-- Shown in yellow under the text above, for High only. -->
+  <String key="NewDefaults.Performance">The defaults for High ask more of your graphics card. If the game feels slower with them, pick Medium or Low under Quality preset in the mod's options.</String>
+  <String key="NewDefaults.Try">Try them</String>
   <String key="NewDefaults.Keep">No thanks</String>
-  <!-- {1} is the profile put in next: (new defaults) or (old defaults). -->
+  <!-- {1} is the profile put in next: (mod defaults). -->
   <String key="NewDefaults.SavePicked">Your profile "{0}" has unsaved changes. They will be saved into it first, so you can go back to them by picking it, and then {1} is put in.</String>
   <String key="NewDefaults.SaveNew">Your current settings are not saved in a profile. They will be saved first as a new profile, "{0}", so you can go back to them by picking it, and then {1} is put in.</String>
   <String key="NewDefaults.SaveAndSwitch">Save and switch</String>
@@ -569,12 +570,13 @@
   <!-- The name of the profile the settings are saved as; {0} is the mod's version. -->
   <String key="NewDefaults.SavedName">Unsaved profile pre-{0}</String>
 
-  <!-- The welcome for a new install (UI/NewDefaultsNotice.cs), the first time the panel is opened. The middle paragraph is shown in yellow. -->
+  <!-- The welcome for a new install (UI/NewDefaultsNotice.cs), the first time the panel is opened. {0} is the preset. High is shown in yellow. -->
   <String key="Welcome.Thanks">Thanks for installing Volumetric Weather!</String>
-  <String key="Welcome.Performance">This mod can be expensive on performance, especially with older hardware. If the new defaults are causing lag and FPS drop, try the old defaults.</String>
-  <String key="Welcome.Change">You can change this at any time in the Profile list at the top of the panel.</String>
-  <String key="Welcome.Keep">Keep new defaults</String>
-  <String key="Welcome.TryOld">Try old defaults</String>
+  <String key="Welcome.Quality">The quality preset is set to {0}, picked for your computer.</String>
+  <String key="Welcome.High">Low and Medium use lighter clouds. High has more detailed clouds and more weather effects, but asks more of your graphics card.</String>
+  <String key="Welcome.Change">You can change this at any time under Quality preset in the mod's options.</String>
+  <String key="Welcome.KeepQuality">Keep {0}</String>
+  <String key="Welcome.SwitchHigh">Switch to High</String>
 
   <String key="HudButtonX.Label">The mod's button (without Unified UI): distance from the left edge</String>
   <String key="HudButtonY.Label">The mod's button (without Unified UI): distance from the top edge</String>

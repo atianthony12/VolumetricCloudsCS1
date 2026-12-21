@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using ColossalFramework.UI;
 using ModsLibCS1.UI;
@@ -7,25 +8,25 @@ using UnityEngine;
 namespace VolumetricClouds.UI
 {
     /// <summary>
+    /// (1.7.0: the defaults follow the quality preset, Profiles.DefaultsFor. The welcome says which preset the computer got and
+    /// offers High; an existing player is offered their preset's defaults, and told nothing when their sky is already that.)
     /// The one-time message the first time the panel is opened: the new defaults for EXISTING players (2026-11-18,
     /// the author: "For existing users, let's show a one-time popup, alerting them of the new mod defaults ... The
     /// modal should be ours, made in ModsLibCS1 with the panel look that the user chose"), and since 1.6.1 a
-    /// WELCOME for a new install ("Thanks for installing Volumetric Weather! ..."), which starts on the new
-    /// defaults and is offered the old ones for a slower computer.
+    /// WELCOME for a new install ("Thanks for installing Volumetric Weather! ...").
     /// </summary>
     /// <remarks>
     /// Decided at startup from the settings file's &lt;ModVersion&gt; (NoticeRule); shown the first time the
     /// player opens the panel in a city (never on its own at a load: the author's call, 2026-11-19), in the
     /// picked panel look (ModsLibCS1 Dialog). Either answer -- the close button and Escape are "No thanks" /
-    /// "Keep new defaults" -- stamps the file with this version, so it is never shown again for these defaults.
+    /// "Keep Medium" -- stamps the file with this version, so it is never shown again for these defaults.
     /// A city closed while it is open leaves it unanswered: it comes back when the panel is next opened.
     ///
     /// Both carry a paragraph in yellow on performance (1.6.1, the author: the new defaults cost some speed;
     /// "don't say it costs 'a lot of performance', we don't want to exaggerate and scare users away").
     ///
-    /// "Try new defaults" picks the built-in "(new defaults)" profile, "Try old defaults" "(old defaults)"
-    /// (Profiles: the sky only; the quality preset, the Now tab and the computer's rows stay, the author's
-    /// call). With unsaved changes it never throws them away: a second dialog saves them first -- into the
+    /// "Try them" picks the built-in profile of the player's preset (Profiles: the sky only; the quality preset, the Now
+    /// tab and the computer's rows stay, the author's call); "Switch to High" picks that preset with its own. With unsaved changes it never throws them away: a second dialog saves them first -- into the
     /// picked profile, or, with none picked (or a built-in one, which has no file, or the picked one
     /// unreadable, never written over from here), as a new profile named "Unsaved profile pre-&lt;version&gt;"
     /// (the author's name). If the save fails nothing changes and the first question comes back.
@@ -73,6 +74,12 @@ namespace VolumetricClouds.UI
             if (UIView.HasModalInput())
                 return;
 
+            if (_pending == NoticeRule.Kind.Existing && Profiles.SkyIs(Offered))
+            {
+                Answered("nothing to offer: the sky is already the quality preset's defaults");
+                return;
+            }
+
             ShowQuestion();
         }
 
@@ -92,34 +99,65 @@ namespace VolumetricClouds.UI
             bool welcome = _pending == NoticeRule.Kind.Welcome;
             if (welcome)
             {
-                // "Try old defaults" in the plain look, "Keep new defaults" the accent (the author: "Try old defaults" in gray).
-                _open = Show(new[]
-                    {
-                        new Dialog.Paragraph(Localization.Get("Welcome.Thanks")),
-                        new Dialog.Paragraph(Localization.Get("Welcome.Performance"), Dialog.WarningYellow),
-                        new Dialog.Paragraph(Localization.Get("Welcome.Change")),
-                    },
-                    new[] { Localization.Get("Welcome.TryOld"), Localization.Get("Welcome.Keep") }, 1, answer =>
-                    {
-                        _open = null;
-                        if (answer == 0)
-                            TryProfile(Profiles.OldDefaults, "Try old defaults");
-                        else
-                            Answered("Keep new defaults" + (answer == Dialog.Closed ? " (closed)" : "") + ": the sky is left as it is");
-                    });
+                int preset = Preset;
+                bool offerHigh = preset == QualityChoice.Low || preset == QualityChoice.Medium;
+                if (offerHigh)
+                {
+                    // The stronger computer's choice in the plain look, keeping the one picked for this computer the accent.
+                    string name = PresetShown(preset);
+                    _open = Show(new[]
+                        {
+                            new Dialog.Paragraph(Localization.Get("Welcome.Thanks")),
+                            new Dialog.Paragraph(Localization.Get("Welcome.Quality", name)),
+                            new Dialog.Paragraph(Localization.Get("Welcome.High"), Dialog.WarningYellow),
+                            new Dialog.Paragraph(Localization.Get("Welcome.Change")),
+                        },
+                        new[] { Localization.Get("Welcome.SwitchHigh"), Localization.Get("Welcome.KeepQuality", name) }, 1, answer =>
+                        {
+                            _open = null;
+                            if (answer == 0)
+                                TryProfile(Profiles.NewDefaults, "Switch to High", QualityChoice.High);
+                            else
+                                Answered("Keep " + SettingsCatalog.PresetName(preset) + (answer == Dialog.Closed ? " (closed)" : ""));
+                        });
+                }
+                else
+                {
+                    // High or Custom picked on the options page before the panel was ever opened: nothing to offer.
+                    _open = Show(new[]
+                        {
+                            new Dialog.Paragraph(Localization.Get("Welcome.Thanks")),
+                            new Dialog.Paragraph(Localization.Get("Welcome.Change")),
+                        },
+                        new[] { Localization.Get("NewDefaults.Ok") }, 0, answer =>
+                        {
+                            _open = null;
+                            Answered("welcome read, quality " + SettingsCatalog.PresetName(preset));
+                        });
+                }
             }
             else
             {
-                _open = Show(new[]
-                    {
-                        new Dialog.Paragraph(Localization.Get("NewDefaults.Text")),
-                        new Dialog.Paragraph(Localization.Get("NewDefaults.Performance"), Dialog.WarningYellow),
-                    },
+                int preset = Preset;
+                string wanted = Offered;
+                string ask = preset >= QualityChoice.Low && preset <= QualityChoice.High
+                    ? Localization.Get("NewDefaults.Ask", PresetShown(preset))
+                    : Localization.Get("NewDefaults.AskCustom");
+                var paragraphs = new List<Dialog.Paragraph>
+                {
+                    new Dialog.Paragraph(Localization.Get("NewDefaults.Text")),
+                    new Dialog.Paragraph(ask),
+                };
+                // Not for a sky already on High's: what changes there costs nothing.
+                if (ProfileName.Same(wanted, Profiles.NewDefaults) && !ProfileName.Same(Profiles.Selected, Profiles.NewDefaults))
+                    paragraphs.Add(new Dialog.Paragraph(Localization.Get("NewDefaults.Performance"), Dialog.WarningYellow));
+
+                _open = Show(paragraphs.ToArray(),
                     new[] { Localization.Get("NewDefaults.Keep"), Localization.Get("NewDefaults.Try") }, 1, answer =>
                     {
                         _open = null;
                         if (answer == 1)
-                            TryProfile(Profiles.NewDefaults, "Try new defaults");
+                            TryProfile(wanted, "Try them", -1);
                         else
                             Answered("No thanks" + (answer == Dialog.Closed ? " (closed)" : "") + ": the sky is left as it is");
                     });
@@ -131,12 +169,39 @@ namespace VolumetricClouds.UI
                 _pending = NoticeRule.Kind.None;   // no UI to show it in: tried again next session
         }
 
-        /// <summary>Picks a built-in profile, saving the sky first when it has changes kept nowhere else.</summary>
-        private static void TryProfile(string builtIn, string answer)
+        private static int Preset
+        {
+            get { return Settings.QualityPreset != null ? Settings.QualityPreset.value : Settings.Defaults.Preset; }
+        }
+
+        /// <summary>
+        /// The defaults an existing player is offered: their preset's; under Custom the lighter ones (what its text says),
+        /// whichever are in force.
+        /// </summary>
+        private static string Offered
+        {
+            get
+            {
+                int preset = Preset;
+                return preset >= QualityChoice.Low && preset <= QualityChoice.High ? Profiles.DefaultsFor(preset) : Profiles.OldDefaults;
+            }
+        }
+
+        /// <summary>A preset's name for the player.</summary>
+        private static string PresetShown(int preset)
+        {
+            return Localization.Get("QualityPreset." + SettingsCatalog.PresetName(preset));
+        }
+
+        /// <summary>
+        /// Picks a built-in profile, saving the sky first when it has changes kept nowhere else; with it the quality
+        /// preset <paramref name="preset"/> (-1: the preset stays).
+        /// </summary>
+        private static void TryProfile(string builtIn, string answer, int preset)
         {
             if (!Profiles.HasUnsavedChanges)
             {
-                Switch(builtIn, answer, "nothing unsaved");
+                Switch(builtIn, answer, preset, "nothing unsaved");
                 return;
             }
 
@@ -162,7 +227,7 @@ namespace VolumetricClouds.UI
                     if (intoPicked)
                     {
                         if (Profiles.SaveSelected())
-                            Switch(builtIn, answer, "'" + picked + "' saved first");
+                            Switch(builtIn, answer, preset, "'" + picked + "' saved first");
                         else
                             SaveFailed("'" + picked + "' could not be saved");
                     }
@@ -170,17 +235,23 @@ namespace VolumetricClouds.UI
                     {
                         string error;
                         if (Profiles.Add(newName, out error))
-                            Switch(builtIn, answer, "the sky saved first as the new profile '" + newName + "'");
+                            Switch(builtIn, answer, preset, "the sky saved first as the new profile '" + newName + "'");
                         else
                             SaveFailed("the profile '" + newName + "' could not be made (" + error + ")");
                     }
                 });
         }
 
-        private static void Switch(string builtIn, string answer, string how)
+        private static void Switch(string builtIn, string answer, int preset, string how)
         {
             if (Profiles.Select(builtIn))
             {
+                if (preset >= 0)
+                {
+                    SettingsCatalog.PickPreset(preset);
+                    SettingsCatalog.RefreshAllUIs();
+                }
+
                 Answered(answer + ": " + how + ", then " + builtIn + " picked");
                 return;
             }

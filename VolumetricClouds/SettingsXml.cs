@@ -678,6 +678,20 @@ namespace VolumetricClouds
         private static string _oldDefaultsText;
 
         /// <summary>
+        /// Puts in the look of a quality preset's defaults over rows that are all at their own default (1.7.0: a new install
+        /// and "Reset all"): High's ARE the rows' defaults, so only the lighter ones change anything. No pick, no save.
+        /// </summary>
+        internal static void TakeDefaultLook(int preset)
+        {
+            if (!QualityChoice.LighterDefaults(preset, false))
+                return;
+
+            string error;
+            if (ReadProfile(OldDefaultsText, out error, null) == null)
+                Log.Warn("settings: the lighter defaults could not be put in (" + error + "); the sky is High's");
+        }
+
+        /// <summary>
         /// The mod's defaults as <see cref="ProfileValues"/> gives a sky (1.5.0, the built-in
         /// "(Mod defaults)" entry; since 1.6.1 "(new defaults)"): each row a profile carries at its default,
         /// worked out without changing the sky, as <see cref="ProfileValuesOf"/> does.

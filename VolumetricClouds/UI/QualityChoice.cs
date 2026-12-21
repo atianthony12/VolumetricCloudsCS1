@@ -100,6 +100,17 @@ namespace VolumetricClouds.UI
         }
 
         /// <summary>
+        /// The defaults that go with a preset (1.7.0, the author: "coupling Quality with Cloud style ... Low and Medium stay on
+        /// old defaults/Classic, High gets the new defaults"): true, the lighter ones (the Classic clouds,
+        /// Profiles.OldDefaults); false, High's (Profiles.NewDefaults). Custom says nothing of the look: it keeps the one in
+        /// force (<paramref name="highInForce"/>), the lighter ones when none is.
+        /// </summary>
+        public static bool LighterDefaults(int preset, bool highInForce)
+        {
+            return preset == High ? false : preset == Low || preset == Medium || !highInForce;
+        }
+
+        /// <summary>
         /// A settings file read at startup, written before the presets set the drawing size: under Low, Medium or
         /// High the size becomes the preset's when it was never chosen (half, the only value there was before the
         /// row and its default since), and a size chosen by hand is kept and the preset reads Custom from now on.

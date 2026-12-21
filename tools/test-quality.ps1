@@ -112,6 +112,12 @@ foreach ($preset in 0, 1, 2) {
 }
 Check "a file is changed once: read again, nothing more changes (12 cases)" $again
 
+"=== The defaults that go with a preset (1.7.0) ==="
+$q = [VolumetricClouds.UI.QualityChoice]
+Check "Low and Medium: the lighter defaults, whichever are in force" ($q::LighterDefaults(0, $true) -and $q::LighterDefaults(0, $false) -and $q::LighterDefaults(1, $true) -and $q::LighterDefaults(1, $false))
+Check "High: its own, whichever are in force" (-not $q::LighterDefaults(2, $true) -and -not $q::LighterDefaults(2, $false))
+Check "Custom (and an unknown value): the ones in force, the lighter with none" (-not $q::LighterDefaults(3, $true) -and $q::LighterDefaults(3, $false) -and -not $q::LighterDefaults(9, $true))
+
 "=== NoticeRule ==="
 $rule = [VolumetricClouds.UI.NoticeRule]
 $none = [VolumetricClouds.UI.NoticeRule+Kind]::None
@@ -124,8 +130,8 @@ Check "the stamp is no version (an older version reads it as none)" ($null -eq $
 Check "a file from before stamps (no ModVersion): the notice" ($rule::Decide($true, "") -eq $existing)
 Check "a file stamped 1.5.3 (older than the defaults' version): the notice" ($rule::Decide($true, "1.5.3") -eq $existing)
 Check "a file stamped $($rule::DefaultsChangedIn): nothing" ($rule::Decide($true, $rule::DefaultsChangedIn) -eq $none)
-Check "a file stamped 1.6.0 (the first round's defaults; 1.6.1 moved four more): the notice" ($rule::Decide($true, "1.6.0") -eq $existing)
-Check "a file stamped later (1.6.2, 1.7.0): nothing" (($rule::Decide($true, "1.6.2") -eq $none) -and ($rule::Decide($true, "1.7.0") -eq $none))
+Check "files stamped 1.6.0 and 1.6.1 (before the defaults followed the quality preset): the notice" (($rule::Decide($true, "1.6.0") -eq $existing) -and ($rule::Decide($true, "1.6.1") -eq $existing))
+Check "a file stamped later (1.7.1, 1.8.0): nothing" (($rule::Decide($true, "1.7.1") -eq $none) -and ($rule::Decide($true, "1.8.0") -eq $none))
 Check "an unreadable stamp: read as before stamps, the notice" ($rule::Decide($true, "abc") -eq $existing)
 Check "a stamp with spaces: read" (($rule::Decide($true, " " + $rule::DefaultsChangedIn + " ") -eq $none) -and ($rule::Decide($true, " 1.6.0 ") -eq $existing))
 

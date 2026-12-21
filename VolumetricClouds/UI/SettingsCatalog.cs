@@ -110,6 +110,12 @@ namespace VolumetricClouds.UI
         /// </summary>
         public Action OnTicked;
 
+        /// <summary>
+        /// A choice row the player picked a value of in the options page, after its AfterChange (1.7.0): never a hand edit
+        /// of the file, a profile or a reset.
+        /// </summary>
+        public Action OnPicked;
+
         public FloatSetting Float;
         public BoolSetting Bool;
         public IntSetting Int;
@@ -513,7 +519,7 @@ namespace VolumetricClouds.UI
         {
             get
             {
-                return ResetText != null
+                return ResetText != null && Profiles.Selected.Length > 0
                     ? Localization.Get("Reset.TooltipProfile", Profiles.Shown(Profiles.Selected))
                     : Localization.Get("Reset.Tooltip");
             }
@@ -676,6 +682,8 @@ namespace VolumetricClouds.UI
                     row.ResetToDefault();
             }
 
+            // The sky that goes with the computer's preset, just put back (1.7.0).
+            SettingsXml.TakeDefaultLook(Settings.QualityPreset != null ? Settings.QualityPreset.value : Settings.Defaults.Preset);
             Profiles.AfterReset();
 
             // Under the preset's guard: every value is a default now, and the rendering rows'
@@ -695,7 +703,7 @@ namespace VolumetricClouds.UI
             SettingsXml.SaveNow();
             Log.Msg("settings: RESET to defaults (" + Rows.Count + " rows; volumetric fog = " +
                     OnOff(Settings.FogEnabled)() + ", quality preset = " + PresetName(Settings.QualityPreset != null ? Settings.QualityPreset.value : Settings.Defaults.Preset) +
-                    ", profile = " + Profiles.NewDefaults + (profile.Length > 0 && profile != Profiles.NewDefaults ? " ('" + profile + "' let go first" + (Profiles.IsBuiltIn(profile) ? "" : "; its file is kept") + ")" : "") + ")");
+                    ", profile = " + Profiles.Selected + (profile.Length > 0 && profile != Profiles.Selected ? " ('" + profile + "' let go first" + (Profiles.IsBuiltIn(profile) ? "" : "; its file is kept") + ")" : "") + ")");
         }
 
         /// <summary>
@@ -742,7 +750,7 @@ namespace VolumetricClouds.UI
             {
                 string kept = row.ResetText;
                 Log.Msg("setting: " + row.Name + (kept != null
-                    ? " reset to " + kept + ", as profile '" + Profiles.Selected + "' has it (the row's reset button)"
+                    ? " reset to " + kept + ", as " + (Profiles.Selected.Length > 0 ? "profile '" + Profiles.Selected + "'" : "the quality preset's defaults") + " has it (the row's reset button)"
                     : " reset to its default (the row's reset button)"));
 
                 bool value;
@@ -767,7 +775,7 @@ namespace VolumetricClouds.UI
         {
             string kept = row.ResetText;
             Log.Msg("setting: " + row.Name + (kept != null
-                ? " reset to " + kept + ", as profile '" + Profiles.Selected + "' has it (the row's reset button)"
+                ? " reset to " + kept + ", as " + (Profiles.Selected.Length > 0 ? "profile '" + Profiles.Selected + "'" : "the quality preset's defaults") + " has it (the row's reset button)"
                 : " reset to its default (the row's reset button)"));
 
             string problem = kept != null ? SettingsXml.ApplyValue(row, kept) : null;
@@ -988,6 +996,16 @@ namespace VolumetricClouds.UI
                     (QualityChoice.ExtrasOff(preset) ? ", without the cloud extras (Softer cumulus, Natural Classic clouds, Cloud variety, the glow above 100%)" : ""));
         }
 
+        /// <summary>The player asked for a preset from a message (UI.NewDefaultsNotice), as a click on its row does.</summary>
+        internal static void PickPreset(int preset)
+        {
+            if (Settings.QualityPreset == null)
+                return;
+
+            Settings.QualityPreset.value = preset;
+            ApplyPreset(preset);
+        }
+
         /// <summary>
         /// A settings file read at startup (SettingsXml.LoadAtStartup), from before the presets set the drawing size
         /// (1.6.1, QualityChoice.Reconcile): under Low or Medium a size never chosen becomes the preset's; a size
@@ -1069,8 +1087,8 @@ namespace VolumetricClouds.UI
 
         /// <summary>
         /// A new install, before its settings file is first written (SettingsXml.Load): the computer's
-        /// preset with the three rows it sets, and the version stamp (no new-defaults notice: its sky IS
-        /// the new defaults).
+        /// preset with the rows it sets, the defaults that go with it (1.7.0), and the version stamp (the welcome
+        /// instead of the notice).
         /// </summary>
         internal static void FirstRun()
         {
@@ -1081,13 +1099,16 @@ namespace VolumetricClouds.UI
                 ApplyPreset(pick);
             }
 
+            SettingsXml.TakeDefaultLook(pick);
+
             // (1.6.1) Not the version yet: the welcome is shown the first time the panel opens, in this session
             // or a later one (UI.NoticeRule.NewInstall); answering it stamps the version.
             if (Settings.ModVersion != null)
                 Settings.ModVersion.value = NoticeRule.NewInstall;
 
-            Log.Msg("settings: a new install -- the mod's defaults, quality " + PresetName(pick) + ", stamped '" + NoticeRule.NewInstall +
-                    "' until the welcome is answered");
+            Log.Msg("settings: a new install -- quality " + PresetName(pick) + " with its defaults" +
+                    (QualityChoice.LighterDefaults(pick, false) ? " (the Classic clouds)" : "") +
+                    ", stamped '" + NoticeRule.NewInstall + "' until the welcome is answered");
         }
 
         /// <summary>The preset's name for the LOG, in English. The UI's names are in the language files.</summary>
@@ -2062,7 +2083,9 @@ namespace VolumetricClouds.UI
                 DefaultFloat = Settings.Defaults.ClassicShape,
                 Min = 0f, Max = 100f, Step = 5f,
                 HasTooltip = true,
-                Enabled = () => WholeShaders() && (CloudShaders.Raymarch == null || CloudShaders.PlusDrawn) && !CloudShaders.ExtrasOffByPreset,
+                // (1.7.0) Not under the Classic style, whose own programs have their shape built in (ClassicShape.Body).
+                Enabled = () => WholeShaders() && (CloudShaders.Raymarch == null || CloudShaders.PlusDrawn) && !CloudShaders.ExtrasOffByPreset &&
+                                !(CloudStyle.Current == CloudStyle.Classic && (CloudShaders.Raymarch == null || CloudShaders.ClassicDrawn)),
             });
 
             // Crisp edges, puffy billows and the light that shows them (Sky.CloudDetail); 0 is
@@ -3189,6 +3212,7 @@ namespace VolumetricClouds.UI
                     if (Settings.QualityPreset != null)
                         ApplyPreset(Settings.QualityPreset.value);
                 },
+                OnPicked = Profiles.FollowPreset,
             });
 
             Add(new Row

@@ -22,6 +22,8 @@ namespace VolumetricClouds.Sky
     /// detail's erosion then work on it exactly as before. The row lerps from the old shape (0 = the layer as it always was,
     /// exactly). Drawn by the cloud shader's extras variant only (CloudShaders.PlusOn). Pure: tools\test-classicshape.ps1
     /// compiles this file. The shader's LayerDensity is its twin: change one, change the other.
+    /// Since 1.7.0 the Classic style itself has a shape of its own built in (<see cref="Body"/>); the row shapes the layer
+    /// the other styles draw.
     /// </summary>
     public static class ClassicShape
     {
@@ -88,6 +90,20 @@ namespace VolumetricClouds.Sky
         public static float EdgeWiden(float excess, float softness, float rim)
         {
             return rim > 0f ? 1f + rim * (1f - Inside(excess, softness)) : 1f;
+        }
+
+        /// <summary>
+        /// The Classic style's own cloud body (1.7.0, the shader's VC_CLASSIC program, every quality): a broad base under a
+        /// narrower crown, in units of the weather edge before the cover saturates, so neighbouring columns have different
+        /// tops. Back to the plain layer over a closed deck. CloudCommon LayerDensity's twin.
+        /// </summary>
+        public static float Body(float excess, float softness, float h, float cover)
+        {
+            float old = Clamp01(excess / softness) * HeightShape(h);
+            float below = Clamp01(1f - 4f * h);
+            float above = Clamp01((h - Middle) / (1f - Middle));
+            float dome = Clamp01(2.85f * Inside(excess, softness) - below * below - above * (0.7f + 0.6f * above));
+            return old + (Math.Min(dome, HeightShape(h)) - old) * (RimAt(1f, cover) / RimSoftness);
         }
 
         private static float Clamp01(float v)

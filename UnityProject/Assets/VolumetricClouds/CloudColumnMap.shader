@@ -20,6 +20,9 @@ Shader "VolumetricClouds/CloudColumnMap"
             // The extras' variant (Sky/CloudShaders.cs, VC_PLUS), on exactly while the shadow map's is: the density the
             // clouds are drawn with.
             #pragma multi_compile __ VC_PLUS
+            // The Classic style alone (1.7.0, Sky/CloudShaders.cs ClassicKeyword): its own cloud shape, on every quality,
+            // with the other styles' code left out of the program.
+            #pragma multi_compile __ VC_CLASSIC
             #include "CloudColumnMapPass.cginc"
             ENDCG
         }

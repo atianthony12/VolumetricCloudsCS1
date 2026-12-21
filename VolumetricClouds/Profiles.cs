@@ -68,6 +68,93 @@ namespace VolumetricClouds
         /// <summary>The built-in profile of the defaults before 1.6 (1.6.1), as &lt;Profile&gt; keeps it. Never renamed.</summary>
         public const string OldDefaults = "(old defaults)";
 
+        /// <summary>
+        /// THE ONE "(mod defaults)" ENTRY (1.7.0): the defaults follow the quality preset, "(old defaults)" for Low and Medium
+        /// and "(new defaults)" for High (QualityChoice.LighterDefaults). The two names stay what the file keeps, so no file
+        /// changes meaning and an older version still reads it; the player sees "(mod defaults)" for either.
+        /// </summary>
+        public static string DefaultsFor(int preset)
+        {
+            return UI.QualityChoice.LighterDefaults(preset, _builtIn == NewDefaults) ? OldDefaults : NewDefaults;
+        }
+
+        /// <summary><see cref="DefaultsFor"/> the preset of the moment.</summary>
+        public static string DefaultsNow
+        {
+            get { return DefaultsFor(Settings.QualityPreset != null ? Settings.QualityPreset.value : Settings.Defaults.Preset); }
+        }
+
+        /// <summary>The entry the list shows: the built-in profile in force, else the one the preset goes with.</summary>
+        public static string DefaultsEntry
+        {
+            get { return _builtIn ?? DefaultsNow; }
+        }
+
+        /// <summary>
+        /// The player picked a quality preset (their click on the options page, nothing else): the defaults follow it, but
+        /// only from a sky that is a built-in profile's with nothing changed. Any other sky stays as it is.
+        /// </summary>
+        public static void FollowPreset()
+        {
+            if (Settings.QualityPreset == null)
+                return;
+
+            string wanted = DefaultsNow;
+            string why = _builtIn == null ? "the sky is not the mod defaults"
+                : _builtIn == wanted ? null
+                : HasUnsavedChanges ? "the mod defaults have unsaved changes" : null;
+            if (_builtIn == null || _builtIn == wanted || why != null)
+            {
+                if (why != null)
+                    Log.Msg("quality preset: the look is left as it is (" + why + ")");
+                return;
+            }
+
+            try
+            {
+                SelectBuiltIn(wanted, "the quality preset's");
+            }
+            catch (Exception e)
+            {
+                Log.Error("profile: putting in the quality preset's defaults failed; the sky is left as it is", e);
+            }
+        }
+
+        /// <summary>The sky is exactly what the built-in profile <paramref name="builtIn"/> holds.</summary>
+        public static bool SkyIs(string builtIn)
+        {
+            return SameValues(SettingsXml.ProfileValues(), ValuesOf(builtIn));
+        }
+
+        /// <summary>
+        /// Rows whose default moved after "(new defaults)" had been out (1.6.1), with what it held for them, in the file's words:
+        /// a sky picked on it then and never touched still holds these, and is not an "unsaved change" of the player's.
+        /// 1.7.0: Curved clouds off at any cover, the horizon haze (Sky.HorizonHaze) in their place.
+        /// </summary>
+        private static readonly string[] MovedSince161 =
+        {
+            "CurvedCloudsOvercast", "150", "CurvedCloudsSunsetOvercast", "150", "CurvedCloudsNightOvercast", "150",
+        };
+
+        /// <summary><paramref name="kept"/> with the values above where the sky still has them. How many.</summary>
+        private static int KeepMoved(Dictionary<string, string> kept)
+        {
+            Dictionary<string, string> sky = SettingsXml.ProfileValues();
+            int moved = 0;
+            for (int i = 0; i + 1 < MovedSince161.Length; i += 2)
+            {
+                string now, holds;
+                if (sky.TryGetValue(MovedSince161[i], out now) && now == MovedSince161[i + 1] &&
+                    kept.TryGetValue(MovedSince161[i], out holds) && holds != now)
+                {
+                    kept[MovedSince161[i]] = now;
+                    moved++;
+                }
+            }
+
+            return moved;
+        }
+
         /// <summary>One of the two built-in profiles, by any case.</summary>
         public static bool IsBuiltIn(string name)
         {
@@ -217,11 +304,7 @@ namespace VolumetricClouds
         /// <summary>The name the list shows for a pick: a built-in profile's in the player's language.</summary>
         public static string Shown(string name)
         {
-            if (ProfileName.Same(name, NewDefaults))
-                return Localization.Get("Profiles.NewDefaults");
-            if (ProfileName.Same(name, OldDefaults))
-                return Localization.Get("Profiles.OldDefaults");
-            return name;
+            return IsBuiltIn(name) ? Localization.Get("Profiles.ModDefaults") : name;
         }
 
         /// <summary>
@@ -229,15 +312,24 @@ namespace VolumetricClouds
         /// in the file's words -- what picking the profile again would put in, a value its file
         /// lacks included. The author: "The Reset button ... should reset the setting back to how it
         /// is in the user's profile. It should only reset back to mod default if the user doesn't
-        /// have a profile". Null -- the mod's default, then -- with no profile picked ("(Mod
-        /// defaults)" too), its file unreadable, or a row no profile carries (the Now tab).
+        /// have a profile". With none picked, what the quality preset's defaults hold (1.7.0). Null --
+        /// the row's own default, then -- for High's, a file unreadable, or a row no profile carries (the Now tab).
         /// </summary>
         public static string KeptValueOf(Row row)
         {
-            if (_state != Status.Selected || Selected.Length == 0 || _kept == null || !SettingsXml.IsProfiled(row))
+            if (!SettingsXml.IsProfiled(row))
                 return null;
 
             string value;
+            if (_state == Status.None)
+            {
+                // No profile picked: the quality preset's defaults (1.7.0; High's are the rows' own).
+                return DefaultsNow == OldDefaults && OldDefaultValues.TryGetValue(row.Name, out value) ? value : null;
+            }
+
+            if (_state != Status.Selected || _kept == null)
+                return null;
+
             return _kept.TryGetValue(row.Name, out value) ? value : null;
         }
 
@@ -577,8 +669,8 @@ namespace VolumetricClouds
         }
 
         /// <summary>
-        /// After "Reset all" (which lets the pick go first): the sky is the mod's defaults, so "(new defaults)"
-        /// is the pick (1.6.1; before, nothing was picked and the bar showed "(mod defaults)"), and it counts
+        /// After "Reset all" (which lets the pick go first): the sky is the quality preset's defaults, so they
+        /// are the pick (1.6.1; before, nothing was picked and the bar showed "(mod defaults)"), and it counts
         /// as kept -- picking a profile right after one throws nothing away.
         /// </summary>
         public static void AfterReset()
@@ -587,8 +679,9 @@ namespace VolumetricClouds
             if (Settings.CurrentProfile == null)
                 return;
 
-            Settings.CurrentProfile.value = NewDefaults;
-            _builtIn = NewDefaults;
+            string builtIn = DefaultsNow;
+            Settings.CurrentProfile.value = builtIn;
+            _builtIn = builtIn;
             _file = null;
             _state = Status.Selected;
             _problem = null;
@@ -690,11 +783,13 @@ namespace VolumetricClouds
                 _state = Status.Selected;
                 _problem = null;
                 _kept = new Dictionary<string, string>(ValuesOf(builtIn));
+                int moved = builtIn == NewDefaults ? KeepMoved(_kept) : 0;
 
                 List<string> differ = ChangesSinceKept();
                 Log.Msg("profiles: " + where + "; " + builtIn + " picked -- " +
                         (differ.Count == 0 ? "the sky is the one it holds"
-                         : "the sky has " + differ.Count + " change(s) not saved in it: " + Joined(differ)));
+                         : "the sky has " + differ.Count + " change(s) not saved in it: " + Joined(differ)) +
+                        (moved > 0 ? " (" + moved + " value(s) as it held them before 1.7.0, kept)" : ""));
                 return;
             }
 

@@ -27,6 +27,9 @@ Shader "VolumetricClouds/CloudShadowMap"
             // The extras' variant (Sky/CloudShaders.cs, VC_PLUS): the density code a player turned on
             // (CloudCommon.cginc), so the shadows fall from the very clouds the cloud pass draws.
             #pragma multi_compile __ VC_PLUS
+            // The Classic style alone (1.7.0, Sky/CloudShaders.cs ClassicKeyword): its own cloud shape, on every quality,
+            // with the other styles' code left out of the program.
+            #pragma multi_compile __ VC_CLASSIC
             // The pass itself (shared with CloudShadowMapLite.shader, which defines VC_LITE first).
             #include "CloudShadowMapPass.cginc"
             ENDCG

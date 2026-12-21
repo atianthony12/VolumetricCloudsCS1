@@ -49,8 +49,7 @@
 
   <String key="Profiles.Label">Perfil</String>
   <String key="Profiles.UnsavedProfile">(perfil sin guardar)</String>
-  <String key="Profiles.NewDefaults">(valores nuevos)</String>
-  <String key="Profiles.OldDefaults">(valores antiguos)</String>
+  <String key="Profiles.ModDefaults">(valores del mod)</String>
   <String key="Profiles.Save">Guardar</String>
   <String key="Profiles.Revert">Revertir</String>
   <String key="Profiles.Reverted">¡Revertido!</String>
@@ -124,7 +123,7 @@
 
   <String key="CloudThickness.Label">Grosor de capa</String>
   <String key="ClassicShape.Label">Nubes clásicas naturales</String>
-  <String key="ClassicShape.Tooltip">Da a las nubes clásicas la forma de nubes reales: más finas hacia los bordes, redondeadas por arriba y por abajo, en lugar de losas planas. Funciona en todos los estilos de nubes. 0% = las nubes clásicas como antes</String>
+  <String key="ClassicShape.Tooltip">Da a la capa de nubes clásicas la forma de nubes reales: más finas hacia los bordes, redondeadas por arriba y por abajo, en lugar de losas planas. Para los demás estilos de nubes: el estilo Clásico ya tiene su propia forma. 0% = la capa como antes</String>
 
   <String key="CloudDetail.Label">Detalle de nubes (suave a esculpido)</String>
 
@@ -426,7 +425,7 @@
   <String key="QualityPreset.Medium">Media</String>
   <String key="QualityPreset.High">Alta</String>
   <String key="QualityPreset.Custom">Personalizada</String>
-  <String key="QualityPreset.Tooltip">Baja es la más rápida: las nubes se dibujan al tamaño más pequeño, y sin Cúmulos más suaves, Nubes clásicas naturales, Variedad de nubes ni el brillo por encima del 100%. Media y Alta lo dibujan todo, Alta al tamaño más nítido. Personalizada muestra cada ajuste</String>
+  <String key="QualityPreset.Tooltip">Baja es la más rápida: las nubes se dibujan al tamaño más pequeño, y sin Cúmulos más suaves, Nubes clásicas naturales, Variedad de nubes ni el brillo por encima del 100%. Alta es la más nítida. Con el perfil (valores del mod), el aspecto también cambia: nubes clásicas en Baja y Media, nubes más detalladas y más efectos en Alta. Tus perfiles y tus cambios se quedan como están. Personalizada muestra cada ajuste</String>
 
   <String key="CloudQuality.Label">Calidad de nubes y niebla</String>
 
@@ -493,9 +492,11 @@
   <String key="ModVersion.Label">La versión del mod que se usó por última vez con este archivo y mostró sus novedades. Déjala como está</String>
   <String key="CloudsForLightAndShade.Label">Las nubes se iluminan para combinar con el cielo de Light and Shade. Lo activa el propio perfil de Light and Shade; déjalo como está</String>
 
-  <String key="NewDefaults.Text">¡Volumetric Weather tiene muchas novedades! Puedes conservar tu configuración o tu perfil actual, pero te recomiendo probar los valores nuevos para no perderte nada. Tu configuración actual se guardará, si tienes alguna.</String>
-  <String key="NewDefaults.Performance">Los valores nuevos le piden un poco más a tu tarjeta gráfica. Si el juego va más lento con ellos, elige (valores antiguos) en la lista de perfiles, arriba del panel.</String>
-  <String key="NewDefaults.Try">Probar los nuevos valores</String>
+  <String key="NewDefaults.Text">Los valores predeterminados ahora dependen de la calidad predefinida. Baja y Media usan las nubes clásicas, más ligeras, que ahora se ven más naturales. Alta usa las nubes más detalladas. En todos los estilos, las nubes ahora se desvanecen en el horizonte.</String>
+  <String key="NewDefaults.Ask">Tu configuración no ha cambiado. ¿Quieres probar los valores de la calidad {0}? Si tu configuración actual aún no está en un perfil, se guardará primero.</String>
+  <String key="NewDefaults.AskCustom">Tu configuración no ha cambiado. ¿Quieres probar los valores más ligeros, los de las calidades Baja y Media? Si tu configuración actual aún no está en un perfil, se guardará primero.</String>
+  <String key="NewDefaults.Performance">Los valores de la calidad Alta le piden más a tu tarjeta gráfica. Si el juego va más lento con ellos, elige Media o Baja en Calidad predefinida, en las opciones del mod.</String>
+  <String key="NewDefaults.Try">Probarlos</String>
   <String key="NewDefaults.Keep">No, gracias</String>
   <String key="NewDefaults.SavePicked">Tu perfil '{0}' tiene cambios sin guardar. Primero se guardarán en él, para que puedas volver a ellos eligiéndolo, y después se aplicará {1}.</String>
   <String key="NewDefaults.SaveNew">Tu configuración actual no está guardada en un perfil. Primero se guardará como un perfil nuevo, '{0}', para que puedas volver a ella eligiéndolo, y después se aplicará {1}.</String>
@@ -506,10 +507,11 @@
   <String key="NewDefaults.SavedName">Perfil sin guardar antes de {0}</String>
 
   <String key="Welcome.Thanks">¡Gracias por instalar Volumetric Weather!</String>
-  <String key="Welcome.Performance">Este mod puede exigir bastante al rendimiento, sobre todo en equipos antiguos. Si los valores nuevos te dan tirones o bajan los FPS, prueba los valores antiguos.</String>
-  <String key="Welcome.Change">Puedes cambiarlo cuando quieras en la lista de perfiles, arriba del panel.</String>
-  <String key="Welcome.Keep">Mantener los valores nuevos</String>
-  <String key="Welcome.TryOld">Probar los valores antiguos</String>
+  <String key="Welcome.Quality">La calidad predefinida es {0}, elegida para tu equipo.</String>
+  <String key="Welcome.High">Baja y Media usan nubes más ligeras. Alta tiene nubes más detalladas y más efectos del tiempo, pero le pide más a tu tarjeta gráfica.</String>
+  <String key="Welcome.Change">Puedes cambiarla cuando quieras en Calidad predefinida, en las opciones del mod.</String>
+  <String key="Welcome.KeepQuality">Mantener {0}</String>
+  <String key="Welcome.SwitchHigh">Cambiar a Alta</String>
 
   <String key="HudButtonX.Label">Botón del mod (sin Unified UI): distancia desde la izquierda</String>
   <String key="HudButtonY.Label">Botón del mod (sin Unified UI): distancia desde arriba</String>

@@ -5,11 +5,13 @@ Notable changes to Volumetric Weather. The format follows
 below; the mods list shows it after the mod's name, and the first line of
 `VolumetricClouds.log` gives it with the exact build.
 
-## 1.7.0 — 2026-12-21
+## 1.7.0 — unreleased
 
-Clouds that form and fade, sharper and steadier clouds on large screens, and fixes for snow, fog, wet roads, lights and
-Macs. No setting is added to the panel or the options page. Your settings, profiles and saved cities carry over; only
-*Distant clouds* are stored in a new way, and converted for you (see Changed).
+Clouds that form and fade, better looking Classic clouds, a soft horizon, defaults that follow the quality preset, sharper
+and steadier clouds on large screens, and fixes for snow, fog, wet roads, lights and Macs. No setting is added to the panel
+or the options page. Your settings, profiles and saved cities carry over; only *Distant clouds* are stored in a new way, and
+converted for you (see Changed). Two looks change for existing players without a setting changing: the shape of the Classic
+clouds, and the clouds near the horizon.
 
 ### Added
 
@@ -19,6 +21,9 @@ Macs. No setting is added to the panel or the options page. Your settings, profi
   the Medium quality preset or higher sees it, in every city and save, including the far sky of *Curved clouds* and
   cloud fragments. The Low preset and *Simpler clouds* keep still clouds as before. A save keeps where the clouds
   were in their cycle.
+- A soft horizon: near the horizon the clouds dissolve into the air instead of ending on a line, in every cloud style
+  and on every quality preset, with no setting. Where *Curved clouds* are on, they draw the sky down to the horizon as
+  before and the haze stays away. Not drawn with *Simpler clouds*.
 - A safe stop after a game update: at start-up the mod checks that the game still has everything it changes and
   reads. If a game update has changed any of it, or the mod's changes to the game can't be put in place (another
   mod in the way, for example), the mod undoes its changes, runs nothing, and says so once in a message and on its
@@ -28,6 +33,19 @@ Macs. No setting is added to the panel or the options page. Your settings, profi
 
 ### Changed
 
+- The *Classic* cloud style looks more like real clouds: a broad base under a narrower, uneven top and softer edges, instead
+  of flat, blocky slabs. It is built in, on every quality preset (Low too), at about the same cost. Everyone who uses
+  *Classic* sees it. *Natural Classic clouds* now only shapes the Classic layer of the other styles, and is grayed out under
+  *Classic*. A sky close to fully covered, and *Simpler clouds*, look as before.
+- The mod's defaults follow the *Quality preset*. Low and Medium use the lighter ones (until now *(old defaults)*, with the
+  Classic clouds); High uses the more detailed ones (until now *(new defaults)*). The profile list shows one *(mod
+  defaults)* entry in place of those two. Picking another preset changes the look too, but only while *(mod defaults)* is
+  picked with nothing changed: your own profiles and unsaved changes stay as they are.
+  The update itself changes no setting. The first time you open the panel, a message offers the defaults of your preset, and
+  saves what you have first if it is not saved; it is not shown if you are already on them. New installs and *Reset all* get
+  the defaults of the preset picked for the computer (Low or Medium), and the welcome message offers High.
+- The defaults for High no longer curve the clouds under an overcast sky (*Curved clouds* was 150% there): the soft horizon
+  takes its place. A sky that has *Curved clouds* on keeps them.
 - *Ignore the game's weather* on the Now tab is now called *Override cloud cover*: it only sets how cloudy the sky
   is, and never changed the game's own weather. It works as before, and your setting is kept.
 - *Wind direction* on the Now tab no longer offers *Follow the game slowly*. If you had picked it, the clouds now follow

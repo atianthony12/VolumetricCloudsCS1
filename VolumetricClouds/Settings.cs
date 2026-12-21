@@ -1042,9 +1042,9 @@ namespace VolumetricClouds
             // 2026-11-18 (the author: "Make the New Defaults profile the mod's default settings"), as every
             // default marked "New Defaults" below: new installs, a Reset and "(Mod defaults)". A file or a
             // profile without the row reads it as its value before (SettingsCatalog.GuardNewDefaults).
-            public const float CurvedCloudsOvercast = 1.5f;
-            public const float CurvedCloudsSunsetOvercast = 1.5f;
-            public const float CurvedCloudsNightOvercast = 1.5f;
+            public const float CurvedCloudsOvercast = 0f;
+            public const float CurvedCloudsSunsetOvercast = 0f;
+            public const float CurvedCloudsNightOvercast = 0f;
 
             // ---- the clouds ----
             public const bool CloudsVisible = true;

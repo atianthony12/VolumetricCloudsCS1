@@ -293,14 +293,13 @@ namespace VolumetricClouds.UI
 
         // ---- the list --------------------------------------------------------------------------
 
-        /// <summary>Reads the folder and puts "(unsaved profile)" (while it applies), the two built-in profiles and every name in the list, the pick selected.</summary>
+        /// <summary>Reads the folder and puts "(unsaved profile)" (while it applies), "(mod defaults)" and every name in the list, the pick selected.</summary>
         private void Relist()
         {
             _entries.Clear();
             if (Profiles.Selected.Length == 0)
                 _entries.Add(UnsavedEntry);
-            _entries.Add(Profiles.NewDefaults);
-            _entries.Add(Profiles.OldDefaults);
+            _entries.Add(Profiles.DefaultsEntry);   // "(mod defaults)": one entry since 1.7.0
             _entries.AddRange(Profiles.List());
 
             // A pick the folder does not list (its file went a moment ago) stays in view until it

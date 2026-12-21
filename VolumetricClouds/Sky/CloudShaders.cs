@@ -82,6 +82,30 @@ namespace VolumetricClouds.Sky
         /// </summary>
         public static bool PlusDrawn { get; private set; }
 
+        /// <summary>The Classic style's own program (1.7.0): see CloudRaymarch.shader. With the other two keywords or without.</summary>
+        public const string ClassicKeyword = "VC_CLASSIC";
+
+        /// <summary>
+        /// The Classic programs run on this computer, the clouds', the shadow map's and the column map's alike (one density:
+        /// invariant 1). False: the Classic style draws as it did before 1.7.0.
+        /// </summary>
+        public static bool ClassicDrawn { get; private set; }
+
+        /// <summary>The Classic style is picked and draws with its own programs.</summary>
+        public static bool ClassicOn
+        {
+            get { return ClassicDrawn && !Lite && CloudStyle.Current == CloudStyle.Classic; }
+        }
+
+        private static bool ClassicRuns(string shadowName, string suffix)
+        {
+            string key = ClassicKeyword + suffix;
+            return Runs(ShaderBundle.Raymarch, key) &&
+                   (!FunnelsDrawn || Runs(ShaderBundle.Raymarch, key + " " + FunnelsKeyword)) &&
+                   (shadowName == null || Runs(shadowName, key)) &&
+                   Runs(ShaderBundle.ColumnMap, key);
+        }
+
         /// <summary>
         /// What asks the extras' variant for, in words for the log; null: nothing. Each extra is one line here.
         /// The light inside the clouds is asked by its value OF THE MOMENT (2026-11-17; before, any of its six
@@ -245,6 +269,7 @@ namespace VolumetricClouds.Sky
             ShadowMap = null;
             FunnelsDrawn = false;
             PlusDrawn = false;
+            ClassicDrawn = false;
             Reason = null;
             _lightDelay.Reset();
             _lightFrame = -1;
@@ -291,6 +316,7 @@ namespace VolumetricClouds.Sky
                 FunnelsDrawn = Raymarch != null;
                 // Unchecked, the extras stand down: the lean variant is the one every whole-shader city drew before them.
                 PlusDrawn = false;
+                ClassicDrawn = false;
                 Reason = "the check threw";
                 return Raymarch != null;
             }
@@ -304,6 +330,7 @@ namespace VolumetricClouds.Sky
             ShadowMap = null;
             FunnelsDrawn = false;
             PlusDrawn = false;
+            ClassicDrawn = false;
             Reason = null;
             _lightDelay.Reset();
             _lightFrame = -1;
@@ -318,6 +345,9 @@ namespace VolumetricClouds.Sky
             // map's (its density is the clouds': invariant 1) when there are cloud shadows here.
             PlusDrawn = Runs(ShaderBundle.Raymarch, PlusKeyword) && Runs(ShaderBundle.Raymarch, PlusFunnelsKeywords) &&
                         (shadowName == null || Runs(shadowName, PlusKeyword));
+            ClassicDrawn = ClassicRuns(shadowName, "") && (!PlusDrawn || ClassicRuns(shadowName, " " + PlusKeyword));
+            Log.Msg(ClassicDrawn ? "cloud shaders: the Classic style's own programs run here"
+                                 : "cloud shaders: the Classic style's own programs do not run here; Classic draws its older shape");
             Reason = reason;
             Log.Msg("cloud shaders: the whole ones (" + reason + ")" +
                     (ShadowMap == null ? "; no cloud shadows" : "") +

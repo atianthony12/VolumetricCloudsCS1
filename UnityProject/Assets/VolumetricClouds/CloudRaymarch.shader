@@ -45,6 +45,9 @@ Shader "VolumetricClouds/CloudRaymarch"
             // code CloudShadowMap.shader's variant of the same name shares), in a variant of its own, so
             // without one the pass has none of it. Switched on the materials that march (Sky/CloudVolume.cs).
             #pragma multi_compile __ VC_PLUS
+            // The Classic style alone (1.7.0, Sky/CloudShaders.cs ClassicKeyword): its own cloud shape, on every quality,
+            // with the other styles' code left out of the program.
+            #pragma multi_compile __ VC_CLASSIC
             // The pass itself (shared with CloudRaymarchLite.shader, which defines VC_LITE first).
             #include "CloudRaymarchPass.cginc"
             ENDCG
