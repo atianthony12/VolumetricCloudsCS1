@@ -133,6 +133,7 @@ namespace VolumetricClouds.Sky
         public void Adopt(CloudDensityField other)
         {
             bool resized = other._scale != _scale;
+            MapStats stats = other.StatsFor(GpuReadsSrgb);
 
             _scoreCache = other._scoreCache;
             _density = other._density;
@@ -140,7 +141,9 @@ namespace VolumetricClouds.Sky
             _thresholdTable = other._thresholdTable;
             _scale = other._scale;
             Seed = other.Seed;
-            _drawnMean = null;
+            _plainStats = other._plainStats;
+            _decodedStats = other._decodedStats;
+            _stats = stats;
             lock (_lifeLock)
             {
                 _lifeGeneration++;
@@ -525,7 +528,7 @@ namespace VolumetricClouds.Sky
             public int Index;
             public float Row;
             public int Generation;
-            public float[] Density;
+            public MapStats Stats;
             public int Side;
             public int Seed;
             public int Scale;
@@ -555,7 +558,7 @@ namespace VolumetricClouds.Sky
         /// </summary>
         private sealed class LifeSource
         {
-            public float[] For;
+            public MapStats For;
             public float[] Drawn;
             public float Mean;
             public byte[] Scores;
@@ -593,8 +596,8 @@ namespace VolumetricClouds.Sky
             // One step AHEAD too (2026-11-25 fix: "glitching"): asking for the next solve only when the clock reached its step
             // left every step's first ~0.2 s on the plain cover, a jump in the sky every eighth of a cycle.
             int k2 = (k + 2) % n;
-            float[] density = _density;
-            int side = SideOf(density);
+            MapStats stats = _stats;
+            int side = SideOf(stats.Density);
 
             if (Log.Detailed && Time.realtimeSinceStartup >= _lifeNextLog)
             {
@@ -614,9 +617,9 @@ namespace VolumetricClouds.Sky
             jobs.Clear();
             lock (_lifeLock)
             {
-                RequestLife(k, row, density, side, jobs);
-                RequestLife(k1, row, density, side, jobs);
-                RequestLife(k2, row, density, side, jobs);
+                RequestLife(k, row, stats, side, jobs);
+                RequestLife(k1, row, stats, side, jobs);
+                RequestLife(k2, row, stats, side, jobs);
 
                 // Keep only the pairs near the clock (a slider pass or a long session would otherwise grow the table).
                 if (_lifeSolves.Count > 8)
@@ -639,12 +642,12 @@ namespace VolumetricClouds.Sky
             }
         }
 
-        private void RequestLife(int index, float row, float[] density, int side, System.Collections.Generic.List<LifeJob> jobs)
+        private void RequestLife(int index, float row, MapStats stats, int side, System.Collections.Generic.List<LifeJob> jobs)
         {
             if (_lifeSolves.ContainsKey(index) || _lifePending.Contains(index))
                 return;
             _lifePending.Add(index);
-            jobs.Add(new LifeJob { Index = index, Row = row, Generation = _lifeGeneration, Density = density, Side = side, Seed = Seed, Scale = _scale,
+            jobs.Add(new LifeJob { Index = index, Row = row, Generation = _lifeGeneration, Stats = stats, Side = side, Seed = Seed, Scale = _scale,
                                    PlainTable = _thresholdTable });
         }
 
@@ -676,24 +679,23 @@ namespace VolumetricClouds.Sky
         }
 
         /// <summary>The map's lifecycle source, made once (on whichever worker asks first).</summary>
-        private LifeSource SourceFor(float[] density)
+        private LifeSource SourceFor(MapStats stats)
         {
+            float[] density = stats.Density;
             lock (_lifeSourceLock)
             {
                 LifeSource s = _lifeSource;
-                if (s != null && ReferenceEquals(s.For, density))
+                if (s != null && ReferenceEquals(s.For, stats))
                     return s;
 
                 float[] drawn = new float[density.Length];
                 int[] drawnHist = new int[CloudLifecycle.CoverTable.Bins];
-                double sum = 0.0;
                 for (int i = 0; i < drawn.Length; i++)
                 {
-                    drawn[i] = AsTheGpuReadsIt(density[i]);
-                    sum += drawn[i];
+                    drawn[i] = stats.ValueAt(i);
                     drawnHist[Mathf.Clamp((int)(drawn[i] * CloudLifecycle.CoverTable.Bins), 0, CloudLifecycle.CoverTable.Bins - 1)]++;
                 }
-                s = new LifeSource { For = density, Drawn = drawn, Mean = (float)(sum / drawn.Length), Scores = ScoreBytesOf(density), DrawnHist = drawnHist };
+                s = new LifeSource { For = stats, Drawn = drawn, Mean = stats.Mean, Scores = ScoreBytesOf(density), DrawnHist = drawnHist };
                 _lifeSource = s;
                 return s;
             }
@@ -704,7 +706,7 @@ namespace VolumetricClouds.Sky
             System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
 
             // The drawn values, their mean and the score bytes of the array this job was asked for (made once per map).
-            LifeSource source = SourceFor(job.Density);
+            LifeSource source = SourceFor(job.Stats);
 
             int saltX, saltY;
             CloudLifecycle.SaltsFor(job.Seed, out saltX, out saltY);
@@ -911,8 +913,8 @@ namespace VolumetricClouds.Sky
         {
             // The side from the array itself: a larger map can be adopted on the main thread between
             // two reads here, and the array and its size must be one pattern's.
-            float[] density = _density;
-            int n = SideOf(density);
+            MapStats stats = _stats;
+            int n = SideOf(stats.Density);
             float value;
             float row;
             double clock;
@@ -927,13 +929,13 @@ namespace VolumetricClouds.Sky
                 float clockFrac = CloudLifecycle.ClockFraction(clock);
                 int cycle = CloudLifecycle.ClockCycle(clock);
                 CloudLifecycle.Look look = CloudLifecycle.LookAt(u, v, clockFrac, cycle, cells, saltX, saltY, snap, true);
-                float a0 = DrawnAt(density, n, u + look.U0, v + look.V0);
-                float a1 = DrawnAt(density, n, u + look.U1, v + look.V1);
-                value = CloudLifecycle.Blend(a0, a1, DrawnMean(density, n), look);
+                float a0 = DrawnAt(stats, n, u + look.U0, v + look.V0);
+                float a1 = DrawnAt(stats, n, u + look.U1, v + look.V1);
+                value = CloudLifecycle.Blend(a0, a1, stats.Mean, look);
             }
             else
             {
-                value = DrawnAt(density, n, u, v);
+                value = DrawnAt(stats, n, u, v);
             }
             float threshold = Threshold(coverage);
             if (CloudLifecycle.Active(row))
@@ -947,51 +949,65 @@ namespace VolumetricClouds.Sky
             return Mathf.Clamp01((value - threshold) / Softness);
         }
 
-        /// <summary>A drawn mean with what it was worked out for: never changed once made, so a reader gets all three of one.</summary>
-        private sealed class MeanOf
+        // Rain can sample on the simulation thread before the GPU decoding probe or during Adopt.
+        // Publish the array, decoding and statistics together. Sampling never scans the map.
+        private volatile MapStats _stats;
+        private MapStats _plainStats, _decodedStats;
+
+        private sealed class MapStats
         {
             public readonly float[] Density;
             public readonly bool Srgb;
-            public readonly float Mean;
+            public readonly float Mean, Spread;
 
-            public MeanOf(float[] density, bool srgb, float mean)
+            public MapStats(float[] density, bool srgb, double sum, double squares)
             {
                 Density = density;
                 Srgb = srgb;
-                Mean = mean;
+                double mean = sum / density.Length;
+                Mean = (float)mean;
+                Spread = (float)System.Math.Sqrt(System.Math.Max(squares / density.Length - mean * mean, 1e-8));
+            }
+
+            public float ValueAt(int index)
+            {
+                float value = Density[index];
+                return Srgb ? SrgbToLinear(value) : value;
             }
         }
 
-        private MeanOf _drawnMean;
-
-        /// <summary>
-        /// The drawn map's mean (the blend's centre), computed once per map and per reading of it, and reset on Adopt.
-        /// 2026-12-14: keyed on the array and the decoding as ReadStats is. Rain at load asks from the simulation thread
-        /// before MeasureGpuDecoding has run, and the mean of the undecoded map then stayed for the whole city while every
-        /// other read went decoded. No lock: the array, the flag and the mean travel together in one object swapped by
-        /// reference, so two threads at worst both work it out; the flag is read once, so a flip mid-sum cannot mix two.
-        /// </summary>
-        private float DrawnMean(float[] density, int n)
+        // Main thread at the GPU probe (only if the driver decodes), or the worker building
+        // a replacement before it is handed over. Same float decoding and double sums as ReadStats.
+        private MapStats StatsFor(bool srgb)
         {
-            bool srgb = GpuReadsSrgb;
-            MeanOf cached = _drawnMean;
-            if (cached != null && ReferenceEquals(cached.Density, density) && cached.Srgb == srgb)
-                return cached.Mean;
+            if (!srgb)
+                return _plainStats;
+            if (_decodedStats != null)
+                return _decodedStats;
 
-            double sum = 0.0;
-            for (int i = 0; i < density.Length; i++)
-                sum += srgb ? SrgbToLinear(density[i]) : density[i];
-            cached = new MeanOf(density, srgb, (float)(sum / density.Length));
-            _drawnMean = cached;
-            return cached.Mean;
+            double sum = 0, squares = 0;
+            for (int i = 0; i < _density.Length; i++)
+            {
+                double v = SrgbToLinear(_density[i]);
+                sum += v;
+                squares += v * v;
+            }
+            return _decodedStats = new MapStats(_density, true, sum, squares);
+        }
+
+        // A replacement may be requested before we know which reading the GPU uses.
+        internal void PrepareReplacement()
+        {
+            ScoreBytes();
+            StatsFor(true);
         }
 
         /// <summary>The drawn value at a point of the drifting frame: the nearest texel, wrapped (as this twin always has).</summary>
-        private float DrawnAt(float[] density, int n, float u, float v)
+        private static float DrawnAt(MapStats stats, int n, float u, float v)
         {
             int x = Wrap(Mathf.FloorToInt(u * n), n);
             int y = Wrap(Mathf.FloorToInt(v * n), n);
-            return AsTheGpuReadsIt(density[y * n + x]);
+            return stats.ValueAt(y * n + x);
         }
 
         private static int SideOf(float[] density)
@@ -1013,7 +1029,11 @@ namespace VolumetricClouds.Sky
         /// cut from two different fields. Rather than reason about it, it is measured once:
         /// see <see cref="MeasureGpuDecoding"/>.
         /// </remarks>
-        public bool GpuReadsSrgb { get; private set; }
+        public bool GpuReadsSrgb
+        {
+            get { return _stats.Srgb; }
+            private set { _stats = StatsFor(value); }
+        }
 
         private bool _decodingMeasured;
 
@@ -1092,43 +1112,16 @@ namespace VolumetricClouds.Sky
             }
         }
 
-        private float AsTheGpuReadsIt(float stored)
-        {
-            return GpuReadsSrgb ? SrgbToLinear(stored) : stored;
-        }
-
-        private float[] _statsFor;
-        private bool _statsSrgb;
-        private float _readMean, _readSpread;
-
         /// <summary>
         /// The map's mean and standard deviation AS THE SHADERS READ IT (gamma-decoded where the GPU
         /// decodes): Curved clouds' far patches blend their lookups round the mean so the contrast stays
-        /// the map's, and the fronts move it in standard deviations. Main thread; worked out once per
-        /// pattern (and again if the decoding measurement changes it).
+        /// the map's, and the fronts move it in standard deviations.
         /// </summary>
         public void ReadStats(out float mean, out float spread)
         {
-            float[] density = _density;
-            if (!ReferenceEquals(_statsFor, density) || _statsSrgb != GpuReadsSrgb)
-            {
-                double sum = 0.0, squares = 0.0;
-                for (int i = 0; i < density.Length; i++)
-                {
-                    double v = AsTheGpuReadsIt(density[i]);
-                    sum += v;
-                    squares += v * v;
-                }
-
-                double m = sum / density.Length;
-                _readMean = (float)m;
-                _readSpread = (float)System.Math.Sqrt(System.Math.Max(squares / density.Length - m * m, 1e-8));
-                _statsFor = density;
-                _statsSrgb = GpuReadsSrgb;
-            }
-
-            mean = _readMean;
-            spread = _readSpread;
+            MapStats stats = _stats;
+            mean = stats.Mean;
+            spread = stats.Spread;
         }
 
         /// <summary>The normal scores' standard deviation as stored: (z + ScoreRange) / (2 ScoreRange), z ~ N(0, 1).</summary>
@@ -1167,19 +1160,20 @@ namespace VolumetricClouds.Sky
                     return eased;
             }
 
-            if (_drawnHistogram == null || _drawnForSrgb != GpuReadsSrgb)
+            MapStats stats = _stats;
+            if (_drawnHistogram == null || _drawnForSrgb != stats.Srgb)
             {
                 if (_drawnHistogram == null)
                     _drawnHistogram = new int[HistogramBins];
 
                 System.Array.Clear(_drawnHistogram, 0, _drawnHistogram.Length);
-                for (int i = 0; i < _density.Length; i++)
+                for (int i = 0; i < stats.Density.Length; i++)
                 {
-                    int bin = Mathf.Clamp((int)(AsTheGpuReadsIt(_density[i]) * HistogramBins), 0, HistogramBins - 1);
+                    int bin = Mathf.Clamp((int)(stats.ValueAt(i) * HistogramBins), 0, HistogramBins - 1);
                     _drawnHistogram[bin]++;
                 }
 
-                _drawnForSrgb = GpuReadsSrgb;
+                _drawnForSrgb = stats.Srgb;
                 for (int slot = 0; slot < DrawnSlots; slot++)
                     _drawnSoftness[slot] = -1f;
             }
@@ -1280,11 +1274,17 @@ namespace VolumetricClouds.Sky
             for (int i = 0; i < _histogram.Length; i++)
                 _histogram[i] = 0;
 
+            // The plain reading is needed before the GPU probe. Collect it in the histogram pass.
+            double sum = 0, squares = 0;
             for (int i = 0; i < _density.Length; i++)
             {
+                double plain = _density[i];
+                sum += plain;
+                squares += plain * plain;
                 int bin = Mathf.Clamp((int)(_density[i] * HistogramBins), 0, HistogramBins - 1);
                 _histogram[bin]++;
             }
+            _stats = _plainStats = new MapStats(_density, false, sum, squares);
 
             for (int step = 0; step <= ThresholdSteps; step++)
                 _thresholdTable[step] = SolveThreshold(step / (float)ThresholdSteps);

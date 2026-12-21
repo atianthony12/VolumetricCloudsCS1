@@ -13,6 +13,7 @@ param(
     [string]$Dll = "$env:LOCALAPPDATA\Colossal Order\Cities_Skylines\Addons\Mods\VolumetricClouds\VolumetricClouds.dll"
 )
 
+$ErrorActionPreference = "Stop"
 $managed = "C:\Program Files (x86)\Steam\steamapps\common\Cities_Skylines\Cities_Data\Managed"
 
 Add-Type -TypeDefinition @"
@@ -43,6 +44,21 @@ public static class TestResolver
 }
 public static class Coverage
 {
+    // Reference calculation from before the map build started supplying both callers.
+    public static float[] Stats(float[] density, bool decode)
+    {
+        double sum = 0, squares = 0;
+        foreach (float stored in density)
+        {
+            float value = !decode ? stored : stored <= 0.04045f ? stored / 12.92f :
+                (float)Math.Pow((stored + 0.055f) / 1.055f, 2.4);
+            sum += value;
+            squares += (double)value * value;
+        }
+        double mean = sum / density.Length;
+        return new float[] { (float)mean, (float)Math.Sqrt(Math.Max(squares / density.Length - mean * mean, 1e-8)) };
+    }
+
     // What the fog shader computes per texel, averaged over the field.
     public static double Measure(float[] density, float threshold, float softness, bool decode)
     {
@@ -96,6 +112,41 @@ $none = [single]$type.GetMethod("GetThresholdAsDrawn").Invoke($field, [object[]]
 $all = [single]$type.GetMethod("GetThresholdAsDrawn").Invoke($field, [object[]]@([single]1.0, $softness))
 Check "amount 0 covers nothing" ([Coverage]::Measure($density, $none, $softness, $true) -eq 0)
 Check "amount 100% covers everything" ([Coverage]::Measure($density, $all, $softness, $true) -gt 0.999)
+
+# The CPU rain sampler can ask before GPU decoding is measured. It must use the same
+# statistics as the shader. Test replacement at both sizes. Switching sizes also
+# destroys Unity textures, which requires the game.
+$life = $asm.GetType("VolumetricClouds.Sky.CloudLifecycle", $true)
+$life::Advance(1, 37)
+$large = [Activator]::CreateInstance($type, [object[]]@(321, 4))
+$setDecoding = $type.GetProperty("GpuReadsSrgb").GetSetMethod($true)
+$statsField = $type.GetField("_stats", $any)
+foreach ($pattern in $field, $large) {
+    $current = [Activator]::CreateInstance($type, [object[]]@(43, $pattern.Scale))
+    [void]$current.SampleCloud(0.1, 0.2, 0.65)
+    $setDecoding.Invoke($current, @($true))
+    $type.GetMethod("PrepareReplacement", $any).Invoke($pattern, @())
+    $ready = $type.GetField("_decodedStats", $any).GetValue($pattern)
+    $current.Adopt($pattern)
+    Check "replacement reuses statistics prepared on the worker" ($null -ne $ready -and [object]::ReferenceEquals($ready, $statsField.GetValue($current)))
+    $data = $type.GetField("_density", $any).GetValue($pattern)
+    foreach ($decode in $false, $true) {
+        foreach ($map in $current, $pattern) {
+            $setDecoding.Invoke($map, @($decode))
+        }
+        $expected = [Coverage]::Stats($data, $decode)
+        [single]$mean = 0
+        [single]$spread = 0
+        $same = $true
+        for ($i = 0; $i -lt 128; $i++) {
+            $u = $i * 0.036 - 2
+            $v = 1 - $i * 0.013
+            if ($current.SampleCloud($u, $v, 0.65) -ne $pattern.SampleCloud($u, $v, 0.65)) { $same = $false }
+        }
+        $current.ReadStats([ref]$mean, [ref]$spread)
+        Check "adopt $($pattern.Resolution) decoded=$decode, identical samples and exact mean and spread" ($same -and $mean -eq $expected[0] -and $spread -eq $expected[1])
+    }
+}
 
 ""
 if ($failed -eq 0) { "ALL CHECKS PASSED" } else { "$failed CHECK(S) FAILED"; exit 1 }

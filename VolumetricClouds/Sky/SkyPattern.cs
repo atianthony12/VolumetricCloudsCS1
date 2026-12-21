@@ -114,7 +114,7 @@ namespace VolumetricClouds.Sky
                 try
                 {
                     result.Field = new CloudDensityField(fieldSeed, scale);
-                    result.Field.ScoreBytes();   // worked out here rather than on the main thread when it lands
+                    result.Field.PrepareReplacement();
                     result.Noise = CloudNoise3D.Generate(CloudVolume.NoiseSize, noiseSeed);
 
                     string detailError;
@@ -191,7 +191,7 @@ namespace VolumetricClouds.Sky
                 try
                 {
                     result.Field = new CloudDensityField(fieldSeed, scale);
-                    result.Field.ScoreBytes();
+                    result.Field.PrepareReplacement();
                 }
                 catch (Exception e)
                 {
