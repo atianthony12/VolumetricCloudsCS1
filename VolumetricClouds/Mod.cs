@@ -41,17 +41,12 @@ namespace VolumetricClouds
             // compiled, before its own try is entered.
             Step(GameUpdate.Check, "the game check");
 
-            // Reads VolumetricClouds.xml (or imports the old .cgs, once) and starts the saver
-            // that writes changes back and picks up edits made to the file by hand (read-only
-            // while off: GameUpdate).
+            // Read the settings for the UI now. Patcher starts the saver only after all patches
+            // succeed, including when CitiesHarmony calls back later.
             Step(Settings.Init, "the settings");
-            if (!GameUpdate.Off)
-                Step(SettingsXml.StartSaver, "the settings' saver"); // again after a disable/enable, when Init has nothing left to do
-            else
+            if (GameUpdate.Off)
                 Step(GameUpdate.Announce, "the switched-off pop-up"); // in the player's language, read with the settings
-
-            // None while off.
-            if (!GameUpdate.Off)
+            else
             {
                 Step(Patcher.EnsureHarmony, "Harmony's check");
                 Step(Patcher.PatchOnReady, "the patches");
@@ -73,8 +68,9 @@ namespace VolumetricClouds
         /// <summary>Called by the game via reflection when the mod is disabled.</summary>
         public void OnDisabled()
         {
-            Patcher.Unpatch();
-            SettingsXml.Shutdown();
+            // Flush player changes while a successful installation still permits writes.
+            try { SettingsXml.Shutdown(); }
+            finally { Patcher.Unpatch(); }
         }
 
         /// <summary>

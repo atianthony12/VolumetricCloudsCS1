@@ -53,6 +53,15 @@ namespace VolumetricClouds
             catch (Exception e)
             {
                 Fail("Harmony patching failed: " + e);
+                return;
+            }
+
+            // Patch can report a failed class without throwing. A saver error is separate from
+            // patching and must never roll back an installation after settings were written.
+            if (_patched)
+            {
+                try { SettingsXml.StartSaver(); }
+                catch (Exception e) { Log.Error("Could not start the settings saver", e); }
             }
         }
 
@@ -63,7 +72,7 @@ namespace VolumetricClouds
             {
                 if (!HarmonyHelper.IsHarmonyInstalled)
                 {
-                    Log.Warn("Harmony is NOT installed; light halo options will not work.");
+                    Log.Warn("Harmony is NOT installed; light halo options and saving settings and profiles wait for Harmony.");
                     HarmonyHelper.EnsureHarmonyInstalled();
                 }
             }

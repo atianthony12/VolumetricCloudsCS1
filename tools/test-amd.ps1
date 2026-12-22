@@ -17,8 +17,8 @@
 #     .shader sources the way Unity 5.6 compiles them (its defines and includes, the
 #     backwards-compatibility + level-3 flags, ps_4_0/vs_4_0 like every shipped program).
 #     2026-10-07 this rebuild matched the shipped cloud shader (same 109 texture reads, 12 loops).
-#     Every variant (1.5.0): a block is built once as it is and once per `#pragma multi_compile __ X`
-#     keyword with X defined (".X" in the table); the bundle route has every variant's bytes anyway.
+#     For explicit vertex and fragment passes, build every combination of multi_compile choices.
+#     The bundle route also covers Unity's generated surface shader passes.
 #
 # FAIL when a program does not compile for a chip, or when it spills registers to scratch
 # memory (the classic way a big shader becomes far slower on one vendor than another). The
@@ -171,16 +171,24 @@ foreach ($s in $shaders) {
         $vert = if ($text -match '#pragma\s+vertex\s+(\w+)') { $Matches[1] } else { $null }
         $frag = if ($text -match '#pragma\s+fragment\s+(\w+)') { $Matches[1] } else { $null }
 
-        # Every variant (1.5.0: CloudRaymarch's VC_FUNNELS): the block as it is, and once more with each
-        # keyword a `#pragma multi_compile __ KEYWORD` line names defined. The bundle route takes them all
-        # from the bundle; this one has to make them.
+        # One choice per line. Independent lines multiply: Medium uses VC_PLUS and VC_CLASSIC
+        # together. A placeholder of underscores selects no define on that line.
         $variants = @("")
-        foreach ($m in [regex]::Matches($text, '#pragma\s+multi_compile\s+__\s+(\w+)')) { $variants += $m.Groups[1].Value }
+        foreach ($m in [regex]::Matches($text, '(?m)^\s*#pragma[ \t]+multi_compile[ \t]+([\w \t]+)')) {
+            $choices = $m.Groups[1].Value.Trim() -split '\s+'
+            $variants = @(foreach ($prefix in $variants) {
+                foreach ($choice in $choices) {
+                    if ($choice -match '^_+$') { $prefix }
+                    elseif ($prefix) { "$prefix.$choice" }
+                    else { $choice }
+                }
+            })
+        }
 
-        foreach ($keyword in $variants) {
-        $suffix = if ($keyword) { ".$keyword" } else { "" }
+        foreach ($variant in $variants) {
+        $suffix = if ($variant) { ".$variant" } else { "" }
         $file = Join-Path $hlsl "$($s.Short).$b$suffix.hlsl"
-        $define = if ($keyword) { @("#define $keyword 1") } else { @() }
+        $define = @(foreach ($keyword in ($variant -split '\.')) { if ($keyword) { "#define $keyword 1" } })
         ($head + $define + ($blocks[$b] | Where-Object { $_ -notmatch '^\s*#pragma\s+(vertex|fragment|target|multi_compile|shader_feature|only_renderers|exclude_renderers)' })) |
             Set-Content -Path $file -Encoding ascii
         foreach ($target in $SourceTargets) {

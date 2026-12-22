@@ -9,6 +9,7 @@
 #   - GameCheck itself reports a missing member, a field of another type, changed parameter names
 #     and a patch that throws, and undoes once.
 #   - Patcher verifies cleanup even when an undo throws or leaves a method patched.
+#   - Settings writes wait for the last successful patch and stop on switch-off.
 #
 #   dotnet build VolumetricClouds/VolumetricClouds.csproj
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\test-gamecheck.ps1 [-Dll <built dll>]
@@ -220,6 +221,23 @@ $vehicle::Finalizer()
 $flag.SetValue($null, $false)
 $vehicle::Prefix()
 Check "a stranded vehicle patch is inert" ($halo::InVehicle -eq 0) ""
+
+# 6. Startup can ask for several writes before CitiesHarmony calls back. The Unity
+# editor covers the watcher itself (Tick uses Unity's native clock).
+$xml = $mod.GetType("VolumetricClouds.SettingsXml", $true)
+$dirty = $xml.GetField("_dirty", [Reflection.BindingFlags]"NonPublic,Static")
+$setOff = $update.GetProperty("Off").GetSetMethod($true)
+Check "settings start read-only before Harmony is ready" $xml::ReadOnly ""
+$xml::SaveNow()
+$xml::Flush()
+Check "startup writes remain pending" ($dirty.GetValue($null)) ""
+$flag.SetValue($null, $true)
+Check "all patches applied permits saving" (-not $xml::ReadOnly) ""
+$setOff.Invoke($null, @($true))
+Check "switch-off blocks writes even before patch cleanup" $xml::ReadOnly ""
+$flag.SetValue($null, $false)
+$setOff.Invoke($null, @($false))
+Check "disabled mod waits for patching again on re-enable" $xml::ReadOnly ""
 
 ""
 if ($failed -gt 0) { "$failed FAILED"; exit 1 } else { "all passed" }

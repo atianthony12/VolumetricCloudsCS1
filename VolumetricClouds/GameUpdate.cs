@@ -167,8 +167,8 @@ namespace VolumetricClouds
         {
             Off = true;
 
-            // Nothing written over the player's settings or profiles: they wait for the fixed version.
-            SettingsXml.ReadOnly = true;
+            // Off makes settings read-only before Shutdown can flush. Stop polling both files too.
+            SettingsXml.Shutdown();
 
             // Our own line, not GameCheck.Summary: that one says the game changed, and since 2026-12-21 a Harmony
             // error switches the mod off too. His call: never blame a game update, name it as a possibility.

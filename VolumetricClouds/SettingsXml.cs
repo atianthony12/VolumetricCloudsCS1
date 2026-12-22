@@ -81,16 +81,17 @@ namespace VolumetricClouds
         private static bool _warnedBrokenSave;
 
         /// <summary>
-        /// This session has read this file, or written it. Until then (it could not be read at
-        /// startup) the next read is the one startup could not make, and its &lt;Profile&gt; is the
-        /// pick it held, not an edit (<see cref="Reload"/>).
+        /// Startup has reconciled the disk file with the live settings. Until the deferred
+        /// save succeeds, a replacement file may still hold the pre-migration profile name.
+        /// Read that name as a pick, never as a request to apply a profile over the file.
         /// </summary>
-        private static bool _readOnce;
+        private static bool _startupComplete;
 
         private static int _savedKey;
         private static bool _replaceFailed;
         private static string _lastSaveError;
         private static GameObject _saver;
+        private static SavedBool _pendingImport;
 
         public static string Path
         {
@@ -139,7 +140,6 @@ namespace VolumetricClouds
         /// <summary>Called once, at the end of Settings.Init, with every setting constructed.</summary>
         public static void Load()
         {
-            StartSaver();
             WarnAboutRowlessSettings();
 
             try
@@ -160,7 +160,7 @@ namespace VolumetricClouds
                     SettingsCatalog.FirstRun();
                     NewDefaultsNotice.AtStartup(false);   // the welcome (1.6.1)
                     SaveNow();
-                    Log.Msg("settings: no settings file yet; created " + Path + " with every default");
+                    Log.Msg("settings: no settings file yet; starting with every default");
                 }
             }
             catch (Exception e)
@@ -194,7 +194,6 @@ namespace VolumetricClouds
                 return;
             }
 
-            _readOnce = true;
             Log.Msg("settings: " + verb + " " + result.Applied + " values from " + file + result.Describe());
             result.LogProblems("settings");
 
@@ -215,7 +214,7 @@ namespace VolumetricClouds
         /// <summary>Every frame, from <see cref="SettingsSaver"/>, at the main menu and in a city.</summary>
         public static void Tick()
         {
-            if (!Settings.IsInitialised)
+            if (ReadOnly || !Settings.IsInitialised)
                 return;
 
             float now = Time.realtimeSinceStartup;
@@ -256,7 +255,7 @@ namespace VolumetricClouds
                 SaveNow();
         }
 
-        /// <summary>From Mod.OnDisabled.</summary>
+        /// <summary>From Mod.OnDisabled or GameUpdate.SwitchOff.</summary>
         public static void Shutdown()
         {
             Flush();
@@ -267,13 +266,13 @@ namespace VolumetricClouds
             _saver = null;
         }
 
-        /// <summary>Starts <see cref="SettingsSaver"/> unless it is running. Safe to call again.</summary>
+        /// <summary>After Harmony succeeds, including on re-enable. Save the final startup values once.</summary>
         public static void StartSaver()
         {
-            // Not while off after a game update (GameUpdate): Load calls this too.
             if (_saver != null || ReadOnly)
                 return;
 
+            Flush();
             _saver = new GameObject("VolumetricCloudsSettings");
             UnityEngine.Object.DontDestroyOnLoad(_saver);
             _saver.AddComponent<SettingsSaver>();
@@ -332,7 +331,8 @@ namespace VolumetricClouds
 
             string error;
             var changed = new List<Row>();
-            ReadResult result = Read(text, out error, null, false, false, changed);
+            bool firstRead = !_startupComplete;
+            ReadResult result = Read(text, out error, null, false, firstRead, changed);
             if (result == null)
             {
                 Live.Broken = true;
@@ -343,23 +343,24 @@ namespace VolumetricClouds
             }
 
             bool wasBroken = Live.Broken;
-            bool firstRead = !_readOnce;
-            _readOnce = true;
+            _startupComplete = true;
             Live.Broken = false;
             _warnedBrokenSave = false;
 
             Log.Msg("settings: " + FileName + " was edited" + (wasBroken ? " and can be read again" : "") +
-                    (firstRead ? " (the first read this session: its <Profile> is only read, as at startup)" : "") + " -- " +
+                    (firstRead ? " (its <Profile> is only read, as at startup)" : "") + " -- " +
                     (changed.Count == 0 ? "no value changed" : changed.Count + " changed: " + result.Changes()) +
                     result.Describe());
             result.LogProblems("settings");
 
-            // The read startup could not make: the file's <Profile> is the pick it held then, not an
-            // edit. Put in, that profile's values would replace the ones just taken -- which are
-            // the whole truth of the sky, the changes never saved in the profile included. So it
-            // is only READ, the way startup reads it.
+            // Recovery after a failed read, or an edit while waiting for Harmony. Applying the
+            // old profile name as a new selection would discard the player's edits.
             if (firstRead)
+            {
                 changed.RemoveAll(IsProfileRow);
+                NewDefaultsNotice.AtStartup(true);
+                SettingsCatalog.ReconcilePreset();
+            }
 
             // As if each row had been moved in the UI, in catalog order -- which puts the quality
             // preset before the three rows it writes, and the picked profile (the last row) after
@@ -367,7 +368,11 @@ namespace VolumetricClouds
             RunAfterChange(changed, "the file");
 
             if (firstRead)
+            {
                 Profiles.Reread();
+                if (NewDefaultsNotice.DefaultsMoved)
+                    Profiles.MoveToTodaysDefaults();
+            }
 
             _savedKey = CurrentKey();
             SettingsCatalog.RefreshAllUIs();
@@ -403,10 +408,13 @@ namespace VolumetricClouds
         // ---- saving ---------------------------------------------------------------------------
 
         /// <summary>
-        /// Never written, settings nor profiles (GameUpdate.Off: the mod switched itself off after a
-        /// game update): the player's values are read, and wait in the files for the fixed version.
+        /// Loading settings can precede even OnEnabled (the options page). Keep startup migration
+        /// in memory until every patch succeeds. A failed or disabled mod never writes either file.
         /// </summary>
-        public static bool ReadOnly;
+        public static bool ReadOnly
+        {
+            get { return GameUpdate.Off || !Patcher.IsPatched; }
+        }
 
         /// <summary>
         /// Writes the file now, if what it would hold differs from what is there. Never a
@@ -414,10 +422,16 @@ namespace VolumetricClouds
         /// </summary>
         public static void SaveNow()
         {
+            if (ReadOnly)
+            {
+                _dirty = true;
+                return;
+            }
+
             _dirty = false;
             _seenStamp = _changeStamp;
 
-            if (Settings.IsInitialised && !ReadOnly)
+            if (Settings.IsInitialised)
                 SaveLive();
         }
 
@@ -441,8 +455,10 @@ namespace VolumetricClouds
                 // (CheckFile, within a second) and this save comes after it -- never write over
                 // an edit unread. (A save and a hand edit inside the same second used to lose the
                 // edit; now the edit wins what it holds, and the rest is saved a second later.)
-                if (Live.DiskText != null && File.Exists(Path) && Live.Moved(new FileInfo(Path)))
+                if (File.Exists(Path) && (Live.DiskText == null || Live.Moved(new FileInfo(Path))))
                 {
+                    // A new file may have appeared while Harmony was pending.
+                    _pendingImport = null;
                     MarkDirty();
                     return;
                 }
@@ -451,12 +467,24 @@ namespace VolumetricClouds
                 _savedKey = CurrentKey();
 
                 if (text == Live.DiskText && File.Exists(Path))
+                {
+                    _startupComplete = true;
                     return;
+                }
 
                 WriteReplacing(Path, text);
                 Live.Remember(text);
-                _readOnce = true;
+                _startupComplete = true;
                 _lastSaveError = null;
+
+                if (_pendingImport != null)
+                {
+                    // Never mark the old file imported before its replacement is on disk.
+                    _pendingImport.value = true;
+                    _pendingImport = null;
+                    GameSettings.SaveAll();
+                    Log.Msg("settings: marked " + CgsName + ".cgs as imported");
+                }
 
                 if (Log.Detailed)
                     Log.Detail("settings: saved " + Path);
@@ -1177,8 +1205,7 @@ namespace VolumetricClouds
                 SettingsCatalog.FirstRun();
                 NewDefaultsNotice.AtStartup(false);   // the welcome (1.6.1)
                 SaveNow();
-                Log.Msg("settings: " + CgsName + ".cgs was imported before, so it is not read again; created " +
-                        Path + " with every default");
+                Log.Msg("settings: " + CgsName + ".cgs was imported before; starting with every default");
                 return true;
             }
 
@@ -1229,23 +1256,11 @@ namespace VolumetricClouds
 
             // An existing player (of 1.0): stamped now.
             NewDefaultsNotice.AtStartup(true);
+            _pendingImport = marker;
             SaveNow();
 
-            // Marked only once the values are safely in the new file: a mark with no file would
-            // mean the defaults on the next start, and the old values never read again.
-            if (!File.Exists(Path))
-            {
-                Log.Warn("settings: took " + imported + " values from " + cgsPath + " but could not write " + Path +
-                         "; the .cgs is left unmarked and will be imported again next time");
-                return true;
-            }
-
-            marker.value = true;
-            GameSettings.SaveAll();
-
-            Log.Msg("settings: imported " + imported + " values from " + cgsPath + " into " + Path +
-                    (renamed.Count > 0 ? " (under new names: " + string.Join(", ", renamed.ToArray()) + ")" : "") +
-                    ". The .cgs stays for older versions of the mod, marked so it is never imported again.");
+            Log.Msg("settings: read " + imported + " values from " + cgsPath +
+                    (renamed.Count > 0 ? " (under new names: " + string.Join(", ", renamed.ToArray()) + ")" : ""));
 
             if (problems.Count > 0)
                 Log.Warn("settings: imported but not as saved -- " + string.Join("; ", problems.ToArray()));
