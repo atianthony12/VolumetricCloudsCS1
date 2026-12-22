@@ -24,7 +24,7 @@
 [*]Thunderstorms move across the map
 [*]Roads get wet, with puddles and spray behind cars
 [*]Optional volumetric fog that can settle in valleys and over water, and glows around city lights
-[*]Rainbows and waterspouts
+[*]Rainbows
 [*]Trees sway more in the wind (experimental, Weather tab)
 [*]BONUS: a fix for the lights in the game (Halos tab)
 [/list]

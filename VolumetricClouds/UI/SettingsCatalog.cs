@@ -1876,23 +1876,6 @@ namespace VolumetricClouds.UI
                 Enabled = () => RainbowsPossible() && Sky.Rainbow.Amount > 0f,
             });
 
-            // 1.5.0 (the author: "leave the chance slider in Now tab"): our small waterspouts, for
-            // every player (Sky.Waterspouts). 100% is real life on a showery coast; 0% none. Now-tab,
-            // so not in a profile. Customisation rows for them would go on the Weather tab (his call),
-            // none yet.
-            Add(new Row
-            {
-                Kind = RowKind.Percent,
-                Panel = PanelPage.Now,
-                Float = Settings.WaterspoutChance,
-                DefaultFloat = Settings.Defaults.WaterspoutChance,
-                Min = 0f, Max = 400f, Step = 5f,
-                Profiled = false,
-                // None under Simpler clouds (its shader has no funnels), nor where the funnels' variant
-                // does not run (Sky.CloudShaders).
-                Enabled = () => WholeShaders() && (CloudShaders.Raymarch == null || CloudShaders.FunnelsDrawn),
-            });
-
             // The quality preset, on the options page and, since 1.7.0, here (the author: "add the Quality settings in the
             // in-game panel, maybe on the Now page?"): the defaults' look follows it, so the change is seen as it is
             // picked. Above the Cloud position heading, which would fold it away. Its tooltip (1.6.1) says what Low leaves

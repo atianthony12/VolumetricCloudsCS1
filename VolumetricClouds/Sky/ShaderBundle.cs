@@ -34,7 +34,6 @@ namespace VolumetricClouds.Sky
         public const string Invisible = "VolumetricClouds/Invisible";
         public const string FogLamps = "VolumetricClouds/FogLamps";
         public const string SkyLayer = "VolumetricClouds/SkyLayer";
-        public const string FunnelDebris = "VolumetricClouds/FunnelDebris";
         public const string WindDebris = "VolumetricClouds/WindDebris";
         public const string WetGround = "VolumetricClouds/WetGround";
         public const string WheelSpray = "VolumetricClouds/WheelSpray";

@@ -187,12 +187,8 @@ namespace VolumetricClouds.Sky
             // A new rain rolls its dice for rainbows (Rainbow Chance).
             Rainbow.Advance();
 
-            // The funnels (1.5.0): our waterspouts formed, moved with their clouds and aged -- after the
-            // wind, the cover and the rain they follow.
-            Funnels.Advance(_field, Time.deltaTime, simulationRate);
-
             // The city's wind (2026-10-30): after everything it follows -- the wind's direction, the
-            // cover, the rain and a waterspout about; then the trees' share of it. Both run only while
+            // cover and the rain; then the trees' share of it. Both run only while
             // needed: the trees' wind on, or (WeatherWind) another mod -- Real Flag -- reading it.
             WeatherWind.Advance(Time.deltaTime, simulationRate);
             TreeShaders.Advance(Time.deltaTime, simulationRate);
@@ -273,9 +269,6 @@ namespace VolumetricClouds.Sky
             // The sound-and-wet-roads patch outlives the city; hand the game its rain back.
             CloudRain.Clear();
             Rainbow.Clear();
-
-            // No waterspout kept for the next city.
-            Funnels.Clear();
 
             // No city, no sky to save: an editor saving a map after this must not write the
             // city's sky into it.

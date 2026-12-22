@@ -13,8 +13,8 @@ namespace VolumetricClouds.Sky
     /// wind / 7.5 m/s with no ceiling, x the row, x up to 2.5 in a gust: a gale at 50% already leaned the
     /// rain 50 degrees and its gusts 70. Now:
     /// - the wind alone gives <see cref="NaturalLean"/>: gentle up to <see cref="Fresh"/> (the strongest
-    ///   wind the weather itself makes is about there), steep only past it -- a gale set on the Now tab or
-    ///   a waterspout about -- and never past <see cref="Steepest"/>;
+    ///   wind the weather itself makes is about there), steep only past it -- a gale set on the Now
+    ///   tab -- and never past <see cref="Steepest"/>;
     /// - the row blends from the curtains' own lean (0%: the streaks as they always fell) to the wind's
     ///   (100%), and past 100% reads the wind as stronger than it is;
     /// - a gust changes it by <see cref="GustShare"/> of itself and swings it <see cref="SwingShare"/> to

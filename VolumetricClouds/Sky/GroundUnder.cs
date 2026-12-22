@@ -5,22 +5,12 @@ using UnityEngine;
 namespace VolumetricClouds.Sky
 {
     /// <summary>
-    /// What the game knows about a spot under a funnel (1.5.0): the height of its ground or water,
-    /// how deep the water is, and what kind of ground it is (<see cref="GroundLook.Classify"/>).
-    /// Read only, main thread, a few times a second at most.
+    /// What the game knows about the ground at a spot: how deep the water over it is, and what kind of
+    /// ground it is (<see cref="GroundLook.Classify"/>). Read only, main thread, once a second at most.
     /// </summary>
     public static class GroundUnder
     {
         private static bool _loggedError;
-
-        /// <summary>The surface at p: the water's when there is water, else the ground's.</summary>
-        public static float Surface(Vector3 p)
-        {
-            if (!Singleton<TerrainManager>.exists)
-                return 0f;
-
-            return Singleton<TerrainManager>.instance.SampleRawHeightSmoothWithWater(p, false, 0f);
-        }
 
         /// <summary>How deep the water over p is, metres (0 on land).</summary>
         public static float WaterDepth(Vector3 p)
@@ -32,7 +22,7 @@ namespace VolumetricClouds.Sky
             return Mathf.Max(0f, terrain.SampleRawHeightSmoothWithWater(p, false, 0f) - terrain.SampleRawHeightSmooth(p));
         }
 
-        /// <summary>A winter map: the game's rain is snow, and so is what a funnel throws up on land.</summary>
+        /// <summary>A winter map: the game's rain is snow, and so is what the wind lifts off the land.</summary>
         public static bool Winter
         {
             get
@@ -82,31 +72,12 @@ namespace VolumetricClouds.Sky
                 if (!_loggedError)
                 {
                     _loggedError = true;
-                    Log.Msg("waterspouts: the ground under one could not be read (" + e.GetType().Name + ": " + e.Message +
+                    Log.Msg("wind debris: the ground could not be read (" + e.GetType().Name + ": " + e.Message +
                             "); dust from now on");
                 }
 
                 return GroundKind.Dust;
             }
-        }
-
-        /// <summary>
-        /// The nearest water to p within <paramref name="reach"/> metres, looked for on rings of eight
-        /// directions; false if none. For the waterspouts that form over land near the shore.
-        /// </summary>
-        public static bool WaterNear(Vector3 p, float reach)
-        {
-            for (float r = reach * 0.25f; r <= reach + 1f; r += reach * 0.25f)
-            {
-                for (int k = 0; k < 8; k++)
-                {
-                    float a = k * (Mathf.PI / 4f);
-                    if (WaterDepth(p + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r)) >= GroundLook.WaterDepth)
-                        return true;
-                }
-            }
-
-            return false;
         }
     }
 }

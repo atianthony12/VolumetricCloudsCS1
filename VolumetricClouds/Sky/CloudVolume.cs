@@ -261,11 +261,6 @@ namespace VolumetricClouds.Sky
         private static readonly int IdBowSun = Shader.PropertyToID("_BowSun");
         private static readonly int IdBowArch = Shader.PropertyToID("_BowArch");
         private static readonly int IdDrawPart = Shader.PropertyToID("_DrawPart");
-        private static readonly int IdFunnelAmbient = Shader.PropertyToID("_FunnelAmbient");
-        private static readonly int IdFunnelSun = Shader.PropertyToID("_FunnelSun");
-
-        /// <summary>The air's shader variant with the funnels in it (1.5.0).</summary>
-        private const string FunnelKeyword = "VC_FUNNELS";
         private static readonly int IdCloudBottom = Shader.PropertyToID("_CloudBottom");
         private static readonly int IdRainAmount = Shader.PropertyToID("_RainAmount");
 
@@ -985,7 +980,6 @@ namespace VolumetricClouds.Sky
             ApplyLighting();
             ApplyDetailLight();
             CloudLightning.ApplyTo(_material);
-            Funnels.ApplyTo(_material);
         }
 
         /// <summary>What the extras' variant was when last logged: -1 never, 0 off, 1 on.</summary>
@@ -1057,11 +1051,10 @@ namespace VolumetricClouds.Sky
             _split = height < bottom - (_split ? SplitLeave : SplitEnter);
 
             // The shader's own tests for its rain, fog and arch, a hair lower, so a rounding can never
-            // leave any of them undrawn. And the waterspouts' funnels (1.5.0).
+            // leave any of them undrawn.
             bool air = (_material.GetFloat(IdRainAmount) > 0.0009f && _material.GetFloat(IdRainShaftDensity) > 0f) ||
                        (_material.GetFloat(IdFogAmount) > 0.0009f && _material.GetFloat(IdFogDensity) > 0f) ||
-                       _material.GetVector(IdBowParams).z > 0.4f ||
-                       Funnels.Count > 0;
+                       _material.GetVector(IdBowParams).z > 0.4f;
 
             _material.renderQueue = _split ? EarlyQueue : LateQueue;
             _material.SetFloat(IdDrawPart, _split || air ? 1f : 0f);
@@ -1092,16 +1085,7 @@ namespace VolumetricClouds.Sky
                     _airMaterial.SetTexture(IdBowTex, _rainbowTable);
 
                 CloudLightning.ApplyTo(_airMaterial);
-                Funnels.ApplyTo(_airMaterial);
                 _airMaterial.SetFloat(IdDrawPart, 2f);
-
-                // The funnels' code is a variant of its own (CloudRaymarch.shader): only while there is
-                // one, so the pass costs what it did on every other frame. After CopyValues, which may
-                // carry the cloud material's keywords over.
-                if (Funnels.Count > 0)
-                    _airMaterial.EnableKeyword(FunnelKeyword);
-                else
-                    _airMaterial.DisableKeyword(FunnelKeyword);
 
                 // The extras' variant as the cloud material has it (ApplyExtras), set here too, not left to CopyValues.
                 if (CloudShaders.PlusOn)
@@ -1119,7 +1103,7 @@ namespace VolumetricClouds.Sky
                 // The queues as the materials hold them, read back: the constants are only what was
                 // asked for (in 1.3.0 this line said 3100 while the air was really at 2520).
                 string where = " (camera " + height.ToString("F0") + " m, cloud base " + bottom.ToString("F0") + " m)";
-                string airAt = "rain, fog, rainbow and funnels a draw of their own at " + _airMaterial.renderQueue +
+                string airAt = "rain, fog and rainbow a draw of their own at " + _airMaterial.renderQueue +
                                ", after the power lines, halos and particles (smoke)";
                 switch (state)
                 {
@@ -1463,23 +1447,17 @@ namespace VolumetricClouds.Sky
             _material.SetVector(IdRainAmbient, AsVector(rainAmbient) * (snow ? 1f : 0.6f));
             // Its sun is the cloud's WITHOUT Light and Shade's sky multiplier (1.5.2): that lifts the clouds
             // to the sky drawn behind them, but the curtains are seen against the city, which is no
-            // brighter for it -- with it they glowed x3-4 brighter than tuned (x3.87 at dusk, 2026-10-30),
-            // as the funnels did (2026-10-19). Without Light and Shade it is 1: the same light. The shader
+            // brighter for it -- with it they glowed x3-4 brighter than tuned (x3.87 at dusk, 2026-10-30).
+            // Without Light and Shade it is 1: the same light. The shader
             // then lets through only the sun the cloud above leaves it (SunShaft).
             Color rainSun = cloudLightSun * (rainLevel * curtainLight);
             _material.SetVector(IdRainSun, AsVector(rainSun) * (snow ? 0.3f : 0.12f));
 
-            // The funnels (1.5.0, FunnelShape.cginc): low down in the air's light as the FOG has it (its
-            // fixed FogLightScale and lean, not the fog's own brightness/tint/colour rows: a funnel is not
-            // fog), turning higher up to the clouds' own light where they meet the base (the shader's
-            // CloudRadiance). The flecks and the water round their foot (FunnelDebris) take the same.
-            // (The clouds' sun -- under Light and Shade's sky x5 and more -- lit them a glowing white, 2026-10-19.)
-            Color funnelAmbient = WithFloor(airLightAmbient * FogLightScale) * 1.3f;
-            Color funnelSun = baseSun * (FogLightScale * 0.7f);
-            _material.SetVector(IdFunnelAmbient, AsVector(funnelAmbient));
-            _material.SetVector(IdFunnelSun, AsVector(funnelSun));
-            Funnels.AirAmbient = funnelAmbient;
-            Funnels.Sun = funnelSun;
+            // What the wind carries (WindDebris) is lit as the FOG is: its fixed FogLightScale and lean, not
+            // the fog's own brightness/tint/colour rows (a leaf is not fog).
+            // (The clouds' sun -- under Light and Shade's sky x5 and more -- lit it a glowing white, 2026-10-19.)
+            AirLight.Ambient = WithFloor(airLightAmbient * FogLightScale) * 1.3f;
+            AirLight.Sun = baseSun * (FogLightScale * 0.7f);
 
             ApplyNight(night, shadeTint);
             ApplySkyGlow(properties);
@@ -1496,7 +1474,7 @@ namespace VolumetricClouds.Sky
             bool shadowMap = Settings.ShadowsCast && sun != null && map != null && map.IsReady && map.Texture != null;
             bool bow = ApplyRainbow(sun, key, cloudSun, shadowMap, sunElevation);
             ApplyShadowLookup(sun, map, shadowMap && CloudShadowMap.Readable(CloudShaderParams.Coverage) &&
-                                        (CloudFog.Active || bow || Funnels.Count > 0 || CloudRain.Active));
+                                        (CloudFog.Active || bow || CloudRain.Active));
 
             if (!_loggedLighting)
             {
@@ -1711,8 +1689,6 @@ namespace VolumetricClouds.Sky
                        " skyLayer=" + (_skyLayer != null ? _skyLayer.Describe() : "none") +
                        " fog=" + (CloudFog.Active ? (CameraInFog() ? "INSIDE" : "on") : "off") +
                        " rainbow=" + (Rainbow.Current > 0f ? (Rainbow.Current * 100f).ToString("F0") + "% " + Rainbow.DescribeArch() : "none") +
-                       // 1.5.0: the waterspouts' funnels in the air pass.
-                       " funnels=" + Funnels.Describe() +
                        " shadows=" + Settings.ShadowsCast +
                        " clouds=" + IsActive);
         }

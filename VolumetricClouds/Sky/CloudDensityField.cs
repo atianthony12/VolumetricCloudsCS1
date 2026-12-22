@@ -767,7 +767,7 @@ namespace VolumetricClouds.Sky
             }
         }
 
-        /// <summary>The same for any softness (GetThresholdAsDrawn's callers: the fog, the halos, the funnels' fog). False when not ready.</summary>
+        /// <summary>The same for any softness (GetThresholdAsDrawn's callers: the fog, the halos). False when not ready.</summary>
         private bool LifeThresholdAs(double clock, float row, float coverage, float softness, out float threshold)
         {
             threshold = 0f;

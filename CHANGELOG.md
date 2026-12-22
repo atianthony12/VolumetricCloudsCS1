@@ -10,9 +10,9 @@ below; the mods list shows it after the mod's name, and the first line of
 Clouds that form and fade, better looking Classic clouds, a soft horizon, defaults that follow the quality preset, sharper
 and steadier clouds on large screens, and fixes for snow, fog, wet roads, lights and Macs. No setting is new; the
 *Quality preset* is now in the in-game panel too. Your changed settings, profiles and saved cities carry over; only *Distant
-clouds* are stored in a new way, and converted for you (see Changed). **If you use the mod's defaults and never changed
-anything, you get the new defaults the first time you start this version** (see Changed). Two looks change for everyone: the
-shape of the Classic clouds (one slider for it is gone, see Changed), and the clouds near the horizon.
+clouds* are stored in a new way, and converted for you (see Changed). Waterspouts are gone (see Removed). **If you use the mod's defaults and never
+changed anything, you get the new defaults the first time you start this version** (see Changed). Two looks change for
+everyone: the shape of the Classic clouds (one slider for it is gone, see Changed), and the clouds near the horizon.
 
 ### Added
 
@@ -113,6 +113,13 @@ shape of the Classic clouds (one slider for it is gone, see Changed), and the cl
 - The mod's own work on the processor is a little lighter. Until now every version went out without the compiler's
   optimizations; they are on from this version. Nothing looks different, and settings, profiles and the sky saved in
   your cities stay exactly the same. Thanks to [thedevdavid](https://github.com/thedevdavid) for finding it.
+
+### Removed
+
+- Waterspouts, and *Waterspout chance* on the Now tab. The small funnels under clouds over the sea were only to look at,
+  few players ever noticed them, and the mod had to check extra code for them each time a city loads. Nothing else changes:
+  the value in `VolumetricClouds.xml` is ignored, and your other settings, profiles and saved cities load as before. The
+  tornadoes of the Natural Disasters DLC are the game's own and stay as they are.
 
 ### Fixed
 

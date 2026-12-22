@@ -16,7 +16,7 @@ namespace VolumetricClouds.Sky
     /// when a program is first DRAWN, and a program it refuses is skipped there, silently. So each shader
     /// is drawn once into a tiny target with _VCProbe on (the fragment writes one known colour; a uniform,
     /// so the whole program is built and run) and read back: the colour there = the driver runs it.
-    /// The waterspouts' variant (VC_FUNNELS) too: if only that one fails, the waterspouts stay away.
+    /// (The shader still has the waterspouts' variant, VC_FUNNELS: nothing asks for it since 1.7.0, so it is not checked.)
     ///
     /// A CONTROL draw first, the same way with Unity's own copy: if even that does not read back (a
     /// readback this machine cannot do), nothing is concluded and the whole shaders are drawn, exactly as
@@ -28,17 +28,13 @@ namespace VolumetricClouds.Sky
     ///
     /// While the light pair is drawn every feature it leaves out is switched off at its one source
     /// (<see cref="Lite"/>: CloudStyle.SoftDrawn / MixedWanted, CloudShaderParams.CurvedStrength,
-    /// CloudVolume's Smoother clouds, CloudFog's valleys and water, Waterspouts.Chance,
-    /// BoltMap), so the light shader is never handed what it cannot draw and the settings themselves
+    /// CloudVolume's Smoother clouds, CloudFog's valleys and water, BoltMap), so the light shader is never handed what it cannot draw and the settings themselves
     /// stay as the player set them (invariant 15): the next city with the whole shaders has them all.
     /// </remarks>
     public static class CloudShaders
     {
         public const string RaymarchLite = "VolumetricClouds/CloudRaymarchLite";
         public const string ShadowMapLite = "VolumetricClouds/CloudShadowMapLite";
-
-        /// <summary>The waterspouts' variant of the whole cloud shader.</summary>
-        private const string FunnelsKeyword = "VC_FUNNELS";
 
         /// <summary>
         /// The extras' variant of the whole cloud shader (CloudRaymarch.shader, VC_PLUS): the code only a
@@ -47,9 +43,6 @@ namespace VolumetricClouds.Sky
         /// changed no pixel).
         /// </summary>
         public const string PlusKeyword = "VC_PLUS";
-
-        /// <summary>The extras' variant with the waterspouts' (both keywords), probed as its own program.</summary>
-        private const string PlusFunnelsKeywords = PlusKeyword + " " + FunnelsKeyword;
 
         /// <summary>What the probe's fragment writes (CloudRaymarchPass PROBE_COLOUR, CloudShadowMapPass).</summary>
         private static readonly Color ProbeColour = new Color(0.25f, 0.5f, 0.75f, 1f);
@@ -70,19 +63,15 @@ namespace VolumetricClouds.Sky
         /// <summary>This city's shadow-map shader; null: no cloud shadows (CloudShadowMap.TryCreate).</summary>
         public static Shader ShadowMap { get; private set; }
 
-        /// <summary>The whole cloud shader's waterspouts variant runs here (false under the light one: it has none).</summary>
-        public static bool FunnelsDrawn { get; private set; }
-
         /// <summary>
-        /// Both of the whole cloud shader's extras variants (VC_PLUS, with and without the waterspouts') run
-        /// here, and the whole shadow map's (when there are cloud shadows: its density is the clouds', so Softer
-        /// cumulus's code is in it too): probed at every city load whatever the settings say, since a profile pick can turn an extra on
-        /// mid-city. False under the light shader (it has none) and when either does not draw: then the extras
+        /// The whole cloud shader's extras variant (VC_PLUS) runs here, and the whole shadow map's (when there are cloud
+        /// shadows: its density is the clouds', so Softer cumulus's code is in it too): probed at every city load whatever
+        /// the settings say, since a profile pick can turn an extra on mid-city. False under the light shader (it has none) and when either does not draw: then the extras
         /// stand down (<see cref="PlusOn"/> stays false, each extra behaves as off) and the lean variant draws.
         /// </summary>
         public static bool PlusDrawn { get; private set; }
 
-        /// <summary>The Classic style's own program (1.7.0): see CloudRaymarch.shader. With the other two keywords or without.</summary>
+        /// <summary>The Classic style's own program (1.7.0): see CloudRaymarch.shader. With the extras' keyword or without.</summary>
         public const string ClassicKeyword = "VC_CLASSIC";
 
         /// <summary>
@@ -101,7 +90,6 @@ namespace VolumetricClouds.Sky
         {
             string key = ClassicKeyword + suffix;
             return Runs(ShaderBundle.Raymarch, key) &&
-                   (!FunnelsDrawn || Runs(ShaderBundle.Raymarch, key + " " + FunnelsKeyword)) &&
                    (shadowName == null || Runs(shadowName, key)) &&
                    Runs(ShaderBundle.ColumnMap, key);
         }
@@ -254,7 +242,6 @@ namespace VolumetricClouds.Sky
             Lite = false;
             Raymarch = null;
             ShadowMap = null;
-            FunnelsDrawn = false;
             PlusDrawn = false;
             ClassicDrawn = false;
             Reason = null;
@@ -300,7 +287,6 @@ namespace VolumetricClouds.Sky
                 Log.Error("cloud shaders: choosing threw; the whole shaders, unchecked.", e);
                 Raymarch = ShaderBundle.Get(ShaderBundle.Raymarch);
                 ShadowMap = Raymarch != null ? ShaderBundle.Get(ShaderBundle.ShadowMap) : null;
-                FunnelsDrawn = Raymarch != null;
                 // Unchecked, the extras stand down: the lean variant is the one every whole-shader city drew before them.
                 PlusDrawn = false;
                 ClassicDrawn = false;
@@ -315,7 +301,6 @@ namespace VolumetricClouds.Sky
             Lite = false;
             Raymarch = null;
             ShadowMap = null;
-            FunnelsDrawn = false;
             PlusDrawn = false;
             ClassicDrawn = false;
             Reason = null;
@@ -327,10 +312,9 @@ namespace VolumetricClouds.Sky
         {
             Raymarch = ShaderBundle.Get(ShaderBundle.Raymarch);
             ShadowMap = shadowName != null ? ShaderBundle.Get(shadowName) : null;
-            FunnelsDrawn = Runs(ShaderBundle.Raymarch, FunnelsKeyword);
-            // The extras' two variants, whatever the settings ask now (a profile pick can ask mid-city), and the shadow
+            // The extras' variant, whatever the settings ask now (a profile pick can ask mid-city), and the shadow
             // map's (its density is the clouds': invariant 1) when there are cloud shadows here.
-            PlusDrawn = Runs(ShaderBundle.Raymarch, PlusKeyword) && Runs(ShaderBundle.Raymarch, PlusFunnelsKeywords) &&
+            PlusDrawn = Runs(ShaderBundle.Raymarch, PlusKeyword) &&
                         (shadowName == null || Runs(shadowName, PlusKeyword));
             ClassicDrawn = ClassicRuns(shadowName, "") && (!PlusDrawn || ClassicRuns(shadowName, " " + PlusKeyword));
             Log.Msg(ClassicDrawn ? "cloud shaders: the Classic style's own programs run here"
@@ -338,12 +322,9 @@ namespace VolumetricClouds.Sky
             Reason = reason;
             Log.Msg("cloud shaders: the whole ones (" + reason + ")" +
                     (ShadowMap == null ? "; no cloud shadows" : "") +
-                    (FunnelsDrawn ? "" : "; the waterspouts' variant does not run here (" + Describe(ShaderBundle.Raymarch, FunnelsKeyword) +
-                                         "): no waterspouts") +
                     ProbeNote());
             if (!PlusDrawn)
-                Log.Msg("cloud shaders: the extras' variant does not run here (" + Describe(ShaderBundle.Raymarch, PlusKeyword) + ", " +
-                        Describe(ShaderBundle.Raymarch, PlusFunnelsKeywords) +
+                Log.Msg("cloud shaders: the extras' variant does not run here (" + Describe(ShaderBundle.Raymarch, PlusKeyword) +
                         (shadowName != null ? ", " + Describe(shadowName, PlusKeyword) : "") + "): the extras stand down -- the light inside the " +
                         "clouds is drawn as at 100% whatever it is set to, Softer cumulus as at 0% and the Classic layer in its older shape");
             return Raymarch != null;
@@ -357,7 +338,7 @@ namespace VolumetricClouds.Sky
             ShadowMap = Runs(ShadowMapLite) ? ShaderBundle.Get(ShadowMapLite) : null;
             Reason = reason;
             Log.Msg("cloud shaders: SIMPLER CLOUDS (" + reason + "): no Soft, Mixed or Auto style (drawn Classic), Curved clouds, " +
-                    "Smoother clouds, the cloud extras, fog in valleys or over water, waterspouts, painted sky or bolt map" +
+                    "Smoother clouds, the cloud extras, fog in valleys or over water, painted sky or bolt map" +
                     (ShadowMap == null ? "; no cloud shadows (" + Describe(ShadowMapLite) + ")" : "") + ProbeNote());
             return Raymarch != null;
         }
@@ -429,7 +410,7 @@ namespace VolumetricClouds.Sky
             try
             {
                 material.SetFloat(IdProbe, 1f);
-                // One keyword, or several separated by spaces (the extras' variant with the waterspouts').
+                // One keyword, or several separated by spaces (the Classic style's with the extras').
                 if (keyword != null)
                     foreach (string one in keyword.Split(' '))
                         material.EnableKeyword(one);

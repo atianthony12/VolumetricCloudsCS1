@@ -26,6 +26,10 @@
 [*]Thunderstorms on Macs with Apple Silicon no longer stutter now and then: the map lightning keeps of the clouds is now updated in the background. Thanks to [url=https://github.com/thedevdavid]thedevdavid[/url] for the fix.
 [*]The mod's own work on the processor is a little lighter. Thanks to [url=https://github.com/thedevdavid]thedevdavid[/url] for finding why.
 [/list]
+[b]Removed[/b]
+[list]
+[*]Waterspouts, and their [i]Waterspout chance[/i] slider. They were only to look at, and few players noticed them.
+[/list]
 [b]Fixed[/b]
 [list]
 [*]The in-game panel can no longer get lost above the top of the screen. A tab too tall for the screen now scrolls.

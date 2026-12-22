@@ -31,8 +31,8 @@ you build.
   glowing sunsets and your own cloud colors. Optional distant clouds and clouds curving down to the
   horizon.
 - **Weather**: follows the game's weather, or set it yourself. Rain falls from the clouds that are
-  raining, and its sound and the wet roads follow the showers (snow on winter maps). Lightning,
-  rainbows and waterspouts.
+  raining, and its sound and the wet roads follow the showers (snow on winter maps). Lightning
+  and rainbows.
 - **Fog** (optional): volumetric fog that changes with the weather, lifts in the morning, fills
   valleys and drifts in from the sea.
 - **Extras** (optional): smaller light halos at night, trees that move in the wind.

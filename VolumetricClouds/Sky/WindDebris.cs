@@ -9,7 +9,7 @@ namespace VolumetricClouds.Sky
     /// What a strong wind carries near the camera (2026-10-30; the author: "I still don't see leaves
     /// flying around if wind is too strong, dust kicking a bit"): leaves torn off the trees and blown
     /// out of the woods, and dust -- blowing snow on a winter map -- lifted off dry open ground. Two
-    /// draws of WindDebris.shader, after the air like the waterspouts' flecks (FunnelDebris); the
+    /// draws of WindDebris.shader, after the air; the
     /// shader flies every particle from a seed, on the trees' own wind (TreeShaders: its strength,
     /// direction and clock), so they go the way the trees bend. Only while the trees carry VW's wind.
     /// The game's data is read into a small map round the point the camera looks at, once a second:
@@ -193,9 +193,9 @@ namespace VolumetricClouds.Sky
                                         _mapZ0 * CellSize - TreeManager.TREEGRID_RESOLUTION * 0.5f * CellSize,
                                         1f / (MapCells * CellSize), 0f);
             // The leaves and the dust travel at the gusts' speed (the trees' wind's), the dust a little faster.
-            float fog = FunnelDebris.FogInFront((focus - _camera.transform.position).magnitude);
-            Vector4 ambient = AsVector(Funnels.AirAmbient);
-            Vector4 sun = AsVector(Funnels.Sun);
+            float fog = AirLight.FogInFront((focus - _camera.transform.position).magnitude);
+            Vector4 ambient = AsVector(AirLight.Ambient);
+            Vector4 sun = AsVector(AirLight.Sun);
 
             if (leaves > 0.005f)
             {
@@ -397,7 +397,7 @@ namespace VolumetricClouds.Sky
             return new Vector4(c.r, c.g, c.b, 0f);
         }
 
-        /// <summary>Seeds, not positions (as FunnelDebris's flecks): POSITION and TEXCOORD1 random 0..1, TEXCOORD0 the corner.</summary>
+        /// <summary>Seeds, not positions: POSITION and TEXCOORD1 random 0..1, TEXCOORD0 the corner.</summary>
         private static Mesh BuildSeeds(int count, int seed, string name)
         {
             System.Random random = new System.Random(seed);

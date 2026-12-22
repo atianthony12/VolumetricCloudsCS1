@@ -39,7 +39,6 @@ namespace VolumetricClouds.Sky
         private static TreeWind.Motion _motion;
         private static TreeWind.Globals _globals;
         private static float _angle;
-        private static float _storm;
         private static bool _started;
         private static bool _advanced;
         private static bool _asked;
@@ -136,10 +135,13 @@ namespace VolumetricClouds.Sky
             get { return _wind.Gusts; }
         }
 
-        /// <summary>A waterspout about, eased over 20 s (0..1): part of the wind.</summary>
+        /// <summary>
+        /// A storm in the wind beside the rain, 0..1: a waterspout about until 1.7.0, 0 since they went. Stays for
+        /// the mods that read it.
+        /// </summary>
         public static float Storm
         {
-            get { return _storm; }
+            get { return 0f; }
         }
 
         /// <summary>The gusts' clock and drift, which the trees' shaders and the leaves run on.</summary>
@@ -161,8 +163,8 @@ namespace VolumetricClouds.Sky
         }
 
         /// <summary>
-        /// Once a frame from CloudLighting, after the wind's direction, the cover, the rain and the
-        /// funnels. Simulation time: paused, the wind holds and the gusts stand still.
+        /// Once a frame from CloudLighting, after the wind's direction, the cover and the
+        /// rain. Simulation time: paused, the wind holds and the gusts stand still.
         /// </summary>
         public static void Advance(float deltaTime, float simulationRate)
         {
@@ -175,12 +177,10 @@ namespace VolumetricClouds.Sky
                 return;
             }
 
-            float storm = Funnels.Count > 0 ? 1f : 0f;
-            _storm = _started ? Mathf.MoveTowards(_storm, storm, deltaTime / 20f) : storm;
             Overridden = Settings.WindOverride != null && Settings.WindOverride.value;
             TreeWind.Wind target = TreeWind.Compute(1f, Value(Settings.TreeGusts, Settings.Defaults.TreeGusts), 1f,
                                                     Value(Settings.TreeStorms, Settings.Defaults.TreeStorms),
-                                                    CloudWeather.Coverage, CloudWeather.Rain, _storm,
+                                                    CloudWeather.Coverage, CloudWeather.Rain, Storm,
                                                     Overridden ? Value(Settings.WindStrength, Settings.Defaults.WindStrength) : -1f);
 
             // The wind follows a change over a few seconds of simulation; when the game's swings round,

@@ -1001,10 +1001,12 @@ namespace VolumetricClouds
         /// real life"). Not carried over.
         /// 2026-12-22: "ClassicShape", Natural Classic clouds (1.6.0 to 1.6.1): the Classic layer has that shape at 100% for
         /// everyone now, wherever the extras draw (the author's call; Sky.CloudStyle.ClassicShapeNow). Not carried over.
+        /// 2026-12-22: "WaterspoutChance" (1.5.0 to 1.6.1): the waterspouts went, with their row. Not carried over.
         /// </summary>
         internal static readonly HashSet<string> Retired = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "ClassicShape",
+            "WaterspoutChance",
             "ShowInUnifiedUI",
             "CloudsFormAndFade",
             "CloudsToHorizon",

@@ -69,8 +69,6 @@ namespace VolumetricClouds
                         " rain=" + On(Settings.RainEnabled, true) +
                         " lightning=" + On(Settings.LightningEnabled, true) +
                         " rainbows=" + Sky.Rainbow.Describe() +
-                        // 1.5.0: our waterspouts.
-                        " waterspoutChance=" + Percent(Settings.WaterspoutChance, Settings.Defaults.WaterspoutChance) +
                         " style=" + Sky.CloudStyle.Describe() +
                         " detail=" + Sky.CloudDetail.Describe() +
                         // The slider as set; over 100% it brings in the light through the clouds (2026-11).
@@ -88,7 +86,6 @@ namespace VolumetricClouds
                         " simplerClouds=" + On(Settings.SimplerClouds, Settings.Defaults.SimplerClouds) +
                         " cloudShaders=" + (Sky.CloudShaders.Lite ? "simpler" : "whole") +
                         (Sky.CloudShaders.ShadowMap == null ? "/no-shadows" : "") +
-                        (Sky.CloudShaders.FunnelsDrawn || Sky.CloudShaders.Lite ? "" : "/no-funnels") +
                         " fragments=" + Sky.CloudFragments.Describe() +
                         // 1.5.0: distant clouds (dynamic, or cirrus/sheep/far/layers by hand).
                         " dynamicDistantClouds=" + On(Settings.DynamicDistantClouds, Settings.Defaults.DynamicDistantClouds) +

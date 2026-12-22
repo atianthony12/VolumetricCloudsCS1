@@ -10,7 +10,7 @@ namespace VolumetricClouds.Sky
     /// </summary>
     /// <remarks>
     /// The wind is in "breezes": 1 = a breezy fair day. It grows with the cloud cover, the rain and a
-    /// storm (a waterspout about), each part scaled by the rows -- or it is the Now tab's override. The
+    /// storm (0 since 1.7.0: it was a waterspout about), each part scaled by the rows -- or it is the Now tab's override. The
     /// lean at the crown is <see cref="LeanPerBreeze"/> x speed^1.5 radians (2 deg at 1, 5.7 at 2, 10.4
     /// at 3); the gusts swing it by +- their strength where they pass, drifting downwind at 4 + 6 x speed
     /// m/s; each tree sways round its lean (<see cref="SwayShare"/>, x 0.5 in a lull to 1.5 in a gust) on
@@ -68,7 +68,7 @@ namespace VolumetricClouds.Sky
         /// <summary>
         /// The wind from the weather. <paramref name="strength"/>, <paramref name="gusts"/>,
         /// <paramref name="flutter"/>, <paramref name="storms"/>: the rows (1 = 100%); cover, rain 0..1;
-        /// storm 0..1 (a waterspout about); <paramref name="overrideBreezes"/>: the Now tab's wind in
+        /// storm 0..1 (0 since 1.7.0); <paramref name="overrideBreezes"/>: the Now tab's wind in
         /// breezes in place of the weather's, or negative for none (the rows still scale it).
         /// </summary>
         public static Wind Compute(float strength, float gusts, float flutter, float storms, float cover, float rain, float storm, float overrideBreezes)
