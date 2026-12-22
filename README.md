@@ -59,7 +59,7 @@ name, as plain XML files that are easy to share.
 
 Graphics options are in Options → Volumetric Weather: a **Quality preset** (Low, Medium, High or
 Custom), **Smoother clouds**, and **Simpler clouds** for older graphics cards, which the mod also
-switches to by itself when it needs to. Classic is the cheapest cloud style, and the fog is off by
+switches to by itself when it needs to. The quality preset is on the panel's **Now** tab too. Classic is the cheapest cloud style, and the fog is off by
 default.
 
 ## Compatibility

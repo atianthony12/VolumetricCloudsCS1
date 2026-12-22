@@ -1,7 +1,7 @@
 # Offline checks of UI/QualityChoice.cs -- the quality preset a NEW install starts on (2026-11-18): Medium,
 # Low where the game's graphics options were lowered or the card has under 4 GB, never High on its own --
-# and of UI/NoticeRule.cs, which decides whether an existing player is shown the new-defaults notice, or a new
-# install the welcome (1.6.1).
+# and of UI/NoticeRule.cs, which decides whether a new install is shown the welcome (1.6.1); an existing
+# player is shown nothing (1.7.0).
 # Both have no Unity dependency, so the SOURCES are compiled directly.
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\test-quality.ps1
@@ -121,19 +121,21 @@ Check "Custom (and an unknown value): the ones in force, the lighter with none" 
 "=== NoticeRule ==="
 $rule = [VolumetricClouds.UI.NoticeRule]
 $none = [VolumetricClouds.UI.NoticeRule+Kind]::None
-$existing = [VolumetricClouds.UI.NoticeRule+Kind]::Existing
 $welcome = [VolumetricClouds.UI.NoticeRule+Kind]::Welcome
 Check "a new install (no file): the welcome (1.6.1)" ($rule::Decide($false, "") -eq $welcome)
 Check "a new install that has not answered it yet (stamped '$($rule::NewInstall)'): the welcome again" ($rule::Decide($true, $rule::NewInstall) -eq $welcome)
 Check "that stamp read whatever its case and spaces" ($rule::Decide($true, " New Install ") -eq $welcome)
-Check "the stamp is no version (an older version reads it as none)" ($null -eq $rule::Parse($rule::NewInstall))
-Check "a file from before stamps (no ModVersion): the notice" ($rule::Decide($true, "") -eq $existing)
-Check "a file stamped 1.5.3 (older than the defaults' version): the notice" ($rule::Decide($true, "1.5.3") -eq $existing)
-Check "a file stamped $($rule::DefaultsChangedIn): nothing" ($rule::Decide($true, $rule::DefaultsChangedIn) -eq $none)
-Check "files stamped 1.6.0 and 1.6.1 (before the defaults followed the quality preset): the notice" (($rule::Decide($true, "1.6.0") -eq $existing) -and ($rule::Decide($true, "1.6.1") -eq $existing))
-Check "a file stamped later (1.7.1, 1.8.0): nothing" (($rule::Decide($true, "1.7.1") -eq $none) -and ($rule::Decide($true, "1.8.0") -eq $none))
-Check "an unreadable stamp: read as before stamps, the notice" ($rule::Decide($true, "abc") -eq $existing)
-Check "a stamp with spaces: read" (($rule::Decide($true, " " + $rule::DefaultsChangedIn + " ") -eq $none) -and ($rule::Decide($true, " 1.6.0 ") -eq $existing))
+foreach ($stamp in "", "abc", "1.5.3", "1.6.0", "1.6.1", " 1.6.1 ", "1.7.0", "1.8.0") {
+    Check "an existing player's file stamped '$stamp': nothing" ($rule::Decide($true, $stamp) -eq $none)
+}
+Check "an existing player's file with no stamp at all: nothing" ($rule::Decide($true, $null) -eq $none)
+foreach ($stamp in "", "abc", $rule::NewInstall, "1.5.3", "1.6.0", "1.6.1", " 1.6.1 ") {
+    Check "a file stamped '$stamp': from before the defaults moved" ($rule::DefaultsMoved($stamp))
+}
+Check "a file with no stamp at all: from before the defaults moved" ($rule::DefaultsMoved($null))
+foreach ($stamp in "1.7.0", " 1.7.0 ", "1.7.1", "1.8.0", "2.0.0") {
+    Check "a file stamped '$stamp': its defaults never move again" (-not $rule::DefaultsMoved($stamp))
+}
 
 ""
 if ($failed -eq 0) { "ALL CHECKS PASSED" } else { "$failed CHECK(S) FAILED"; exit 1 }

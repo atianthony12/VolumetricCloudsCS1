@@ -121,8 +121,8 @@ namespace VolumetricClouds
         public static StringSetting CurrentProfile { get; private set; }
 
         /// <summary>
-        /// (2026-11-18) The mod's version that last ran with this settings file and had its news shown
-        /// (UI.NoticeRule, UI.NewDefaultsNotice). Never part of a profile, never reset.
+        /// (2026-11-18) The mod's version that last ran with this settings file; a new install's says so until its
+        /// welcome is answered (UI.NoticeRule, UI.NewDefaultsNotice). Never part of a profile, never reset.
         /// </summary>
         public static StringSetting ModVersion { get; private set; }
 
@@ -1480,9 +1480,8 @@ namespace VolumetricClouds
             public const float HaloFlareSizeVehicles = 0.6f;
 
             /// <summary>
-            /// The mod's version that last ran with this settings file AND had its news shown (2026-11-18,
-            /// UI.NewDefaultsNotice): empty in every file written before it, which is how an existing
-            /// player is told apart from a new install.
+            /// The mod's version that last ran with this settings file (2026-11-18, UI.NoticeRule): empty in every file
+            /// written before it.
             /// </summary>
             public const string ModVersion = "";
 

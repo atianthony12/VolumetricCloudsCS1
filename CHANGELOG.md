@@ -8,10 +8,11 @@ below; the mods list shows it after the mod's name, and the first line of
 ## 1.7.0 — unreleased
 
 Clouds that form and fade, better looking Classic clouds, a soft horizon, defaults that follow the quality preset, sharper
-and steadier clouds on large screens, and fixes for snow, fog, wet roads, lights and Macs. No setting is added to the panel
-or the options page. Your settings, profiles and saved cities carry over; only *Distant clouds* are stored in a new way, and
-converted for you (see Changed). Two looks change for existing players without them changing a setting: the shape of the
-Classic clouds (one slider for it is gone, see Changed), and the clouds near the horizon.
+and steadier clouds on large screens, and fixes for snow, fog, wet roads, lights and Macs. No setting is new; the
+*Quality preset* is now in the in-game panel too. Your changed settings, profiles and saved cities carry over; only *Distant
+clouds* are stored in a new way, and converted for you (see Changed). **If you use the mod's defaults and never changed
+anything, you get the new defaults the first time you start this version** (see Changed). Two looks change for everyone: the
+shape of the Classic clouds (one slider for it is gone, see Changed), and the clouds near the horizon.
 
 ### Added
 
@@ -48,14 +49,21 @@ Classic clouds (one slider for it is gone, see Changed), and the clouds near the
   Classic clouds); High uses the more detailed ones (until now *(new defaults)*). The profile list shows one *(mod
   defaults)* entry in place of those two. Picking another preset changes the look too, but only while *(mod defaults)* is
   picked with nothing changed: your own profiles and unsaved changes stay as they are.
-  The update itself changes no setting. The first time you open the panel, a message offers the defaults of your preset, and
-  saves what you have first if it is not saved; it is not shown if you are already on them. New installs and *Reset all* get
-  the defaults of the preset picked for the computer (Low or Medium), and the welcome message offers High.
+  New installs and *Reset all* get the defaults of the preset picked for the computer (Low or Medium), and the welcome
+  message offers High.
+- **Players on the mod's defaults move to the new ones**, once, the first time this version starts: only if the sky is still
+  exactly 1.6.1's *(new defaults)* or *(old defaults)*, with nothing changed. You get the ones for your *Quality preset*, so on
+  Low and Medium the more detailed clouds of *(new defaults)* become Classic clouds; pick High to have them back. On *Custom*
+  you keep the kind of clouds you have, with the new values. Your own profiles, and a sky with any change of yours, stay
+  exactly as they are.
+- The *Quality preset* is also on the *Now* tab of the in-game panel, so you see the change as you pick it. It is the same
+  setting as on the options page, where *Custom* still shows the settings behind it.
+- The one-time message offering existing players the new defaults is gone, now that there is one set of *(mod defaults)*.
+  The welcome message for new installs stays, with shorter text.
 - The defaults for High no longer curve the clouds under an overcast sky (*Curved clouds* was 150% there): the soft horizon
   takes its place. A sky that has *Curved clouds* on keeps them.
-- New default values, for new installs, *Reset all* and everyone who picks *(mod defaults)* or says yes to the message. Your
-  own settings keep their values, also when you never changed any. If you said no to the message and want them later, switch
-  *Quality preset* to High (from High: to Medium) and back:
+- New default values, for new installs, *Reset all*, everyone who picks *(mod defaults)* and players who never changed the
+  defaults (see above):
   - Clouds are brighter in clear and partly cloudy weather. *Cloud brightness* under a clear sky is 275% by day and 200% at sunset
     on Low and Medium (150% before), and 240% by day on High (205% before). The values for an overcast sky are the same.
   - On Low and Medium the clouds are higher and thicker: 1300 m up and 700 m thick, as on High (750 m and 400 m before).
@@ -67,8 +75,7 @@ Classic clouds (one slider for it is gone, see Changed), and the clouds near the
   brightness of the clouds, rain and fog, and for the light halos. The cloud style still follows the *Quality preset*: Classic
   clouds on Low and Medium, the more detailed ones on High. It is checked when a city loads, and the defaults go back to the
   usual ones when Light and Shade, or its sky, is off. Only *(mod defaults)* with nothing changed follow along: your own
-  profiles (a "Light and Shade" profile too), unsaved changes, and defaults you still have from before this update stay as
-  they are. Without Light and Shade nothing changes.
+  profiles (a "Light and Shade" profile too) and unsaved changes stay as they are. Without Light and Shade nothing changes.
 - *Dynamic distant clouds* shows distant clouds more often: about two thirds of the time in fair weather, instead of a
   third, with shorter waits between them. Everyone who has it on sees this.
 - *Ignore the game's weather* on the Now tab is now called *Override cloud cover*: it only sets how cloudy the sky

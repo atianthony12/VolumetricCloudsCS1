@@ -171,6 +171,10 @@ namespace VolumetricClouds
             // The picked profile's file, READ (never applied): does the sky still match it?
             Profiles.Startup();
 
+            // The first start after the defaults moved (1.7.0): a sky still on the ones before gets today's.
+            if (NewDefaultsNotice.DefaultsMoved)
+                Profiles.MoveToTodaysDefaults();
+
             _savedKey = CurrentKey();
         }
 
@@ -194,7 +198,7 @@ namespace VolumetricClouds
             Log.Msg("settings: " + verb + " " + result.Applied + " values from " + file + result.Describe());
             result.LogProblems("settings");
 
-            // An existing player: shown the new defaults once (UI.NewDefaultsNotice), or stamped now.
+            // An existing player: stamped now, or the welcome not answered yet (UI.NewDefaultsNotice).
             NewDefaultsNotice.AtStartup(true);
 
             // A file from before the presets set the clouds' drawing size (1.6.1): the preset's size, or Custom
@@ -1221,7 +1225,7 @@ namespace VolumetricClouds
                 _loading = false;
             }
 
-            // An existing player (of 1.0): shown the new defaults once.
+            // An existing player (of 1.0): stamped now.
             NewDefaultsNotice.AtStartup(true);
             SaveNow();
 

@@ -154,11 +154,35 @@ namespace VolumetricClouds
         }
 
         /// <summary>
+        /// The first start after the defaults moved (SettingsXml.Load, UI.NoticeRule.DefaultsMoved): a sky that is still the mod
+        /// defaults of the version before, with nothing changed, gets the ones the quality preset goes with now (the author:
+        /// "move them to the new defaults, since (new defaults) is just (mod defaults) now"; Custom: today's of the pick in
+        /// force). A saved profile, unsaved changes and a sky in no profile stay as they are. Never throws.
+        /// </summary>
+        internal static void MoveToTodaysDefaults()
+        {
+            try
+            {
+                if (_builtIn == null || HasUnsavedChanges)
+                {
+                    Log.Msg("defaults: the first start since they moved; the look is left as it is (" +
+                            (_builtIn == null ? "the sky is not the mod defaults" : "the mod defaults have unsaved changes") + ")");
+                    return;
+                }
+
+                SelectBuiltIn(DefaultsNow, "the mod defaults moved in " + UI.NoticeRule.DefaultsMovedIn);
+            }
+            catch (Exception e)
+            {
+                Log.Error("defaults: moving to today's failed; the sky is left as it is", e);
+            }
+        }
+
+        /// <summary>
         /// A city loaded (Loader): the mod defaults follow whether Light and Shade draws its sky, only from a sky that is a
         /// built-in profile's with nothing changed. A saved profile, unsaved changes and a sky in no profile stay as they are
         /// (the author: "let them keep their profile, only the mod defaults are affected"), and so does a sky still as the
-        /// defaults were before 1.7.0 (<see cref="KeepMoved"/>): the update's message offers it today's. The cloud style is the
-        /// pick's, so it stays too. Never throws.
+        /// defaults were before 1.7.0 (<see cref="KeepMoved"/>). The cloud style is the pick's, so it stays too. Never throws.
         /// </summary>
         internal static void FollowLightAndShade(bool drawn, string why)
         {
@@ -186,12 +210,6 @@ namespace VolumetricClouds
             {
                 Log.Error("defaults: following Light and Shade failed; the sky is left as it is", e);
             }
-        }
-
-        /// <summary>The sky is exactly what the built-in profile <paramref name="builtIn"/> holds now.</summary>
-        public static bool SkyIs(string builtIn)
-        {
-            return SameValues(SettingsXml.ProfileValues(), ValuesOf(builtIn, LightAndShadeNow));
         }
 
         /// <summary>

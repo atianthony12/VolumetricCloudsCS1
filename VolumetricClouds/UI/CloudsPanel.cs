@@ -20,7 +20,7 @@ namespace VolumetricClouds.UI
     /// folding. (A third, Rendering, went in
     /// 1.3.0: its rows are on the options page.) The mod itself and what the computer can
     /// afford (quality, language, key, button, diagnostics, the resets) are on the options page
-    /// (<see cref="OptionsUI"/>) alone: Row.Options == General.
+    /// (<see cref="OptionsUI"/>) alone: Row.Options == General. The quality preset is on both (1.7.0, the Now tab).
     ///
     /// Both UIs are drawn from <see cref="SettingsCatalog"/>, so where a row lives is a
     /// one-word edit rather than a second copy of the row.
@@ -1053,7 +1053,7 @@ namespace VolumetricClouds.UI
                 if (!tab.Shows(row) || row.Kind == RowKind.Text || row.IsLine)
                     continue;
 
-                if (row.Group != null)
+                if (row.Group != null && !row.GroupOnOptionsPageOnly)
                 {
                     // With the advanced options on, a click folds the group away (1.5.0).
                     // A plain heading's rows are in no group: nothing can fold them away.
@@ -1862,6 +1862,11 @@ namespace VolumetricClouds.UI
                         index = Mathf.Clamp(index, 0, captured.ChoiceValues.Length - 1);
                         captured.Int.value = captured.ChoiceValues[index];
                         Changed(captured);
+                        if (captured.OnPicked != null)
+                        {
+                            captured.OnPicked();
+                            SettingsCatalog.RefreshAllUIs();
+                        }
                     });
                     control.Choice = choice;
                     control.Parts.AddRange(choice.Parts);

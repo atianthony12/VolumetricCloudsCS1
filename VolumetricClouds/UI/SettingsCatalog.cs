@@ -89,6 +89,12 @@ namespace VolumetricClouds.UI
         public bool HasTooltip;
 
         /// <summary>
+        /// A row on both pages (1.7.0: the quality preset): its <see cref="Group"/> is the options page's heading, and in the
+        /// in-game panel it stands in its tab without one.
+        /// </summary>
+        public bool GroupOnOptionsPageOnly;
+
+        /// <summary>
         /// On the game's options page: shown there only while this says so (1.3.0: the three rows
         /// the quality preset sets, under Custom only -- the author: "It's not understandable what
         /// is Custom without them"). Null: always.
@@ -111,8 +117,8 @@ namespace VolumetricClouds.UI
         public Action OnTicked;
 
         /// <summary>
-        /// A choice row the player picked a value of in the options page, after its AfterChange (1.7.0): never a hand edit
-        /// of the file, a profile or a reset.
+        /// A choice row the player picked a value of in either UI, or put back with its reset button, after its AfterChange
+        /// (1.7.0): never a hand edit of the file, a profile or "Reset all".
         /// </summary>
         public Action OnPicked;
 
@@ -766,6 +772,8 @@ namespace VolumetricClouds.UI
 
             if (row.AfterChange != null)
                 row.AfterChange();
+            if (row.OnPicked != null)
+                row.OnPicked();
 
             RefreshAllUIs();
         }
@@ -1883,6 +1891,32 @@ namespace VolumetricClouds.UI
                 // None under Simpler clouds (its shader has no funnels), nor where the funnels' variant
                 // does not run (Sky.CloudShaders).
                 Enabled = () => WholeShaders() && (CloudShaders.Raymarch == null || CloudShaders.FunnelsDrawn),
+            });
+
+            // The quality preset, on the options page and, since 1.7.0, here (the author: "add the Quality settings in the
+            // in-game panel, maybe on the Now page?"): the defaults' look follows it, so the change is seen as it is
+            // picked. Above the Cloud position heading, which would fold it away. Its tooltip (1.6.1) says what Low leaves
+            // out: the rows of the extras are greyed under it.
+            Add(new Row
+            {
+                Kind = RowKind.Choice,
+                Panel = PanelPage.Now,
+                Options = OptionsPage.General,
+                Group = "Performance",
+                GroupOnOptionsPageOnly = true,
+                HasTooltip = true,
+                Int = Settings.QualityPreset,
+                // The computer's (2026-11-18): Medium, Low where the game's graphics were lowered.
+                DefaultInt = MachinePreset,
+                ChoiceKeys = new[] { "QualityPreset.Low", "QualityPreset.Medium", "QualityPreset.High", "QualityPreset.Custom" },
+                ChoiceValues = new[] { 0, 1, 2, 3 },
+                Profiled = false,
+                AfterChange = () =>
+                {
+                    if (Settings.QualityPreset != null)
+                        ApplyPreset(Settings.QualityPreset.value);
+                },
+                OnPicked = Profiles.FollowPreset,
             });
 
             // 1.3.0 (asked for: "edit the X and Y values" of the clouds' position, "for advanced
@@ -3176,30 +3210,10 @@ namespace VolumetricClouds.UI
         /// </summary>
         private static void BuildRenderingOptions()
         {
-            // The first row of the options page. The three rows it sets follow it, shown while it
-            // reads Custom ("It's not understandable what is Custom without them"); the fourth, the clouds'
-            // drawing size (1.6.1), is under Smoother clouds further down, shown on Custom too. Its tooltip
-            // (1.6.1) says what Low leaves out: the rows of the extras are greyed under it.
-            Add(new Row
-            {
-                Kind = RowKind.Choice,
-                Options = OptionsPage.General,
-                Group = "Performance",
-                HasTooltip = true,
-                Int = Settings.QualityPreset,
-                // The computer's (2026-11-18): Medium, Low where the game's graphics were lowered.
-                DefaultInt = MachinePreset,
-                ChoiceKeys = new[] { "QualityPreset.Low", "QualityPreset.Medium", "QualityPreset.High", "QualityPreset.Custom" },
-                ChoiceValues = new[] { 0, 1, 2, 3 },
-                Profiled = false,
-                AfterChange = () =>
-                {
-                    if (Settings.QualityPreset != null)
-                        ApplyPreset(Settings.QualityPreset.value);
-                },
-                OnPicked = Profiles.FollowPreset,
-            });
-
+            // The quality preset is this page's first row, under Performance: BuildNow, being on the Now tab too since
+            // 1.7.0. The three rows it sets follow it here, shown while it reads Custom ("It's not understandable what is
+            // Custom without them"); the fourth, the clouds' drawing size (1.6.1), is under Smoother clouds further down,
+            // shown on Custom too.
             Add(new Row
             {
                 Kind = RowKind.Value,
@@ -3702,8 +3716,8 @@ namespace VolumetricClouds.UI
                 AfterChange = Profiles.OnSelectionEdited,
             });
 
-            // (2026-11-18) The version that last ran with this file and had its news shown: how an
-            // existing player is told apart from a new install (NoticeRule). Kept by "Reset all".
+            // (2026-11-18) The version that last ran with this file, and whether a new install has had its
+            // welcome (NoticeRule). Kept by "Reset all".
             Add(new Row
             {
                 Kind = RowKind.Text,
