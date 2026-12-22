@@ -44,7 +44,7 @@ namespace VolumetricClouds
             if (name == null)
                 return false;
             return name.StartsWith("PanelOpen") || name == "PanelSkin" || name.StartsWith("HudButton") || name == "IconPlace" ||
-                   name == "Language" || name == "DetailedLogging" || name == "Profile" || name == "ModVersion" ||
+                   name == "Language" || name == "DetailedLogging" || name == "Profile" || name == "ModVersion" || name == "DefaultsForLightAndShade" ||
                    name.StartsWith("Halo");
         }
 

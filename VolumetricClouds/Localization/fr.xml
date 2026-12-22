@@ -488,7 +488,8 @@
   <String key="Profile.Note">Son fichier dans VolumetricCloudsProfiles ne change que lorsque vous cliquez sur Enregistrer dans le panneau.</String>
 
   <String key="ModVersion.Label">La version du mod qui a utilisé ce fichier en dernier et en a montré les nouveautés. Ne la modifiez pas</String>
-  <String key="CloudsForLightAndShade.Label">Les nuages sont éclairés pour s’accorder au ciel de Light and Shade. Le profil de Light and Shade règle cette option ; ne la modifiez pas</String>
+  <String key="CloudsForLightAndShade.Label">Les nuages sont éclairés pour s’accorder au ciel de Light and Shade. Les réglages par défaut du mod et le profil de Light and Shade règlent cette option ; ne la modifiez pas</String>
+  <String key="DefaultsForLightAndShade.Label">Réglages pour Light and Shade</String>
 
   <String key="NewDefaults.Text">Les réglages par défaut suivent maintenant le préréglage de qualité. Faible et Moyenne utilisent les nuages classiques, plus légers, qui ont maintenant l’air plus naturels. Élevée utilise les nuages plus détaillés. À toutes les qualités, les nuages sont maintenant plus clairs par beau temps et des nuages lointains apparaissent. Dans tous les styles, les nuages se fondent maintenant dans l’horizon.</String>
   <String key="NewDefaults.Ask">Vos réglages n’ont pas été changés. Voulez-vous essayer les réglages par défaut de la qualité « {0} » ? Vos réglages actuels seront d’abord enregistrés s’ils ne sont pas encore dans un profil.</String>

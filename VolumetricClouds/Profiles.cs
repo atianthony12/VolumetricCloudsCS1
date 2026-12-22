@@ -41,6 +41,10 @@ namespace VolumetricClouds
     /// A new install, "Reset all", and a sky with no profile picked that is one of them at startup, are put
     /// on that entry. A file in the folder with one of these names is not listed.
     ///
+    /// UNDER LIGHT AND SHADE'S SKY (1.7.0) each of the two holds that mod's values as well (LightAndShadeDefaults): the same
+    /// entry and name, another sky. &lt;DefaultsForLightAndShade&gt; says which one the pick was put in as; a city's load
+    /// moves an unchanged one over when that mod came or went (<see cref="FollowLightAndShade"/>).
+    ///
     /// Each profile is VolumetricCloudsProfiles\&lt;name&gt;.xml beside the settings file, in the
     /// settings file's own format: a player can send one to a friend, write one by hand, or drop
     /// one in the folder with the game running (the list is read again each time it opens). The
@@ -120,10 +124,74 @@ namespace VolumetricClouds
             }
         }
 
-        /// <summary>The sky is exactly what the built-in profile <paramref name="builtIn"/> holds.</summary>
+        /// <summary>
+        /// True: this version's defaults have Light and Shade's values under that mod's sky. That mod reads this by name (its
+        /// 0.1.5) and makes no profile of its own here then: never rename it.
+        /// </summary>
+        public static bool HasLightAndShadeDefaults
+        {
+            get { return true; }
+        }
+
+        /// <summary>Light and Shade draws its sky, as the last city loaded found it; null before the first one.</summary>
+        private static bool? _lightAndShade;
+
+        /// <summary>The defaults put in now hold Light and Shade's values: as the last city found it, before one as last time.</summary>
+        internal static bool LightAndShadeNow
+        {
+            get { return _lightAndShade ?? LightAndShadeInForce; }
+        }
+
+        /// <summary>The built-in profile that is the pick was put in with Light and Shade's values.</summary>
+        private static bool LightAndShadeInForce
+        {
+            get { return Settings.DefaultsForLightAndShade != null && Settings.DefaultsForLightAndShade.value; }
+            set
+            {
+                if (Settings.DefaultsForLightAndShade != null && Settings.DefaultsForLightAndShade.value != value)
+                    Settings.DefaultsForLightAndShade.value = value;
+            }
+        }
+
+        /// <summary>
+        /// A city loaded (Loader): the mod defaults follow whether Light and Shade draws its sky, only from a sky that is a
+        /// built-in profile's with nothing changed. A saved profile, unsaved changes and a sky in no profile stay as they are
+        /// (the author: "let them keep their profile, only the mod defaults are affected"), and so does a sky still as the
+        /// defaults were before 1.7.0 (<see cref="KeepMoved"/>): the update's message offers it today's. The cloud style is the
+        /// pick's, so it stays too. Never throws.
+        /// </summary>
+        internal static void FollowLightAndShade(bool drawn, string why)
+        {
+            _lightAndShade = drawn;
+            try
+            {
+                if (_builtIn == null || LightAndShadeInForce == drawn)
+                {
+                    Log.Msg("defaults: " + why + "; " + (_builtIn == null ? "the sky is not the mod defaults and stays as it is"
+                        : "the mod defaults in force are the ones for " + (drawn ? "its sky" : "the game's sky")));
+                    return;
+                }
+
+                bool changed = HasUnsavedChanges;
+                if (changed || !SameValues(_kept, ValuesOf(_builtIn, LightAndShadeInForce)))
+                {
+                    Log.Msg("defaults: " + why + "; the look is left as it is (" + (changed ? "the mod defaults have unsaved changes"
+                        : "the mod defaults as they were before 1.7.0") + ")");
+                    return;
+                }
+
+                SelectBuiltIn(_builtIn, why);
+            }
+            catch (Exception e)
+            {
+                Log.Error("defaults: following Light and Shade failed; the sky is left as it is", e);
+            }
+        }
+
+        /// <summary>The sky is exactly what the built-in profile <paramref name="builtIn"/> holds now.</summary>
         public static bool SkyIs(string builtIn)
         {
-            return SameValues(SettingsXml.ProfileValues(), ValuesOf(builtIn));
+            return SameValues(SettingsXml.ProfileValues(), ValuesOf(builtIn, LightAndShadeNow));
         }
 
         /// <summary>
@@ -174,7 +242,7 @@ namespace VolumetricClouds
         /// <summary>What <paramref name="builtIn"/> held until 1.6.1.</summary>
         private static Dictionary<string, string> ValuesBefore(string builtIn)
         {
-            var values = new Dictionary<string, string>(ValuesOf(builtIn));
+            var values = new Dictionary<string, string>(ValuesOf(builtIn, false));
             string[] before = MovedOf(builtIn);
             for (int i = 0; i + 1 < before.Length; i += 2)
             {
@@ -315,17 +383,61 @@ namespace VolumetricClouds
             }
         }
 
-        /// <summary>What a built-in profile holds, in <see cref="SettingsXml.ProfileValues"/>'s words.</summary>
-        private static Dictionary<string, string> ValuesOf(string builtIn)
+        /// <summary>
+        /// What a built-in profile holds, in <see cref="SettingsXml.ProfileValues"/>'s words; <paramref name="lightAndShade"/>:
+        /// under that mod's sky.
+        /// </summary>
+        private static Dictionary<string, string> ValuesOf(string builtIn, bool lightAndShade)
         {
-            return ProfileName.Same(builtIn, OldDefaults) ? OldDefaultValues : DefaultValues;
+            bool old = ProfileName.Same(builtIn, OldDefaults);
+            Dictionary<string, string> values = old ? OldDefaultValues : DefaultValues;
+            if (!lightAndShade)
+                return values;
+
+            int at = old ? 0 : 1;
+            if (_lightAndShadeValues[at] == null)
+            {
+                string error;
+                _lightAndShadeValues[at] = SettingsXml.ProfileValuesOf(Text(LightAndShadeDefaults.Over(values)), out error);
+                if (_lightAndShadeValues[at] == null)
+                {
+                    Log.Warn("profiles: " + builtIn + " for Light and Shade's sky could not be worked out (" + error + "); the game sky's stand in");
+                    _lightAndShadeValues[at] = values;
+                }
+            }
+
+            return _lightAndShadeValues[at];
+        }
+
+        private static readonly Dictionary<string, string>[] _lightAndShadeValues = new Dictionary<string, string>[2];
+
+        /// <summary>A built-in profile as a profile's text, to be read like one.</summary>
+        internal static string TextOf(string builtIn, bool lightAndShade)
+        {
+            return !lightAndShade && ProfileName.Same(builtIn, OldDefaults) ? SettingsXml.OldDefaultsText : Text(ValuesOf(builtIn, lightAndShade));
+        }
+
+        private static string Text(Dictionary<string, string> values)
+        {
+            var text = new System.Text.StringBuilder("<" + SettingsXmlFormat.RootName + " version=\"" + SettingsXmlFormat.Version + "\">");
+            foreach (KeyValuePair<string, string> pair in values)
+                text.Append('<').Append(pair.Key).Append('>').Append(pair.Value).Append("</").Append(pair.Key).Append('>');
+            return text.Append("</" + SettingsXmlFormat.RootName + ">").ToString();
         }
 
         /// <summary>
         /// The built-in profile the sky is exactly, or was until 1.6.1 (a player who never touched the sky, updating), or null.
+        /// <paramref name="lightAndShade"/>: with that mod's values.
         /// </summary>
-        private static string BuiltInMatching(Dictionary<string, string> sky)
+        private static string BuiltInMatching(Dictionary<string, string> sky, out bool lightAndShade)
         {
+            lightAndShade = true;
+            if (SameValues(sky, ValuesOf(NewDefaults, true)))
+                return NewDefaults;
+            if (SameValues(sky, ValuesOf(OldDefaults, true)))
+                return OldDefaults;
+
+            lightAndShade = false;
             if (SameValues(sky, DefaultValues))
                 return NewDefaults;
             if (OldDefaultValues.Count > 0 && (SameValues(sky, OldDefaultValues) || SameValues(sky, ValuesBefore(OldDefaults))))
@@ -357,8 +469,10 @@ namespace VolumetricClouds
             string value;
             if (_state == Status.None)
             {
-                // No profile picked: the quality preset's defaults (1.7.0; High's are the rows' own).
-                return DefaultsNow == OldDefaults && OldDefaultValues.TryGetValue(row.Name, out value) ? value : null;
+                // No profile picked: the quality preset's defaults (1.7.0; High's are the rows' own, but for Light and Shade's).
+                string builtIn = DefaultsNow;
+                bool lightAndShade = LightAndShadeNow;
+                return (builtIn == OldDefaults || lightAndShade) && ValuesOf(builtIn, lightAndShade).TryGetValue(row.Name, out value) ? value : null;
             }
 
             if (_state != Status.Selected || _kept == null)
@@ -515,19 +629,19 @@ namespace VolumetricClouds
             if (Settings.CurrentProfile == null)
                 return false;
 
-            bool old = ProfileName.Same(name, OldDefaults);
+            bool old = ProfileName.Same(name, OldDefaults), lightAndShade = LightAndShadeNow;
             string builtIn = old ? OldDefaults : NewDefaults;
             string previous = Selected;
 
             var changed = new List<Row>();
             string changes;
-            if (old)
+            if (old || lightAndShade)
             {
                 string error;
-                SettingsXml.ReadResult result = SettingsXml.ReadProfile(SettingsXml.OldDefaultsText, out error, changed);
+                SettingsXml.ReadResult result = SettingsXml.ReadProfile(TextOf(builtIn, lightAndShade), out error, changed);
                 if (result == null)
                 {
-                    Log.Warn("profile: the old defaults could not be put in (" + error + "); nothing was changed");
+                    Log.Warn("profile: " + builtIn + " could not be put in (" + error + "); nothing was changed");
                     return false;
                 }
 
@@ -540,13 +654,14 @@ namespace VolumetricClouds
             }
 
             Settings.CurrentProfile.value = builtIn;
+            LightAndShadeInForce = lightAndShade;
             _builtIn = builtIn;
             _file = null;
             _state = Status.Selected;
             _problem = null;
             _neverRead = false;
 
-            Log.Msg("profile: picked " + builtIn + " (" + how +
+            Log.Msg("profile: picked " + builtIn + (lightAndShade ? " with the values for Light and Shade's sky" : "") + " (" + how +
                     (previous.Length > 0 && previous != builtIn ? "; was '" + previous + "'" + (IsBuiltIn(previous) ? "" : ", its file kept") : "") +
                     ") -- " + changes + "; what a profile does not carry (the Now tab, quality, the panel) is left as it is");
 
@@ -652,7 +767,7 @@ namespace VolumetricClouds
             {
                 if (_builtIn != null)
                 {
-                    return _kept != null && !SameValues(_kept, ValuesOf(_builtIn))
+                    return _kept != null && !SameValues(_kept, ValuesOf(_builtIn, LightAndShadeInForce))
                         ? PutBackEarlier()
                         : SelectBuiltIn(_builtIn, "Revert: its sky put back");
                 }
@@ -672,14 +787,9 @@ namespace VolumetricClouds
         /// </summary>
         private static bool PutBackEarlier()
         {
-            var text = new System.Text.StringBuilder("<" + SettingsXmlFormat.RootName + " version=\"" + SettingsXmlFormat.Version + "\">");
-            foreach (KeyValuePair<string, string> pair in _kept)
-                text.Append('<').Append(pair.Key).Append('>').Append(pair.Value).Append("</").Append(pair.Key).Append('>');
-            text.Append("</" + SettingsXmlFormat.RootName + ">");
-
             string error;
             var changed = new List<Row>();
-            SettingsXml.ReadResult result = SettingsXml.ReadProfile(text.ToString(), out error, changed);
+            SettingsXml.ReadResult result = SettingsXml.ReadProfile(Text(_kept), out error, changed);
             if (result == null)
             {
                 Log.Warn("profile: the sky before the changes could not be put back (" + error + "); nothing was changed");
@@ -748,6 +858,7 @@ namespace VolumetricClouds
 
             string builtIn = DefaultsNow;
             Settings.CurrentProfile.value = builtIn;
+            LightAndShadeInForce = LightAndShadeNow;
             _builtIn = builtIn;
             _file = null;
             _state = Status.Selected;
@@ -765,11 +876,13 @@ namespace VolumetricClouds
                 return null;
 
             Dictionary<string, string> sky = SettingsXml.ProfileValues();
-            string builtIn = BuiltInMatching(sky);
+            bool lightAndShade;
+            string builtIn = BuiltInMatching(sky, out lightAndShade);
             if (builtIn == null)
                 return null;
 
             Settings.CurrentProfile.value = builtIn;
+            LightAndShadeInForce = lightAndShade;
             _builtIn = builtIn;
             _file = null;
             _state = Status.Selected;
@@ -849,11 +962,12 @@ namespace VolumetricClouds
                 _file = null;
                 _state = Status.Selected;
                 _problem = null;
-                _kept = new Dictionary<string, string>(ValuesOf(builtIn));
-                int moved = KeepMoved(builtIn, _kept);
+                bool lightAndShade = LightAndShadeInForce;
+                _kept = new Dictionary<string, string>(ValuesOf(builtIn, lightAndShade));
+                int moved = lightAndShade ? 0 : KeepMoved(builtIn, _kept);
 
                 List<string> differ = ChangesSinceKept();
-                Log.Msg("profiles: " + where + "; " + builtIn + " picked -- " +
+                Log.Msg("profiles: " + where + "; " + builtIn + (lightAndShade ? " with the values for Light and Shade's sky" : "") + " picked -- " +
                         (differ.Count == 0 ? "the sky is the one it holds"
                          : "the sky has " + differ.Count + " change(s) not saved in it: " + Joined(differ)) +
                         (moved > 0 ? " (" + moved + " value(s) as it held them before 1.7.0, kept)" : ""));

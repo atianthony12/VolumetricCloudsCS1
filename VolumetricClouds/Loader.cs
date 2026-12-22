@@ -49,6 +49,10 @@ namespace VolumetricClouds
                 return;
             }
 
+            // Every mod has read its settings by now, whatever order they came in.
+            string why;
+            Profiles.FollowLightAndShade(LightAndShadeDefaults.SkyDrawn(out why), why);
+
             _root = new GameObject("VolumetricCloudsController");
             Object.DontDestroyOnLoad(_root);
             _root.AddComponent<ModController>();

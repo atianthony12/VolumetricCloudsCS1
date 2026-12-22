@@ -548,7 +548,8 @@
   </String>
 
   <String key="ModVersion.Label">The version of the mod that last ran with this file and showed its news. Leave it as it is</String>
-  <String key="CloudsForLightAndShade.Label">The clouds are lit to match Light and Shade's sky. Light and Shade's own profile sets this; leave it as it is</String>
+  <String key="CloudsForLightAndShade.Label">The clouds are lit to match Light and Shade's sky. The mod defaults and Light and Shade's own profile set this; leave it as it is</String>
+  <String key="DefaultsForLightAndShade.Label">Defaults for Light and Shade</String>
 
   <!-- The one-time notice that the defaults follow the quality preset (UI/NewDefaultsNotice.cs), the first time the panel is opened after the update. Ask: {0} is the preset (Low, Medium, High); AskCustom when it is Custom. -->
   <String key="NewDefaults.Text">The default settings now follow your quality preset. Low and Medium use the lighter Classic clouds, which look more natural now. High uses the more detailed clouds. Both now have brighter clouds in clear weather and show distant clouds. In every style, the clouds now fade into the horizon.</String>

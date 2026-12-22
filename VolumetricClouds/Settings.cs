@@ -127,6 +127,13 @@ namespace VolumetricClouds
         public static StringSetting ModVersion { get; private set; }
 
         /// <summary>
+        /// The mod defaults the sky was last put on hold Light and Shade's values (1.7.0, LightAndShadeDefaults): without it a
+        /// built-in profile read at startup would not know which of its two skies it is. Says something only while a built-in
+        /// profile is the pick. No row, never carried by a profile.
+        /// </summary>
+        public static BoolSetting DefaultsForLightAndShade { get; private set; }
+
+        /// <summary>
         /// (1.5.0) The in-game panel's group headings left OPEN while the advanced options are on (every
         /// other one is folded): their Row.Group names, comma separated. Open ones are kept, not folded
         /// ones, so a group added later starts folded like the rest. The panel's headings are its only
@@ -799,9 +806,10 @@ namespace VolumetricClouds
         /// <summary>
         /// This look's clouds are lit for Light and Shade's sky (2026-12-15, Sky.CloudLightSplit): by day, while that mod
         /// shows them through its picture's curve, their shade takes less of the light it lends them, for more detail.
-        /// No row: Light and Shade's own profile for this mod sets it, together with the brighter clouds it needs, and it
-        /// is carried by a profile, so a copy of that profile keeps it. Off everywhere else -- an older profile of that
-        /// mod, the player's own, the defaults: those clouds stay as they were. Without Light and Shade it does nothing.
+        /// No row: the mod defaults under that sky set it (LightAndShadeDefaults), and that mod's own profile for this one,
+        /// together with the brighter clouds it needs, and it is carried by a profile, so a copy of either keeps it. Off
+        /// everywhere else -- an older profile of that mod, the player's own, the defaults without that mod: those clouds
+        /// stay as they were. Without Light and Shade it does nothing.
         /// Light and Shade looks for this name in a profile's file to know this version can do it: never rename it.
         /// </summary>
         public static BoolSetting CloudsForLightAndShade { get; private set; }
@@ -1227,7 +1235,7 @@ namespace VolumetricClouds
             // New Defaults 1.6.1 (2026-11-20): 50% (0% before).
             public const float CloudLightDifference = 0.5f;
 
-            /// <summary>Off: only Light and Shade's own profile for this mod turns it on.</summary>
+            /// <summary>Off: only the defaults under Light and Shade's sky, and its own profile for this mod, turn it on.</summary>
             public const bool CloudsForLightAndShade = false;
 
             /// <summary>
@@ -1477,6 +1485,9 @@ namespace VolumetricClouds
             /// player is told apart from a new install.
             /// </summary>
             public const string ModVersion = "";
+
+            /// <summary>Off: the defaults for the game's own sky.</summary>
+            public const bool DefaultsForLightAndShade = false;
         }
 
         private static bool _initialised;
@@ -1770,6 +1781,7 @@ namespace VolumetricClouds
                 // The element is "Profile", a name that stays for good (invariant 15).
                 CurrentProfile = new StringSetting("Profile", Defaults.Profile);
                 ModVersion = new StringSetting("ModVersion", Defaults.ModVersion);
+                DefaultsForLightAndShade = new BoolSetting("DefaultsForLightAndShade", Defaults.DefaultsForLightAndShade);
                 PanelOpenGroups = new StringSetting("PanelOpenGroups", Defaults.PanelOpenGroups);
                 PanelOpenClocks = new StringSetting("PanelOpenClocks", Defaults.PanelOpenClocks);
                 PanelOpenWeather = new StringSetting("PanelOpenWeather", Defaults.PanelOpenWeather);

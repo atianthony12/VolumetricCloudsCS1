@@ -61,6 +61,12 @@ Classic clouds (one slider for it is gone, see Changed), and the clouds near the
   - On Low and Medium the clouds are higher and thicker: 1300 m up and 700 m thick, as on High (750 m and 400 m before).
   - *Dynamic distant clouds* is on, on every quality preset. While distant clouds are on they take about 53 MB of graphics
     memory, and the game may pause for about half a second when they are first needed.
+- With Light and Shade 0.1.5 or later drawing its own sky, *(mod defaults)* are tuned for that sky: other values for the
+  brightness of the clouds, rain and fog, and for the light halos. The cloud style still follows the *Quality preset*: Classic
+  clouds on Low and Medium, the more detailed ones on High. It is checked when a city loads, and the defaults go back to the
+  usual ones when Light and Shade, or its sky, is off. Only *(mod defaults)* with nothing changed follow along: your own
+  profiles (a "Light and Shade" profile too), unsaved changes, and defaults you still have from before this update stay as
+  they are. Without Light and Shade nothing changes.
 - *Dynamic distant clouds* shows distant clouds more often: about two thirds of the time in fair weather, instead of a
   third, with shorter waits between them. Everyone who has it on sees this.
 - *Ignore the game's weather* on the Now tab is now called *Override cloud cover*: it only sets how cloudy the sky
@@ -120,9 +126,9 @@ Classic clouds (one slider for it is gone, see Changed), and the clouds near the
 - Snow on winter maps: the falling snowflakes near the camera show over the whole view again. The clouds, fog and
   distant snowfall were drawn over them, so they only showed against the sky and nearby buildings. Rain was not affected.
 - Clouds with Light and Shade's own sky (its *Sky override* on) no longer have to wash out into flat white by day:
-  their sunlit tops can stay brighter than the sky while their shaded parts keep their depth. Light and Shade's own
-  profile for this mod turns it on, from Light and Shade's next update. Until then, with any other profile, and without
-  Light and Shade, the clouds look exactly as before.
+  their sunlit tops can stay brighter than the sky while their shaded parts keep their depth. The mod defaults turn it on
+  with Light and Shade 0.1.5 or later (see Changed), and so does Light and Shade's own profile for this mod once that
+  update has changed it. Until then, with any other profile, and without Light and Shade, the clouds look exactly as before.
 - Quality preset on Macs with an Apple Pro, Max or Ultra chip: a new install and *Reset all* now start on Medium
   instead of Low. The game reads the same small amount of graphics memory on every Apple chip, so all of them started
   on Low. Macs with a base M1, M2, M3 or M4 chip still start on Low, and existing settings keep the preset they have.

@@ -488,7 +488,8 @@
   <String key="Profile.Note">Su archivo en VolumetricCloudsProfiles solo cambia al pulsar Guardar en el panel.</String>
 
   <String key="ModVersion.Label">La versión del mod que se usó por última vez con este archivo y mostró sus novedades. Déjala como está</String>
-  <String key="CloudsForLightAndShade.Label">Las nubes se iluminan para combinar con el cielo de Light and Shade. Lo activa el propio perfil de Light and Shade; déjalo como está</String>
+  <String key="CloudsForLightAndShade.Label">Las nubes se iluminan para combinar con el cielo de Light and Shade. Lo activan los valores del mod y el propio perfil de Light and Shade; déjalo como está</String>
+  <String key="DefaultsForLightAndShade.Label">Valores para Light and Shade</String>
 
   <String key="NewDefaults.Text">Los valores predeterminados ahora dependen de la calidad predefinida. Baja y Media usan las nubes clásicas, más ligeras, que ahora se ven más naturales. Alta usa las nubes más detalladas. En todas las calidades, las nubes ahora son más claras cuando hace buen tiempo y aparecen nubes lejanas. En todos los estilos, las nubes ahora se desvanecen en el horizonte.</String>
   <String key="NewDefaults.Ask">Tu configuración no ha cambiado. ¿Quieres probar los valores de la calidad {0}? Si tu configuración actual aún no está en un perfil, se guardará primero.</String>

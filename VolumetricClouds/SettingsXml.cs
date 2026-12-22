@@ -679,15 +679,17 @@ namespace VolumetricClouds
 
         /// <summary>
         /// Puts in the look of a quality preset's defaults over rows that are all at their own default (1.7.0: a new install
-        /// and "Reset all"): High's ARE the rows' defaults, so only the lighter ones change anything. No pick, no save.
+        /// and "Reset all"): High's ARE the rows' defaults, so only the lighter ones change anything, and those under Light and
+        /// Shade's sky. No pick, no save.
         /// </summary>
         internal static void TakeDefaultLook(int preset)
         {
-            if (!QualityChoice.LighterDefaults(preset, false))
+            bool lighter = QualityChoice.LighterDefaults(preset, false), lightAndShade = Profiles.LightAndShadeNow;
+            if (!lighter && !lightAndShade)
                 return;
 
             string error;
-            if (ReadProfile(OldDefaultsText, out error, null) == null)
+            if (ReadProfile(Profiles.TextOf(lighter ? Profiles.OldDefaults : Profiles.NewDefaults, lightAndShade), out error, null) == null)
                 Log.Warn("settings: the lighter defaults could not be put in (" + error + "); the sky is High's");
         }
 

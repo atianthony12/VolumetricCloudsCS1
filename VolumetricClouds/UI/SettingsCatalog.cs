@@ -3713,8 +3713,19 @@ namespace VolumetricClouds.UI
                 KeptOnReset = true,
             });
 
-            // 2026-12-15: the look's clouds are lit for Light and Shade's sky (Sky.CloudLightSplit). Set by that mod's
-            // profile for this one, carried by every profile (Profiled): a profile without it reads as off.
+            // 1.7.0: which of its two skies a built-in profile's pick holds (Profiles.FollowLightAndShade). "Reset all" sets it
+            // itself (Profiles.AfterReset).
+            Add(new Row
+            {
+                Kind = RowKind.Toggle,
+                Bool = Settings.DefaultsForLightAndShade,
+                DefaultBool = Settings.Defaults.DefaultsForLightAndShade,
+                Profiled = false,
+                KeptOnReset = true,
+            });
+
+            // 2026-12-15: the look's clouds are lit for Light and Shade's sky (Sky.CloudLightSplit). Set by the defaults under
+            // that sky and by that mod's profile for this one, carried by every profile (Profiled): one without it reads as off.
             Add(new Row
             {
                 Kind = RowKind.Toggle,

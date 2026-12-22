@@ -508,7 +508,8 @@
   </String>
 
   <String key="ModVersion.Label">上次使用此文件并显示其新内容的模组版本。请勿修改</String>
-  <String key="CloudsForLightAndShade.Label">云的光照与 Light and Shade 的天空相配。由 Light and Shade 自己的配置设定；请勿修改</String>
+  <String key="CloudsForLightAndShade.Label">云的光照与 Light and Shade 的天空相配。由模组默认设置和 Light and Shade 自己的配置设定；请勿修改</String>
+  <String key="DefaultsForLightAndShade.Label">适用于 Light and Shade 的默认值</String>
 
   <String key="NewDefaults.Text">默认设置现在取决于质量预设。“低”和“中”使用更轻量的经典云，现在看起来更自然。“高”使用更精细的云。现在各档质量下，晴天的云都更明亮，并会出现远处的云。在所有样式中，云现在都会逐渐融入地平线。</String>
   <String key="NewDefaults.Ask">你的设置没有被更改。要试试质量“{0}”的默认设置吗？如果当前设置还没有保存在配置中，会先保存它们。</String>
