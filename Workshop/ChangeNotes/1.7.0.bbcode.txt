@@ -3,6 +3,7 @@
 [list]
 [*][b]Clouds form and fade[/b]: clouds slowly fade away and new ones grow in their place, about every 8 minutes of game time. It is on for everyone on the Medium [i]Quality preset[/i] or higher, with no setting.
 [*][b]Soft horizon[/b]: near the horizon the clouds now fade into the air instead of ending on a line, in every cloud style.
+[*][b]Better clouds from above[/b]: at the clouds' height and over them, the clouds are now bright and solid instead of dark, grainy and see-through, and they no longer repeat without end.
 [*][b]Safe after game updates[/b]: if something the mod needs stops working, after a game update or because of another mod, the mod switches itself off and tells you once, instead of causing errors. Your settings and saves are left untouched.
 [/list]
 [b]Changed[/b]

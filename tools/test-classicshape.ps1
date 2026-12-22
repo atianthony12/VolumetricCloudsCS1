@@ -176,5 +176,17 @@ foreach ($t in 0..300) {
 Check "distance fade: the near clouds and a closed sky as they were, the far ones never less, no step" ($near -and $closed -and $more -and $falls)
 Check "distance fade: nothing left at the reach" ($H::Late(30000, 30000, 1) -eq 0 -and $H::Late(40000, 30000, 1) -eq 0)
 
+# From the clouds' height and over them (1.7.0; the shader's Aloft and AirAloft).
+Check "from the city nothing of the view from above runs, from the base up all of it" ($H::Aloft(1020, 1300) -eq 0 -and $H::Aloft(200, 1300) -eq 0 -and $H::Aloft(1300, 1300) -eq 1 -and $H::Aloft(5000, 1300) -eq 1)
+$one = $true; foreach ($y in 1000..1320) { if ([Math]::Abs($H::Aloft($y, 1300) + $H::At(1300 - $y, 0, 1) - 1) -gt 1e-5) { $one = $false } }
+Check "the haze from below goes exactly as the view from above comes in" $one
+Check "the deck's grey goes with the climb: none under it, all from the layer's middle" ($H::AboveDeck(1020, 1300, 2000) -eq 0 -and $H::AboveDeck(1650, 1300, 2000) -eq 1 -and $H::AboveDeck(1300, 1300, 2000) -gt 0.2 -and $H::AboveDeck(1300, 1300, 2000) -lt 0.7 -and $H::AboveDeck(1300, 1300, 1300) -eq 1)
+Check "over a closed deck the air is an open sky's" ([Math]::Abs($H::Air(1, 2.5, 1, 1) * 2.5 - 1) -lt 1e-6 -and $H::Air(1, 2.5, 1, 0) -eq $H::Air(1, 2.5, 1) -and $H::Air(0.4, 2.5, 1, 1) -eq $H::Air(0.4, 2.5, 1))
+Check "clouds after the water: the city never in it, 20 to 260 m under the base" ($H::DrawnLate(50) -eq 20 -and $H::DrawnLate(500) -eq 100 -and $H::DrawnLate(1300) -eq 260 -and $H::DrawnLate(4000) -eq 260 -and $H::DrawnLate(1300) -lt $H::ComesIn)
+Check "the air at night: darker only from the clouds' height up, by day never" ($H::NightAir(1, 0, 0.2) -eq 1 -and $H::NightAir(0, 1, 0.2) -eq 1 -and [Math]::Abs($H::NightAir(1, 1, 0.2) - 0.2) -lt 1e-6)
+$clear = $true; $grows = $true; $prev = 0
+foreach ($m in 0..300) { $a = $H::AirAloft($m * 100.0, 3000, 1000); if ($a -lt $prev) { $grows = $false }; if ($m -le 90 -and $a -ne 0) { $clear = $false }; $prev = $a }
+Check "the air from above: none over the map near by, all of it 21 km out (under two repeats of the pattern)" ($clear -and $grows -and $H::AirAloft(21000, 3000, 1000) -eq 1 -and $H::AirAloft(0, 26500, 1000) -eq 1)
+
 if ($failed -gt 0) { Write-Host "$failed FAILED"; exit 1 }
 Write-Host "all passed"

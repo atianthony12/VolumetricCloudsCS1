@@ -57,12 +57,11 @@ namespace VolumetricClouds.Sky
         public const int AirQueue = LateQueue - 5;
 
         /// <summary>
-        /// The clouds go early this far under their base and come back to the one draw within
-        /// <see cref="SplitLeave"/> of it, so a camera hovering at the base does not flip them every
-        /// frame. Anywhere under the base either way is right for the clouds and the air.
+        /// Coming down, the clouds go early this many metres lower than where they come back to the one draw
+        /// (HorizonHaze.DrawnLate under their base, 1.7.0; 5 m until then), so a camera hovering there does not flip them
+        /// every frame. Anywhere under the base either way is right for the clouds and the air.
         /// </summary>
-        private const float SplitEnter = 20f;
-        private const float SplitLeave = 5f;
+        private const float SplitEnter = 15f;
 
         /// <summary>True while the volumetric layer is actually drawing (the fog needs the pass).</summary>
         public static bool IsActive { get; private set; }
@@ -1045,7 +1044,8 @@ namespace VolumetricClouds.Sky
         /// so the two blends are exactly the one pass's Over(clouds, lower). In the few metres under
         /// the base where the clouds have not gone early yet (<see cref="SplitEnter"/>) this order
         /// is kept, so the air between the camera and the base is drawn under the clouds on rays
-        /// that go up. Without rain, fog or an arch, the one draw as before.
+        /// that go up. (Since 1.7.0 those are up to 260 m, HorizonHaze.DrawnLate: the water at the map's end has to be drawn
+        /// before the clouds' air can cover it.) Without rain, fog or an arch, the one draw as before.
         /// </summary>
         private void UpdateParts()
         {
@@ -1054,7 +1054,7 @@ namespace VolumetricClouds.Sky
             Vector3 eye = _camera.transform.position;
             // Over the curved Earth with Curved clouds (the base over the camera is that much lower).
             float height = eye.y + CurvedClouds.Drop(CloudShaderParams.CurvedStrength, eye.x, eye.z);
-            _split = height < bottom - (_split ? SplitLeave : SplitEnter);
+            _split = height < bottom - HorizonHaze.DrawnLate(bottom) - (_split ? 0f : SplitEnter);
 
             // The shader's own tests for its rain, fog and arch, a hair lower, so a rounding can never
             // leave any of them undrawn. And the waterspouts' funnels (1.5.0).
@@ -1306,7 +1306,13 @@ namespace VolumetricClouds.Sky
             // the fog's...) are blended by it.
             float coverage = CloudShaderParams.Coverage;
             Overcast.Update(coverage);
+            // Out of the deck's shade, coming up through the clouds (1.7.0).
+            float layerBottom = _material.GetFloat(IdCloudBottom);
+            CloudShaderParams.Aloft = _camera != null ? HorizonHaze.Aloft(_camera.transform.position.y, layerBottom) : 0f;
+            CloudShaderParams.AboveDeck = _camera != null
+                ? HorizonHaze.AboveDeck(_camera.transform.position.y, layerBottom, layerBottom + CloudShaderParams.LayerHeight) : 0f;
             float brightness = Settings.EffectiveBrightness();
+            float cloudBrightness = CloudShaderParams.CloudBrightness();
             bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
 
             Vector3 sunDir = Vector3.up;
@@ -1382,8 +1388,8 @@ namespace VolumetricClouds.Sky
             CloudLightSplit.Lifts(underRealLight, madeForIt ? SceneAmbient.CloudsOnPicture : 0f, out sunLift, out skyLift);
             LogLightSplit(underRealLight, sunLift, skyLift);
 
-            Color cloudSun = cloudLightSun * (brightness * sunLift);
-            Color cloudAmbient = WithFloor(lightAmbient * brightness) * skyLift;
+            Color cloudSun = cloudLightSun * (cloudBrightness * sunLift);
+            Color cloudAmbient = WithFloor(lightAmbient * cloudBrightness) * skyLift;
 
             // The player's grading, on the CLOUD's two lights only: the sunlit side and the
             // shaded side. A tint changes the hue, never the brightness, and white is exactly
@@ -1525,7 +1531,7 @@ namespace VolumetricClouds.Sky
                 _loggedDecoupling = true;
                 Log.Msg("light decoupling: baseSun=" + baseSun + " lightAmbient=" + lightAmbient +
                         " overcast=" + overcast.ToString("F2") +
-                        " | cloud x" + brightness.ToString("F2") + " (" + Overcast.Describe() + ")" +
+                        " | cloud x" + cloudBrightness.ToString("F2") + " (" + Overcast.Describe() + ")" +
                         " sun=" + cloudSun + " ambient=" + cloudAmbient +
                         " | fog x" + FogLightScale.ToString("F2") + " x fogBrightness" +
                         " | rain = the cloud's" +
@@ -1546,7 +1552,7 @@ namespace VolumetricClouds.Sky
 
                 if (Log.Detailed)
                 {
-                    LogDetail(coverage, brightness, overcast);
+                    LogDetail(coverage, cloudBrightness, overcast);
                     LogSun(properties, sun, key, cloudSun, cloudAmbient, _skyLayerAmbient, _sunsetNote);
                 }
 

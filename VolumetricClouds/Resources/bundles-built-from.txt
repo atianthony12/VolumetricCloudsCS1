@@ -1,5 +1,5 @@
 # Written by build-bundle.ps1: per bundle, tools\bundle-sources.ps1's hash of the sources it was built from.
 # release.ps1 refuses a release unless every line matches the sources (build-bundle.ps1 -All).
-win 724df301bf05b4730cdcde261fc6ace79ddf6d490e581a7da6899369de7e8453
+win d3c8016ab411ed6f2dcf826549d8ef0f1a7866fe4727fad9822a3a229626104e
 linux a41695058d8d44f38337404b64d916fa7b18adaece61f5d6142af566a2816901
 mac a41695058d8d44f38337404b64d916fa7b18adaece61f5d6142af566a2816901

@@ -679,7 +679,33 @@ namespace VolumetricClouds.Sky
         {
             float cover = Coverage;
             material.SetVector(IdHorizonHaze, new Vector4(HorizonHaze.Strength(cover, curvedShare), HorizonHaze.Deck(cover), HorizonHaze.Gone(cover),
-                HorizonHaze.Air(cover, Settings.EffectiveBrightness(), CloudStyle.CloudLightScale)));
+                HorizonHaze.Air(cover, CloudBrightness(), CloudStyle.CloudLightScale, AboveDeck) * HorizonHaze.NightAir(TimeOfDay.Night, Aloft, NightAirLeft)));
+        }
+
+        /// <summary>How far the camera is out of the deck's shade, 0..1 (HorizonHaze.AboveDeck): CloudVolume, every frame.</summary>
+        public static float AboveDeck;
+
+        /// <summary>How much of the view is that from the clouds' height and over them, 0..1 (HorizonHaze.Aloft): CloudVolume, every frame.</summary>
+        public static float Aloft;
+
+        /// <summary>HorizonHaze.NightAir's share at full night.</summary>
+        public static float NightAirLeft = 0.2f;
+
+        /// <summary>How much of the way to the Clear sky brightness the clouds go over a deck (1 = all: their own shade washes out).</summary>
+        public static float AboveDeckLight = 0.65f;
+
+        /// <summary>
+        /// Cloud brightness as the clouds are lit with it: the row's (Settings.EffectiveBrightness), and coming up through the
+        /// clouds and over them its Clear sky value, where that is the brighter one (1.7.0). Overcast is how a deck looks from
+        /// under it; from over it the same clouds stood in the sun at a third of their light, darker than the air behind them.
+        /// </summary>
+        public static float CloudBrightness()
+        {
+            float brightness = Settings.EffectiveBrightness();
+            if (AboveDeck <= 0f)
+                return brightness;
+            float clear = Settings.Now(Settings.CloudLight, Settings.CloudLightSunset, Settings.CloudLightNight, Settings.Defaults.Light);
+            return clear > brightness ? brightness + (clear - brightness) * AboveDeck * AboveDeckLight : brightness;
         }
 
         private static readonly int IdClassicRim = Shader.PropertyToID("_ClassicRim");

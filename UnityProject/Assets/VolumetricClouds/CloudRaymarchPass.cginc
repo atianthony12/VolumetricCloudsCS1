@@ -19,6 +19,12 @@
 // shader leaves out; with those parts off it computes the same numbers either way.
 
 #include "UnityCG.cginc"
+// The waterspouts' variant draws the air alone, never the clouds (CloudVolume.UpdateParts: only the air's material has the
+// keyword, its _DrawPart 2), so the clouds' march is left out of it (1.7.0). With both in one program it was the one that
+// ran into Unity's limit on a shader's compile time.
+#if defined(VC_FUNNELS) && !defined(VC_LITE)
+#define VC_AIR_ONLY
+#endif
 // Light through clouds (Sky/DeepLight.cs): CloudCommon keeps how deep in its cloud each density read was, in
 // the whole cloud pass's extras variant only (VC_PLUS, CloudRaymarch.shader; never the light shader; nothing
 // else that includes CloudCommon defines it). Without the extras the pass has none of its code.
@@ -771,6 +777,47 @@ float CurveRing(float3 origin, float3 dir)
 }
 #endif
 
+#ifndef VC_LITE
+// FROM THE CLOUDS' HEIGHT AND OVER THEM (1.7.0). From the city nothing of this runs (Aloft 0: the picture as it was). The
+// view comes in over the last 280 m under the base, as the horizon haze from below (frag) goes. C# twin: Sky/HorizonHaze.cs.
+//   - A level ray inside the layer has up to 30 km of it: its even steps were ~470 m long, and the first one inside a cloud
+//     fell anywhere in its first 470 m, mostly deep in its shade: dark, and another depth on every ray: grain. There
+//     the steps are up to UP_STEPS times as many (where they are over UP_STRIDE metres) and grow with the distance: ~10 m
+//     near by, ~100 m at 5 km. (Going back to walk into each cloud in short steps was a little cleaner still, but its
+//     bookkeeping in the loop took the shader over Unity's compile limit: the sums only, never more branches in there.)
+//   - The layer is thin, and ground shows through what the bright sky hides from below: UP_THICK times the extinction in
+//     a cloud's body, its wisps as they are (thicker, a soft edge turns to speckle).
+//   - Clouds past the map's edge (the pattern repeats out there) and far away go into the air.
+#define UP_STRIDE 60.0
+#define UP_STEPS 3.0
+#define UP_THICK 9.0
+#define UP_FAR 24000.0
+float Aloft(float y)
+{
+    return 1.0 - smoothstep(0.0, 280.0, _CloudBottom - y);
+}
+
+// Which share of the steps lies before the share `at` of the way, the later ones longer by `grow` (MarchCloudsRaw).
+float AloftShare(float at, float grow)
+{
+    return 2.0 * at / ((1.0 - grow) + sqrt((1.0 - grow) * (1.0 - grow) + 4.0 * grow * at));
+}
+
+float3 HorizonAir()
+{
+    // The skylight alone is already dimmed by the cover: some scattered direct light with it.
+    return (_AmbientColor * 2.15 + _SunColor * 0.64) * _HorizonHaze.w;
+}
+
+// How much of the air stands in front of a cloud at p, t metres away, for a camera `over` metres over the base, 0..1.
+float AirAloft(float3 p, float t, float over)
+{
+    float edge = smoothstep(9000.0, 21000.0, max(abs(p.x), abs(p.z)));
+    float away = smoothstep(4000.0, UP_FAR, t - 2.5 * over);
+    return 1.0 - (1.0 - edge) * (1.0 - away);
+}
+#endif
+
 // The cloud slab between tEnter and tExit, before the distance fade (FinishClouds): light in
 // rgb, transmittance in a. `tStop`: a lightning bolt's BoltStop (1e9 without one): the march
 // ends there but keeps the steps of the whole ray, so the cloud in front of a bolt is marched
@@ -784,7 +831,19 @@ float4 MarchCloudsRaw(float3 origin, float3 dir, float tEnter, float tExit, floa
 #ifndef VC_LITE
     // No step shorter than MIN_STEP metres (2026-11-17): a short stretch of slab (looking down through a thin layer)
     // takes fewer, longer steps instead of the full count.
-    steps = clamp(ceil((tExit - tEnter) / MIN_STEP), 8.0, steps);
+    float aloft = Aloft(origin.y);
+    float over = max(origin.y - _CloudBottom, 0.0);
+    float airShare = aloft * _HorizonHaze.x;
+    float3 air = HorizonAir();
+    float thicker = (UP_THICK - 1.0) * aloft;
+    // Past where the air has taken every cloud there is nothing to march.
+    tExit = lerp(tExit, min(tExit, max(UP_FAR + 2.5 * over, tEnter)), airShare);
+    if (tExit <= tEnter)
+        return float4(0, 0, 0, 1);
+    float wanted = clamp((tExit - tEnter) / UP_STRIDE, steps, max(steps, min(steps * UP_STEPS, 192.0)));
+    // How much longer the last steps are than the first: 0 = all even, exactly as before.
+    float grow = aloft * 0.93 * saturate((tExit - tEnter) / (steps * UP_STRIDE) - 1.0);
+    steps = clamp(ceil((tExit - tEnter) / MIN_STEP), 8.0, ceil(lerp(steps, wanted, aloft)));
 #endif
     float stepLen = (tExit - tEnter) / steps;
 
@@ -827,7 +886,10 @@ float4 MarchCloudsRaw(float3 origin, float3 dir, float tEnter, float tExit, floa
         // Each step's place from its number (2026-11-17), not added up step by step: the empty-sky skip below jumps
         // whole steps, and with t added up the jump's rounding put the later steps a hair elsewhere than the plain
         // march (up to 0.019 on pixels where a threshold flipped). Now skipping or not, the same steps.
-        t = tEnter + stepLen * ((float)s + jitter);
+        // (Aloft: with `grow`, the later ones longer; `along` is 0..1 of the march.)
+        float along = ((float)s + jitter) / steps;
+        float stepHere = stepLen * (1.0 + grow * (2.0 * along - 1.0));
+        t = tEnter + stepLen * ((float)s + jitter) * (1.0 + grow * (along - 1.0));
 #endif
         if ((float)s >= steps || transmittance < MARCH_STOP || t > tStop)
             break;
@@ -844,6 +906,11 @@ float4 MarchCloudsRaw(float3 origin, float3 dir, float tEnter, float tExit, floa
                 // This sample and every whole step still inside the empty cell would find
                 // nothing: go past them. The 0.999 keeps the last one off the cell's wall.
                 float n = min(floor(empty * 0.999 / stepLen), steps);
+                if (grow > 0.0)
+                {
+                    float at = (t + empty * 0.999 - tEnter) / (tExit - tEnter);
+                    n = clamp(floor(AloftShare(at, grow) * steps - jitter) - (float)s, 0.0, steps);
+                }
                 if (tRing < 1e9)
                     n = min(n, max(floor((tRing - t) / stepLen) - 1.0, 0.0));
                 s += (int)n;
@@ -867,6 +934,15 @@ float4 MarchCloudsRaw(float3 origin, float3 dir, float tEnter, float tExit, floa
         float d = SampleDensityLod(p, true, lod, bodyHere);
 #else
         float d = SampleDensityLod(p, true, lod);
+#endif
+
+#ifndef VC_LITE
+        float inAir = 0.0;
+        if (airShare > 0.0)
+        {
+            inAir = airShare * AirAloft(p, t, over);
+            d *= 1.0 - inAir * inAir;
+        }
 #endif
 
         if (d > 0.001)
@@ -902,9 +978,15 @@ float4 MarchCloudsRaw(float3 origin, float3 dir, float tEnter, float tExit, floa
             radiance = CloudRadiance(p, lod, rayLight, false);
 #endif
 
+#ifndef VC_LITE
+            float stepT = exp(-d * stepHere * _Absorption * (1.0 + thicker * smoothstep(0.02, 0.4, d)));
+            // Energy-conserving integration across the step.
+            light += transmittance * lerp(radiance, air, inAir) * (1.0 - stepT);
+#else
             float stepT = exp(-d * stepLen * _Absorption);
             // Energy-conserving integration across the step.
             light += transmittance * radiance * (1.0 - stepT);
+#endif
             transmittance *= stepT;
         }
 
@@ -932,6 +1014,10 @@ float4 FinishClouds(float4 raw, float tEnter, float3 dir, bool skyBehind)
     // Dissolve into the distance rather than ending on a hard line; at night only where
     // the clouds run out (CloudMedia).
     float presence = CloudPresence(tEnter);
+#ifndef VC_LITE
+    // From their height and over them the march has put them into the air already.
+    presence = lerp(presence, 1.0, Aloft(_WorldSpaceCameraPos.y) * _HorizonHaze.x);
+#endif
 
     // What dissolves in front of the sky is filled with the game's sky without the sun's
     // glow (CloudMedia SkyPaint, 1.5.0): a cubemap behind no longer shows through. Without
@@ -1872,7 +1958,7 @@ float4 frag(v2f i) : SV_Target
     if (_VCProbe > 0.5)
         return PROBE_COLOUR;
 
-#ifdef VC_LITE
+#if defined(VC_LITE) || defined(VC_AIR_ONLY)
     float3 origin = _WorldSpaceCameraPos;
 #else
     // Smoother clouds' blend (mode 2): no march at all.
@@ -1900,6 +1986,7 @@ float4 frag(v2f i) : SV_Target
     // the whole slab -- no scene (the camera's draw marches every pixel where the scene stands
     // in the slab itself), no bolt -- with the jitter moved on every frame so the blend
     // averages it away.
+#ifndef VC_AIR_ONLY
     if (marchOnly)
     {
         float2 texelPos = i.screenPos.xy * _TemporalSize.xy;
@@ -1907,6 +1994,7 @@ float4 frag(v2f i) : SV_Target
         float4 raw = MarchCloudsRaw(origin, dir, tEnter, tExit, 1e9, shifted, dot(dir, _SunDir));
         return float4(raw.rgb, 1.0 - raw.a);
     }
+#endif
 
     // The slab's own end, before the scene cuts it: what smoother clouds marched to.
     float tExitClear = tExit;
@@ -1941,7 +2029,11 @@ float4 frag(v2f i) : SV_Target
 
     // A part left out of this draw is empty (no light, all passed through), which
     // leaves the other one exactly as it is in the Over below.
+#ifdef VC_AIR_ONLY
+    const bool drawClouds = false;
+#else
     bool drawClouds = _DrawPart < 1.5;
+#endif
     bool drawAir = _DrawPart < 0.5 || _DrawPart > 1.5;
 
     // The waterspouts' funnels (1.5.0, FunnelShape.cginc): where the first one
@@ -1967,7 +2059,7 @@ float4 frag(v2f i) : SV_Target
 #ifdef VC_LITE
     if (drawClouds)
         clouds = MarchClouds(origin, dir, tEnter, tExit, boltStop, jitter, cosTheta, sceneDist >= 1e9);
-#else
+#elif !defined(VC_AIR_ONLY)
     if (drawClouds)
     {
         // Smoother clouds (Sky/CloudTemporal.cs): the blend, where it is the same as a march
@@ -1994,7 +2086,7 @@ float4 frag(v2f i) : SV_Target
 
 #endif
 
-#ifndef VC_LITE
+#if !defined(VC_LITE) && !defined(VC_AIR_ONLY)
     // The clouds dissolve into the air near the horizon, in every style (C# twin: Sky/HorizonHaze.cs At). The camera's
     // composite only, rays that miss the slab included: near banks, terrain, bolts and the blend's history are left alone.
     [branch]
@@ -2006,11 +2098,34 @@ float4 frag(v2f i) : SV_Target
         float farSky = smoothstep(0.0, 280.0, gap - 1800.0 * max(dir.y, 0.0));
         float haze = _HorizonHaze.x * angle * farSky;
         float veil = haze * (0.35 + 0.65 * _HorizonHaze.y);
-        // The skylight alone is already dimmed by the cover: some scattered direct light with it.
-        float3 air = (_AmbientColor * 2.15 + _SunColor * 0.64) * _HorizonHaze.w;
+        float3 air = HorizonAir();
         // One veil of air in front of the clouds and the sky between them: the clouds keep their light and shade
         // under it (taking more of theirs than of the sky's left flat white shapes in an open sky).
         clouds.rgb = lerp(clouds.rgb, air, veil);
+        clouds.a *= 1.0 - veil;
+    }
+
+    // From the clouds' height and over them (Aloft): the air behind the clouds -- a band over the horizon, all of the
+    // nothing past the map's end, and the ground where the map ends far away -- so neither the end of the map nor a
+    // line under the clouds shows. The clouds themselves went into it in the march.
+    float aloft = Aloft(origin.y);
+    [branch]
+    if (aloft * _HorizonHaze.x > 0.0 && drawClouds && boltStop >= 1e9 && _UseDepth > 0.5)
+    {
+        // Over the horizon: the haze from below (above), and close to the horizon all of it.
+        float band = (1.0 - smoothstep(0.035, _HorizonHaze.z, dir.y)) * (0.35 + 0.65 * _HorizonHaze.y);
+        float veil = 1.0 - (1.0 - band) * (1.0 - exp(-max(dir.y, 0.0) / 0.03));
+        if (sceneDist < 1e9)
+        {
+            // Only once the clouds are drawn after the water (HorizonHaze.DrawnLate: change both), and never on ground close by.
+            float over = origin.y - _CloudBottom;
+            float late = clamp(0.2 * _CloudBottom, 20.0, 260.0);
+            float3 ground = origin + dir * sceneDist;
+            float edge = smoothstep(5500.0, 8600.0, max(abs(ground.x), abs(ground.z))) * smoothstep(2500.0, 8000.0, sceneDist);
+            veil = smoothstep(-late, -0.2 * late, over) * (1.0 - (1.0 - edge) * (1.0 - AirAloft(ground, sceneDist, max(over, 0.0))));
+        }
+        veil *= aloft * _HorizonHaze.x;
+        clouds.rgb += clouds.a * veil * HorizonAir();
         clouds.a *= 1.0 - veil;
     }
 #endif
