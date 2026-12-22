@@ -9,8 +9,9 @@
 [list]
 [*]The [i]Classic[/i] cloud style looks more natural and less blocky, at about the same cost, on every quality preset.
 [*]The [i]Natural Classic clouds[/i] slider is gone: the other cloud styles always use that shape now (not on the Low preset).
-[*]The mod's defaults now follow the [i]Quality preset[/i]: the lighter Classic clouds on Low and Medium, the more detailed clouds and effects on High. The update doesn't change your settings; a message offers you the new defaults once.
+[*]The mod's defaults now follow the [i]Quality preset[/i]: the lighter Classic clouds on Low and Medium, the more detailed clouds on High. The update doesn't change your settings; a message offers you the new defaults once.
 [*]The new defaults have brighter clouds in clear weather and distant clouds on. On Low and Medium the clouds are also higher and thicker.
+[*]Light halos, wet roads in rain and trees moving in the wind are now on by default on Low and Medium too, as on High.
 [*]With Light and Shade (from its next update), the mod defaults are tuned for its sky. Your own profiles and unsaved changes stay as they are.
 [*][i]Dynamic distant clouds[/i] shows distant clouds more often: about two thirds of the time in fair weather.
 [*]The profile list has one [i](mod defaults)[/i] entry instead of (new defaults) and (old defaults).

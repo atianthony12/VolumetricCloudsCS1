@@ -59,6 +59,8 @@ Classic clouds (one slider for it is gone, see Changed), and the clouds near the
   - Clouds are brighter in clear and partly cloudy weather. *Cloud brightness* under a clear sky is 275% by day and 200% at sunset
     on Low and Medium (150% before), and 240% by day on High (205% before). The values for an overcast sky are the same.
   - On Low and Medium the clouds are higher and thicker: 1300 m up and 700 m thick, as on High (750 m and 400 m before).
+  - Light halos (*Use the replacement light halos*), *Wet roads and ground in rain* and *Trees move in the wind* are on, on
+    every quality preset. Low and Medium had them off. They look the same as on High.
   - *Dynamic distant clouds* is on, on every quality preset. While distant clouds are on they take about 53 MB of graphics
     memory, and the game may pause for about half a second when they are first needed.
 - With Light and Shade 0.1.5 or later drawing its own sky, *(mod defaults)* are tuned for that sky: other values for the

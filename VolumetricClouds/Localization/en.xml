@@ -470,7 +470,7 @@
   <String key="QualityPreset.Medium">Medium</String>
   <String key="QualityPreset.High">High</String>
   <String key="QualityPreset.Custom">Custom</String>
-  <String key="QualityPreset.Tooltip">Low is the fastest: the clouds are drawn at the smallest size, and without Softer cumulus, Cloud variety and the glow above 100%. High is the sharpest. With the profile (mod defaults), the look follows too: Classic clouds on Low and Medium, more detailed clouds and more effects on High. Your own profiles and changes stay as they are. Custom shows each setting</String>
+  <String key="QualityPreset.Tooltip">Low is the fastest: the clouds are drawn at the smallest size, and without Softer cumulus, Cloud variety and the glow above 100%. High is the sharpest. With the profile (mod defaults), the look follows too: Classic clouds on Low and Medium, more detailed clouds on High. Your own profiles and changes stay as they are. Custom shows each setting</String>
 
   <String key="CloudQuality.Label">Cloud and fog quality</String>
 
@@ -552,7 +552,7 @@
   <String key="DefaultsForLightAndShade.Label">Defaults for Light and Shade</String>
 
   <!-- The one-time notice that the defaults follow the quality preset (UI/NewDefaultsNotice.cs), the first time the panel is opened after the update. Ask: {0} is the preset (Low, Medium, High); AskCustom when it is Custom. -->
-  <String key="NewDefaults.Text">The default settings now follow your quality preset. Low and Medium use the lighter Classic clouds, which look more natural now. High uses the more detailed clouds. Both now have brighter clouds in clear weather and show distant clouds. In every style, the clouds now fade into the horizon.</String>
+  <String key="NewDefaults.Text">The default settings now follow your quality preset. Low and Medium use the lighter Classic clouds, which look more natural now. High uses the more detailed clouds. On every preset, clouds are now brighter in clear weather, there are distant clouds, and light halos, wet roads in rain and trees moving in the wind are on. In every style, the clouds now fade into the horizon.</String>
   <String key="NewDefaults.Ask">Your settings have not been changed. Do you want to try the defaults for {0}? Your current settings will be saved first if they are not in a profile yet.</String>
   <String key="NewDefaults.AskCustom">Your settings have not been changed. Do you want to try the lighter defaults, the ones for Low and Medium? Your current settings will be saved first if they are not in a profile yet.</String>
   <!-- Shown in yellow under the text above, for High only. -->
@@ -572,7 +572,7 @@
   <!-- The welcome for a new install (UI/NewDefaultsNotice.cs), the first time the panel is opened. {0} is the preset. High is shown in yellow. -->
   <String key="Welcome.Thanks">Thanks for installing Volumetric Weather!</String>
   <String key="Welcome.Quality">The quality preset is set to {0}, picked for your computer.</String>
-  <String key="Welcome.High">Low and Medium use lighter clouds. High has more detailed clouds and more weather effects, but asks more of your graphics card.</String>
+  <String key="Welcome.High">Low and Medium use lighter clouds. High has more detailed clouds, but asks more of your graphics card.</String>
   <String key="Welcome.Change">You can change this at any time under Quality preset in the mod's options.</String>
   <String key="Welcome.KeepQuality">Keep {0}</String>
   <String key="Welcome.SwitchHigh">Switch to High</String>

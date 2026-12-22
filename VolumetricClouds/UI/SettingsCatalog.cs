@@ -2753,7 +2753,7 @@ namespace VolumetricClouds.UI
 
             // 1.6.1 (the author: "Wet roads should be a toggleable option, and it should be off with the old defaults"):
             // the switch heading the group; off, the wet pass draws nothing and the three rows under it are greyed. New:
-            // on for everyone (no older file has it), off in "(old defaults)" (Resources\OldDefaults.xml).
+            // on for everyone (no older file has it); on in "(old defaults)" too since 1.7.0 (Resources\OldDefaults.xml).
             Add(new Row
             {
                 Kind = RowKind.Toggle,

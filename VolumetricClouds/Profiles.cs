@@ -211,7 +211,21 @@ namespace VolumetricClouds
         {
             "CloudAltitude", "750", "CloudThickness", "400", "CloudLight", "150", "CloudLightSunset", "150",
             "DynamicDistantClouds", "false",
+
+            // On for everyone (the author: "the light halo shader should be on by default for everyone, same for wet ground,
+            // trees etc."), at High's values. Not among the rows that tell an older sky (TellingRows).
+            "HaloEnabled", "false", "HaloRadius", "120", "HaloGlare", "10", "HaloGlareSize", "170",
+            "HaloFlareSizeNear", "100", "HaloFlareSizeFar", "100", "HaloFlareThickness", "100", "HaloFlareSizeVehicles", "75",
+            "HaloNearLightDistance", "280", "HaloNearLightTightness", "175", "HaloNearLightBrightness", "90", "WetGroundOn", "false",
+            "TreeWind", "false", "TreeWindEverywhere", "false", "TreeWindStrength", "100", "TreeGusts", "100",
+            "TreeFlutter", "100", "TreeLeaves", "100", "TreeDust", "100",
         };
+
+        /// <summary>
+        /// How many of the rows above, from the first, say that a sky is still the defaults of 1.6.1: the clouds'. A player of
+        /// 1.6.1 who had turned the halos on made a change to those defaults, not to today's.
+        /// </summary>
+        private const int TellingRows = 5;
 
         private static string[] MovedOf(string builtIn)
         {
@@ -220,13 +234,14 @@ namespace VolumetricClouds
 
         /// <summary>
         /// <paramref name="kept"/>, what <paramref name="builtIn"/> holds, with the values above where the sky still has every one of
-        /// them. How many. All or none: one alone (distant clouds off) is a change the player made to the defaults of today.
+        /// the first <see cref="TellingRows"/>. How many. All or none: one alone (distant clouds off) is a change the player made to
+        /// the defaults of today.
         /// </summary>
         private static int KeepMoved(string builtIn, Dictionary<string, string> kept)
         {
             Dictionary<string, string> sky = SettingsXml.ProfileValues();
             string[] before = MovedOf(builtIn);
-            for (int i = 0; i + 1 < before.Length; i += 2)
+            for (int i = 0; i + 1 < before.Length && i < 2 * TellingRows; i += 2)
             {
                 string now;
                 if (!sky.TryGetValue(before[i], out now) || now != before[i + 1])

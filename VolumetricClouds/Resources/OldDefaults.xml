@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Volumetric Weather's defaults for the Low and Medium quality presets, stored under the name "(old defaults)":
-     the mod's defaults before 1.6, with five values moved in 1.7.0 (altitude, thickness, clear-sky brightness by day
-     and at sunset, distant clouds on). A row newer than 1.6 is not here, and is read as any older profile reads
+     the mod's defaults before 1.6, with these moved in 1.7.0: altitude, thickness, clear-sky brightness by day and
+     at sunset, distant clouds on; light halos, wet ground and trees in the wind on, at High's values. A row newer than 1.6 is not here, and is read as any older profile reads
      it. Players have picked this profile: a value moved here also goes in Profiles.LighterMovedSince161, with what
      it was. -->
 <VolumetricClouds version="1">
@@ -98,25 +98,25 @@
   <FogTintSunset>-0.4</FogTintSunset>
   <FogTintSunsetOvercast>-0.4</FogTintSunsetOvercast>
   <HaloBrightness>300</HaloBrightness>
-  <HaloEnabled>false</HaloEnabled>
+  <HaloEnabled>true</HaloEnabled>
   <HaloFlareFar>100</HaloFlareFar>
   <HaloFlareNear>100</HaloFlareNear>
-  <HaloFlareSizeFar>100</HaloFlareSizeFar>
-  <HaloFlareSizeNear>100</HaloFlareSizeNear>
-  <HaloFlareSizeVehicles>75</HaloFlareSizeVehicles>
+  <HaloFlareSizeFar>65</HaloFlareSizeFar>
+  <HaloFlareSizeNear>40</HaloFlareSizeNear>
+  <HaloFlareSizeVehicles>60</HaloFlareSizeVehicles>
   <HaloFlareSpikeCount>6</HaloFlareSpikeCount>
   <HaloFlareSpikes>100</HaloFlareSpikes>
-  <HaloFlareThickness>100</HaloFlareThickness>
+  <HaloFlareThickness>50</HaloFlareThickness>
   <HaloFlareVehicles>50</HaloFlareVehicles>
-  <HaloGlare>10</HaloGlare>
+  <HaloGlare>15</HaloGlare>
   <HaloGlareDistance>600</HaloGlareDistance>
   <HaloGlareDynamic>true</HaloGlareDynamic>
-  <HaloGlareSize>170</HaloGlareSize>
-  <HaloNearLightBrightness>90</HaloNearLightBrightness>
-  <HaloNearLightDistance>280</HaloNearLightDistance>
+  <HaloGlareSize>70</HaloGlareSize>
+  <HaloNearLightBrightness>200</HaloNearLightBrightness>
+  <HaloNearLightDistance>470</HaloNearLightDistance>
   <HaloNearLightRadius>10</HaloNearLightRadius>
-  <HaloNearLightTightness>175</HaloNearLightTightness>
-  <HaloRadius>120</HaloRadius>
+  <HaloNearLightTightness>300</HaloNearLightTightness>
+  <HaloRadius>100</HaloRadius>
   <HaloTightness>6</HaloTightness>
   <LightInsideClouds>100</LightInsideClouds>
   <LightInsideCloudsNight>100</LightInsideCloudsNight>
@@ -155,18 +155,18 @@
   <SkySheepClouds>0</SkySheepClouds>
   <StormMist>100</StormMist>
   <SunsetLight>100</SunsetLight>
-  <TreeDust>100</TreeDust>
-  <TreeFlutter>100</TreeFlutter>
-  <TreeGusts>100</TreeGusts>
-  <TreeLeaves>100</TreeLeaves>
+  <TreeDust>75</TreeDust>
+  <TreeFlutter>75</TreeFlutter>
+  <TreeGusts>75</TreeGusts>
+  <TreeLeaves>75</TreeLeaves>
   <TreeStorms>100</TreeStorms>
-  <TreeWind>false</TreeWind>
-  <TreeWindEverywhere>false</TreeWindEverywhere>
-  <TreeWindStrength>100</TreeWindStrength>
+  <TreeWind>true</TreeWind>
+  <TreeWindEverywhere>true</TreeWindEverywhere>
+  <TreeWindStrength>75</TreeWindStrength>
   <WeatherFairCoverage>47</WeatherFairCoverage>
   <WeatherOvercastCoverage>98</WeatherOvercastCoverage>
   <WeatherTileSize>13500</WeatherTileSize>
   <WetGround>100</WetGround>
   <WheelSpray>100</WheelSpray>
-  <WetGroundOn>false</WetGroundOn>
+  <WetGroundOn>true</WetGroundOn>
 </VolumetricClouds>
