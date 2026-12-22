@@ -788,7 +788,9 @@ namespace VolumetricClouds
         /// "Revert" (1.5.0, asked for by the author): the picked profile's saved sky put back, the
         /// changes made since thrown away -- picking it again, as the dropdown would. False when none
         /// is picked or its file cannot be read, and then nothing has changed; the log says why. The
-        /// button is the player's own "throw them away", so the bar asks nothing. Never throws.
+        /// button is the player's own "throw them away", so the bar asks nothing. "(mod defaults)" come back as the quality
+        /// preset has them now (1.7.0): another one picked meanwhile left the changed sky alone (<see cref="FollowPreset"/>).
+        /// Never throws.
         /// </summary>
         public static bool Revert()
         {
@@ -802,7 +804,7 @@ namespace VolumetricClouds
                 {
                     return _kept != null && !SameValues(_kept, ValuesOf(_builtIn, LightAndShadeInForce))
                         ? PutBackEarlier()
-                        : SelectBuiltIn(_builtIn, "Revert: its sky put back");
+                        : SelectBuiltIn(DefaultsNow, "Revert: its sky put back");
                 }
 
                 return SelectFrom(name, "Revert: its saved sky put back");
