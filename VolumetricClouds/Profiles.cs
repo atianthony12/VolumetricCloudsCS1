@@ -129,30 +129,60 @@ namespace VolumetricClouds
         /// <summary>
         /// Rows whose default moved after "(new defaults)" had been out (1.6.1), with what it held for them, in the file's words:
         /// a sky picked on it then and never touched still holds these, and is not an "unsaved change" of the player's.
-        /// 1.7.0: Curved clouds off at any cover, the horizon haze (Sky.HorizonHaze) in their place.
+        /// 1.7.0: Curved clouds off at any cover, the horizon haze (Sky.HorizonHaze) in their place; lighter clear-sky
+        /// clouds; distant clouds on.
         /// </summary>
         private static readonly string[] MovedSince161 =
         {
             "CurvedCloudsOvercast", "150", "CurvedCloudsSunsetOvercast", "150", "CurvedCloudsNightOvercast", "150",
+            "CloudLight", "205", "DynamicDistantClouds", "false",
         };
 
-        /// <summary><paramref name="kept"/> with the values above where the sky still has them. How many.</summary>
-        private static int KeepMoved(Dictionary<string, string> kept)
+        /// <summary>The same for "(old defaults)", Low's and Medium's (Resources\OldDefaults.xml): moved for the first time in 1.7.0.</summary>
+        private static readonly string[] LighterMovedSince161 =
+        {
+            "CloudAltitude", "750", "CloudThickness", "400", "CloudLight", "150", "CloudLightSunset", "150",
+            "DynamicDistantClouds", "false",
+        };
+
+        private static string[] MovedOf(string builtIn)
+        {
+            return ProfileName.Same(builtIn, OldDefaults) ? LighterMovedSince161 : MovedSince161;
+        }
+
+        /// <summary>
+        /// <paramref name="kept"/>, what <paramref name="builtIn"/> holds, with the values above where the sky still has every one of
+        /// them. How many. All or none: one alone (distant clouds off) is a change the player made to the defaults of today.
+        /// </summary>
+        private static int KeepMoved(string builtIn, Dictionary<string, string> kept)
         {
             Dictionary<string, string> sky = SettingsXml.ProfileValues();
-            int moved = 0;
-            for (int i = 0; i + 1 < MovedSince161.Length; i += 2)
+            string[] before = MovedOf(builtIn);
+            for (int i = 0; i + 1 < before.Length; i += 2)
             {
-                string now, holds;
-                if (sky.TryGetValue(MovedSince161[i], out now) && now == MovedSince161[i + 1] &&
-                    kept.TryGetValue(MovedSince161[i], out holds) && holds != now)
-                {
-                    kept[MovedSince161[i]] = now;
-                    moved++;
-                }
+                string now;
+                if (!sky.TryGetValue(before[i], out now) || now != before[i + 1])
+                    return 0;
             }
 
-            return moved;
+            for (int i = 0; i + 1 < before.Length; i += 2)
+                kept[before[i]] = before[i + 1];
+
+            return before.Length / 2;
+        }
+
+        /// <summary>What <paramref name="builtIn"/> held until 1.6.1.</summary>
+        private static Dictionary<string, string> ValuesBefore(string builtIn)
+        {
+            var values = new Dictionary<string, string>(ValuesOf(builtIn));
+            string[] before = MovedOf(builtIn);
+            for (int i = 0; i + 1 < before.Length; i += 2)
+            {
+                if (values.ContainsKey(before[i]))
+                    values[before[i]] = before[i + 1];
+            }
+
+            return values;
         }
 
         /// <summary>One of the two built-in profiles, by any case.</summary>
@@ -291,13 +321,17 @@ namespace VolumetricClouds
             return ProfileName.Same(builtIn, OldDefaults) ? OldDefaultValues : DefaultValues;
         }
 
-        /// <summary>The built-in profile the sky is exactly, or null (the old defaults first: a reset's sky is the new).</summary>
+        /// <summary>
+        /// The built-in profile the sky is exactly, or was until 1.6.1 (a player who never touched the sky, updating), or null.
+        /// </summary>
         private static string BuiltInMatching(Dictionary<string, string> sky)
         {
             if (SameValues(sky, DefaultValues))
                 return NewDefaults;
-            if (OldDefaultValues.Count > 0 && SameValues(sky, OldDefaultValues))
+            if (OldDefaultValues.Count > 0 && (SameValues(sky, OldDefaultValues) || SameValues(sky, ValuesBefore(OldDefaults))))
                 return OldDefaults;
+            if (SameValues(sky, ValuesBefore(NewDefaults)))
+                return NewDefaults;
             return null;
         }
 
@@ -617,7 +651,11 @@ namespace VolumetricClouds
             try
             {
                 if (_builtIn != null)
-                    return SelectBuiltIn(_builtIn, "Revert: its sky put back");
+                {
+                    return _kept != null && !SameValues(_kept, ValuesOf(_builtIn))
+                        ? PutBackEarlier()
+                        : SelectBuiltIn(_builtIn, "Revert: its sky put back");
+                }
 
                 return SelectFrom(name, "Revert: its saved sky put back");
             }
@@ -626,6 +664,35 @@ namespace VolumetricClouds
                 Log.Error("profile: reverting to '" + name + "' failed; the sky is left as it is", e);
                 return false;
             }
+        }
+
+        /// <summary>
+        /// "Revert" for a player still on a built-in profile as it was before its defaults moved (<see cref="KeepMoved"/>): that
+        /// sky, not today's defaults, which an update never puts in by itself.
+        /// </summary>
+        private static bool PutBackEarlier()
+        {
+            var text = new System.Text.StringBuilder("<" + SettingsXmlFormat.RootName + " version=\"" + SettingsXmlFormat.Version + "\">");
+            foreach (KeyValuePair<string, string> pair in _kept)
+                text.Append('<').Append(pair.Key).Append('>').Append(pair.Value).Append("</").Append(pair.Key).Append('>');
+            text.Append("</" + SettingsXmlFormat.RootName + ">");
+
+            string error;
+            var changed = new List<Row>();
+            SettingsXml.ReadResult result = SettingsXml.ReadProfile(text.ToString(), out error, changed);
+            if (result == null)
+            {
+                Log.Warn("profile: the sky before the changes could not be put back (" + error + "); nothing was changed");
+                return false;
+            }
+
+            Log.Msg("profile: Revert: " + _builtIn + " as it was before its defaults moved put back -- " +
+                    (changed.Count == 0 ? "no value changed" : changed.Count + " changed: " + result.Changes()));
+            SettingsXml.RunAfterChange(changed, _builtIn);
+            _kept = SettingsXml.ProfileValues();
+            SettingsXml.SaveNow();
+            SettingsCatalog.RefreshAllUIs();
+            return true;
         }
 
         /// <summary>
@@ -783,7 +850,7 @@ namespace VolumetricClouds
                 _state = Status.Selected;
                 _problem = null;
                 _kept = new Dictionary<string, string>(ValuesOf(builtIn));
-                int moved = builtIn == NewDefaults ? KeepMoved(_kept) : 0;
+                int moved = KeepMoved(builtIn, _kept);
 
                 List<string> differ = ChangesSinceKept();
                 Log.Msg("profiles: " + where + "; " + builtIn + " picked -- " +

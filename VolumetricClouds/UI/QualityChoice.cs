@@ -90,8 +90,8 @@ namespace VolumetricClouds.UI
         }
 
         /// <summary>
-        /// The Low preset draws none of the cloud shader's extras (Softer cumulus, Natural Classic clouds, Cloud
-        /// variety, the glow above 100%): the plain cloud program, the look of 1.5.3's heaps (1.6.1). They are on in
+        /// The Low preset draws none of the cloud shader's extras (Softer cumulus, the Classic layer's natural
+        /// shape beside the other styles' clouds, Cloud variety, the glow above 100%): the plain cloud program, the look of 1.5.3's heaps (1.6.1). They are on in
         /// the mod defaults, so without this a new install on Low still drew the heaviest program there is.
         /// </summary>
         public static bool ExtrasOff(int preset)

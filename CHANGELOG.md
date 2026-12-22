@@ -10,8 +10,8 @@ below; the mods list shows it after the mod's name, and the first line of
 Clouds that form and fade, better looking Classic clouds, a soft horizon, defaults that follow the quality preset, sharper
 and steadier clouds on large screens, and fixes for snow, fog, wet roads, lights and Macs. No setting is added to the panel
 or the options page. Your settings, profiles and saved cities carry over; only *Distant clouds* are stored in a new way, and
-converted for you (see Changed). Two looks change for existing players without a setting changing: the shape of the Classic
-clouds, and the clouds near the horizon.
+converted for you (see Changed). Two looks change for existing players without them changing a setting: the shape of the
+Classic clouds (one slider for it is gone, see Changed), and the clouds near the horizon.
 
 ### Added
 
@@ -34,9 +34,14 @@ clouds, and the clouds near the horizon.
 ### Changed
 
 - The *Classic* cloud style looks more like real clouds: a broad base under a narrower, uneven top and softer edges, instead
-  of flat, blocky slabs. It is built in, on every quality preset (Low too), at about the same cost. Everyone who uses
-  *Classic* sees it. *Natural Classic clouds* now only shapes the Classic layer of the other styles, and is grayed out under
-  *Classic*. A sky close to fully covered, and *Simpler clouds*, look as before.
+  of flat, blocky slabs. Small clouds stay lower than big ones, and a wide cloud has humps of different heights instead of
+  one flat top. It is built in, on every quality preset (Low too), at about the same cost. Everyone who uses *Classic* sees
+  it, more so with a thicker cloud layer. A fully covered sky, and *Simpler clouds*, look as before.
+- The other cloud styles (*Auto*, *Mixed*, *Soft*, *Cumulus*) draw a layer of Classic clouds beside their own, and that layer
+  always has the natural shape now. The *Natural Classic clouds* slider that set it is gone: it is built in, as at 100%. If
+  you had it lower (it was 0% for everyone who had the mod before 1.6.0), that layer looks thinner toward its edges and
+  rounder than before. On the Low quality preset and with *Simpler clouds*, which never drew it, nothing changes. The value
+  in `VolumetricClouds.xml` and in your profiles is ignored; nothing else in them changes.
 - The mod's defaults follow the *Quality preset*. Low and Medium use the lighter ones (until now *(old defaults)*, with the
   Classic clouds); High uses the more detailed ones (until now *(new defaults)*). The profile list shows one *(mod
   defaults)* entry in place of those two. Picking another preset changes the look too, but only while *(mod defaults)* is
@@ -46,6 +51,16 @@ clouds, and the clouds near the horizon.
   the defaults of the preset picked for the computer (Low or Medium), and the welcome message offers High.
 - The defaults for High no longer curve the clouds under an overcast sky (*Curved clouds* was 150% there): the soft horizon
   takes its place. A sky that has *Curved clouds* on keeps them.
+- New default values, for new installs, *Reset all* and everyone who picks *(mod defaults)* or says yes to the message. Your
+  own settings keep their values, also when you never changed any. If you said no to the message and want them later, switch
+  *Quality preset* to High (from High: to Medium) and back:
+  - Clouds are brighter in clear and partly cloudy weather. *Cloud brightness* under a clear sky is 275% by day and 200% at sunset
+    on Low and Medium (150% before), and 240% by day on High (205% before). The values for an overcast sky are the same.
+  - On Low and Medium the clouds are higher and thicker: 1300 m up and 700 m thick, as on High (750 m and 400 m before).
+  - *Dynamic distant clouds* is on, on every quality preset. While distant clouds are on they take about 53 MB of graphics
+    memory, and the game may pause for about half a second when they are first needed.
+- *Dynamic distant clouds* shows distant clouds more often: about two thirds of the time in fair weather, instead of a
+  third, with shorter waits between them. Everyone who has it on sees this.
 - *Ignore the game's weather* on the Now tab is now called *Override cloud cover*: it only sets how cloudy the sky
   is, and never changed the game's own weather. It works as before, and your setting is kept.
 - *Wind direction* on the Now tab no longer offers *Follow the game slowly*. If you had picked it, the clouds now follow

@@ -993,7 +993,7 @@ namespace VolumetricClouds.UI
 
             Log.Msg("quality preset: " + PresetName(preset) + " -> steps=" + steps.ToString("F0") +
                     " shadowMap=" + resolution + "^2 @ " + rate + " Hz, clouds drawn at " + SmootherSize.ChoiceName(size) +
-                    (QualityChoice.ExtrasOff(preset) ? ", without the cloud extras (Softer cumulus, Natural Classic clouds, Cloud variety, the glow above 100%)" : ""));
+                    (QualityChoice.ExtrasOff(preset) ? ", without the cloud extras (Softer cumulus, Cloud variety, the glow above 100%)" : ""));
         }
 
         /// <summary>The player asked for a preset from a message (UI.NewDefaultsNotice), as a click on its row does.</summary>
@@ -1632,7 +1632,7 @@ namespace VolumetricClouds.UI
         /// </summary>
         private static readonly string[] BeforeNewDefaults =
         {
-            "ClassicShape", "0", "CloudAltitude", "750", "CloudBreakupScale", "4", "CloudDayOpacity", "0", "CloudDetail", "100",
+            "CloudAltitude", "750", "CloudBreakupScale", "4", "CloudDayOpacity", "0", "CloudDetail", "100",
             "CloudFragmentStyle", "1", "CloudLight", "150", "CloudLightGap", "0", "CloudShadowFullness", "3", "CloudThickness", "400",
             "CloudVariety", "0", "CumulusAmount", "100",
             "CumulusBases", "0", "CumulusHeight", "100", "CumulusSize", "100", "CumulusSoftness", "0",
@@ -2071,22 +2071,7 @@ namespace VolumetricClouds.UI
                 Format = Metres,
             });
 
-            // Natural Classic clouds (2026-11-17): the layer's clouds thin to their edges, domed on top, wherever the layer is
-            // drawn. 0% = the layer as it was, the default. Wholly an extra (the cloud shader's VC_PLUS variant): greyed under
-            // Simpler clouds and where that variant does not run (CloudShaders.PlusDrawn), where it draws as at 0%. No
-            // AfterChange (a slider's runs on every tick of a drag): CloudShaderParams logs it going on and off.
-            Add(new Row
-            {
-                Kind = RowKind.Percent,
-                Panel = PanelPage.Clouds,
-                Float = Settings.ClassicShape,
-                DefaultFloat = Settings.Defaults.ClassicShape,
-                Min = 0f, Max = 100f, Step = 5f,
-                HasTooltip = true,
-                // (1.7.0) Not under the Classic style, whose own programs have their shape built in (ClassicShape.Body).
-                Enabled = () => WholeShaders() && (CloudShaders.Raymarch == null || CloudShaders.PlusDrawn) && !CloudShaders.ExtrasOffByPreset &&
-                                !(CloudStyle.Current == CloudStyle.Classic && (CloudShaders.Raymarch == null || CloudShaders.ClassicDrawn)),
-            });
+            // (Natural Classic clouds, "ClassicShape", was here: built in since 1.7.0, the name retired in SettingsXml.Retired.)
 
             // Crisp edges, puffy billows and the light that shows them (Sky.CloudDetail); 0 is
             // the soft look from before, exactly. No AfterChange (a slider's runs per drag tick):

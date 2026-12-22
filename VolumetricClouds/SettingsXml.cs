@@ -993,9 +993,12 @@ namespace VolumetricClouds
         /// 2026-12-13: "CloudsFormAndFade", the Now tab's Clouds form and fade (0-200%, never released): the clouds form
         /// and fade at 100% for everyone now, wherever the extras draw (the author's call: "this is just how clouds are in
         /// real life"). Not carried over.
+        /// 2026-12-22: "ClassicShape", Natural Classic clouds (1.6.0 to 1.6.1): the Classic layer has that shape at 100% for
+        /// everyone now, wherever the extras draw (the author's call; Sky.CloudStyle.ClassicShapeNow). Not carried over.
         /// </summary>
         internal static readonly HashSet<string> Retired = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
+            "ClassicShape",
             "ShowInUnifiedUI",
             "CloudsFormAndFade",
             "CloudsToHorizon",

@@ -115,20 +115,38 @@ Check "rim: never wider further in" $fall
 Check "constants: span >= 1, gain >= span (at the widest level never thinner than before), widest level inside (0, 1)" `
     ($C::Span -ge 1 -and $C::Gain -ge $C::Span -and $C::Middle -gt 0 -and $C::Middle -lt 1) "(span $($C::Span), gain $($C::Gain), middle $($C::Middle))"
 
-$bounds = $true
-$closed = $true
-foreach ($h in $heights) {
+# ---- the Classic style's own body (the VC_CLASSIC program) --------------------------------------------------
+# $cut = the map's cut at about 86% cover.
+$cut = 0.37
+$bounds = $true; $closed = $true; $under2 = $true; $level = $true; $w1 = ""; $w2 = ""; $w3 = ""
+foreach ($noise in 0.3, 0.62, 0.9) { foreach ($i in 0..20) {
+    $h = $i * 0.05
     $prev = 0
-    foreach ($e in $excesses) {
-        $d = $C::Body($e, $soft, $h, 0.58)
-        if ($d -lt $prev - 1e-6 -or $d -gt $C::HeightShape($h) + 1e-6 -or ($e -le 0 -and $d -ne 0)) { $bounds = $false }
+    foreach ($j in 0..32) {
+        $weather = $cut - 0.02 + $j * 0.02
+        $e = $weather - $cut
+        $d = $C::Body($weather, $cut, $soft, $h, 0.58, $noise)
+        if ($d -lt $prev - 1e-6 -or $d -gt $C::HeightShape($h) + 1e-6 -or ($e -le 0 -and $d -ne 0)) { $bounds = $false; $w1 = "noise $noise h $h e $e" }
         $prev = $d
-        if ($C::Body($e, $soft, $h, 1) -ne $C::Shaped($e, $soft, $h, 0)) { $closed = $false }
+        # The shader skips the noise read where the full-height dome is empty: it must never be under the drawn one.
+        $full = $C::Dome($C::Inside($e, $soft), $h)
+        if ($d -gt $full + 1e-5) { $under2 = $false; $w2 = "noise $noise h $h e $e : $d over $full" }
+        if ($h -le $C::Middle -and [math]::Abs($d - $full) -gt 1e-5) { $level = $false; $w3 = "noise $noise h $h e $e" }
+        if ([math]::Abs($C::Body($weather, $cut, $soft, $h, 1, $noise) - $C::Shaped([float]$weather - [float]$cut, $soft, $h, 0)) -gt 1e-6) { $closed = $false }
     }
-}
-Check "Classic body stays inside the layer and grows monotonically with weather" $bounds
+} }
+Check "Classic body stays inside the layer and grows monotonically with weather" $bounds $w1
 Check "Classic body preserves a closed deck" $closed
-Check "Classic body replaces the vertical shoulder with a taper" ($C::Body(0.10, $soft, 0.55, 0.58) -lt $C::Body(0.10, $soft, 0.25, 0.58))
+Check "Classic body: never over the full-height dome (the shader's skipped noise read misses nothing)" $under2 $w2
+Check "Classic body: the noise and the height never move the underside" $level $w3
+Check "Classic body replaces the vertical shoulder with a taper" ($C::Body($cut + 0.10, $cut, $soft, 0.55, 0.58, 0.62) -lt $C::Body($cut + 0.10, $cut, $soft, 0.25, 0.58, 0.62))
+function Top([double]$weather, [double]$noise) { $t = 0.0; foreach ($h in $heights) { if ($C::Body($weather, $cut, $soft, $h, 0.86, $noise) -gt 0.3) { $t = $h } }; return $t }
+$lowCloud = Top ($cut + 0.18) 0.62; $highCloud = Top ($cut + 0.38) 0.62
+$lowHump = Top ($cut + 0.28) 0.55; $highHump = Top ($cut + 0.28) 0.75
+Check "Classic clouds: a small one stands lower than a big one" ($lowCloud -lt $highCloud - 0.1) "($lowCloud vs $highCloud of the layer)"
+Check "Classic clouds: one cloud's crown rises and falls with the noise" ($lowHump -lt $highHump - 0.1) "($lowHump vs $highHump)"
+$partly = $C::Body($cut + 0.3, $cut, $soft, 0.7, 0.95, 0.62); $open = $C::Body($cut + 0.3, $cut, $soft, 0.7, 0.86, 0.62)
+Check "Classic clouds: the shape holds up to 95% cover" ($partly -eq $open)
 $smooth = $true
 foreach ($cover in 0,0.58,0.84,1) {
     $prev = 1

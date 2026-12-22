@@ -129,25 +129,12 @@ namespace VolumetricClouds.Sky
                         : "the light inside the clouds was over 100% until " + _lightDelay.Unasked(Time.realtimeSinceStartup).ToString("F1") +
                           " s ago (held " + LightOffDelay.ToString("F0") + " s before it goes)";
                 string heaps = HeapsAsked ? "Softer cumulus is on" : null;
-                string classic = ClassicAsked ? "Natural Classic clouds is on" : null;
                 string variety = VarietyAsked ? "Cloud variety is on" : null;
                 string forms = LifeAsked ? "clouds form and fade (built in)" : null;
                 string asked = light != null && heaps != null ? light + " and " + heaps : light ?? heaps;
-                asked = asked != null && classic != null ? asked + " and " + classic : asked ?? classic;
                 asked = asked != null && variety != null ? asked + " and " + variety : asked ?? variety;
                 return asked != null && forms != null ? asked + " and " + forms : asked ?? forms;
             }
-        }
-
-        /// <summary>
-        /// Natural Classic clouds asks for the extras' variant: its row over 0 (2026-11-17). Every style draws the Classic
-        /// layer (Soft and Auto only from a cover up), so no style is left out. Under the Classic style this puts the player
-        /// on the extras' program, which also carries the light inside the clouds' code (the Classic light has none of it):
-        /// the price of the new look, measured in the bench.
-        /// </summary>
-        private static bool ClassicAsked
-        {
-            get { return Over(Settings.ClassicShape, 0f); }
         }
 
         /// <summary>
@@ -212,7 +199,7 @@ namespace VolumetricClouds.Sky
         {
             // (1.6.1: Cloud variety added -- in 1.6.0 it was in ExtrasAsked's words but not here, so the row alone never
             // turned the variant on and drew nothing.)
-            get { return !Lite && (LightAskedNow || HeapsAsked || ClassicAsked || VarietyAsked || LifeAsked); }
+            get { return !Lite && (LightAskedNow || HeapsAsked || VarietyAsked || LifeAsked); }
         }
 
         /// <summary>
@@ -358,7 +345,7 @@ namespace VolumetricClouds.Sky
                 Log.Msg("cloud shaders: the extras' variant does not run here (" + Describe(ShaderBundle.Raymarch, PlusKeyword) + ", " +
                         Describe(ShaderBundle.Raymarch, PlusFunnelsKeywords) +
                         (shadowName != null ? ", " + Describe(shadowName, PlusKeyword) : "") + "): the extras stand down -- the light inside the " +
-                        "clouds is drawn as at 100% whatever it is set to, and Softer cumulus and Natural Classic clouds as at 0%");
+                        "clouds is drawn as at 100% whatever it is set to, Softer cumulus as at 0% and the Classic layer in its older shape");
             return Raymarch != null;
         }
 

@@ -122,8 +122,6 @@
   <String key="CloudAltitude.Label">Altitud de nubes</String>
 
   <String key="CloudThickness.Label">Grosor de capa</String>
-  <String key="ClassicShape.Label">Nubes clásicas naturales</String>
-  <String key="ClassicShape.Tooltip">Da a la capa de nubes clásicas la forma de nubes reales: más finas hacia los bordes, redondeadas por arriba y por abajo, en lugar de losas planas. Para los demás estilos de nubes: el estilo Clásico ya tiene su propia forma. 0% = la capa como antes</String>
 
   <String key="CloudDetail.Label">Detalle de nubes (suave a esculpido)</String>
 
@@ -425,7 +423,7 @@
   <String key="QualityPreset.Medium">Media</String>
   <String key="QualityPreset.High">Alta</String>
   <String key="QualityPreset.Custom">Personalizada</String>
-  <String key="QualityPreset.Tooltip">Baja es la más rápida: las nubes se dibujan al tamaño más pequeño, y sin Cúmulos más suaves, Nubes clásicas naturales, Variedad de nubes ni el brillo por encima del 100%. Alta es la más nítida. Con el perfil (valores del mod), el aspecto también cambia: nubes clásicas en Baja y Media, nubes más detalladas y más efectos en Alta. Tus perfiles y tus cambios se quedan como están. Personalizada muestra cada ajuste</String>
+  <String key="QualityPreset.Tooltip">Baja es la más rápida: las nubes se dibujan al tamaño más pequeño, y sin Cúmulos más suaves, Variedad de nubes ni el brillo por encima del 100%. Alta es la más nítida. Con el perfil (valores del mod), el aspecto también cambia: nubes clásicas en Baja y Media, nubes más detalladas y más efectos en Alta. Tus perfiles y tus cambios se quedan como están. Personalizada muestra cada ajuste</String>
 
   <String key="CloudQuality.Label">Calidad de nubes y niebla</String>
 
@@ -492,7 +490,7 @@
   <String key="ModVersion.Label">La versión del mod que se usó por última vez con este archivo y mostró sus novedades. Déjala como está</String>
   <String key="CloudsForLightAndShade.Label">Las nubes se iluminan para combinar con el cielo de Light and Shade. Lo activa el propio perfil de Light and Shade; déjalo como está</String>
 
-  <String key="NewDefaults.Text">Los valores predeterminados ahora dependen de la calidad predefinida. Baja y Media usan las nubes clásicas, más ligeras, que ahora se ven más naturales. Alta usa las nubes más detalladas. En todos los estilos, las nubes ahora se desvanecen en el horizonte.</String>
+  <String key="NewDefaults.Text">Los valores predeterminados ahora dependen de la calidad predefinida. Baja y Media usan las nubes clásicas, más ligeras, que ahora se ven más naturales. Alta usa las nubes más detalladas. En todas las calidades, las nubes ahora son más claras cuando hace buen tiempo y aparecen nubes lejanas. En todos los estilos, las nubes ahora se desvanecen en el horizonte.</String>
   <String key="NewDefaults.Ask">Tu configuración no ha cambiado. ¿Quieres probar los valores de la calidad {0}? Si tu configuración actual aún no está en un perfil, se guardará primero.</String>
   <String key="NewDefaults.AskCustom">Tu configuración no ha cambiado. ¿Quieres probar los valores más ligeros, los de las calidades Baja y Media? Si tu configuración actual aún no está en un perfil, se guardará primero.</String>
   <String key="NewDefaults.Performance">Los valores de la calidad Alta le piden más a tu tarjeta gráfica. Si el juego va más lento con ellos, elige Media o Baja en Calidad predefinida, en las opciones del mod.</String>

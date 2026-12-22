@@ -160,8 +160,6 @@
   <String key="CloudAltitude.Label">Cloud altitude</String>
 
   <String key="CloudThickness.Label">Layer thickness</String>
-  <String key="ClassicShape.Label">Natural Classic clouds</String>
-  <String key="ClassicShape.Tooltip">Shapes the Classic cloud layer like real clouds: thinner toward the edges, rounded on top and underneath, instead of flat slabs. For the other cloud styles: the Classic style has its own shape built in. 0% = the layer as before</String>
 
   <String key="CloudDetail.Label">Cloud detail (soft to sculpted)</String>
 
@@ -472,7 +470,7 @@
   <String key="QualityPreset.Medium">Medium</String>
   <String key="QualityPreset.High">High</String>
   <String key="QualityPreset.Custom">Custom</String>
-  <String key="QualityPreset.Tooltip">Low is the fastest: the clouds are drawn at the smallest size, and without Softer cumulus, Natural Classic clouds, Cloud variety and the glow above 100%. High is the sharpest. With the profile (mod defaults), the look follows too: Classic clouds on Low and Medium, more detailed clouds and more effects on High. Your own profiles and changes stay as they are. Custom shows each setting</String>
+  <String key="QualityPreset.Tooltip">Low is the fastest: the clouds are drawn at the smallest size, and without Softer cumulus, Cloud variety and the glow above 100%. High is the sharpest. With the profile (mod defaults), the look follows too: Classic clouds on Low and Medium, more detailed clouds and more effects on High. Your own profiles and changes stay as they are. Custom shows each setting</String>
 
   <String key="CloudQuality.Label">Cloud and fog quality</String>
 
@@ -553,7 +551,7 @@
   <String key="CloudsForLightAndShade.Label">The clouds are lit to match Light and Shade's sky. Light and Shade's own profile sets this; leave it as it is</String>
 
   <!-- The one-time notice that the defaults follow the quality preset (UI/NewDefaultsNotice.cs), the first time the panel is opened after the update. Ask: {0} is the preset (Low, Medium, High); AskCustom when it is Custom. -->
-  <String key="NewDefaults.Text">The default settings now follow your quality preset. Low and Medium use the lighter Classic clouds, which look more natural now. High uses the more detailed clouds. In every style, the clouds now fade into the horizon.</String>
+  <String key="NewDefaults.Text">The default settings now follow your quality preset. Low and Medium use the lighter Classic clouds, which look more natural now. High uses the more detailed clouds. Both now have brighter clouds in clear weather and show distant clouds. In every style, the clouds now fade into the horizon.</String>
   <String key="NewDefaults.Ask">Your settings have not been changed. Do you want to try the defaults for {0}? Your current settings will be saved first if they are not in a profile yet.</String>
   <String key="NewDefaults.AskCustom">Your settings have not been changed. Do you want to try the lighter defaults, the ones for Low and Medium? Your current settings will be saved first if they are not in a profile yet.</String>
   <!-- Shown in yellow under the text above, for High only. -->

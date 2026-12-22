@@ -682,8 +682,8 @@ namespace VolumetricClouds.Sky
         private static int _classicLogged = -1;
 
         /// <summary>
-        /// Natural Classic clouds (Sky.ClassicShape): the layer's new shape for LayerDensity's branch, which only the extras'
-        /// variant has (VC_PLUS). x = the row as drawn (0: the layer's slab as it always was, nothing else of it read),
+        /// The Classic layer's natural shape (Sky.ClassicShape) for LayerDensity's branch, which only the extras'
+        /// variant has (VC_PLUS). x = its share as drawn (0: the layer's slab as it always was, nothing else of it read),
         /// y = 1 / the span over which a cloud reaches its full height (in the map's units), z = the gain, w = the widest level.
         /// Every material that marches the clouds (cloud, air, shadow map) gets it here, so the shadows follow (invariant 1).
         /// </summary>
@@ -696,7 +696,7 @@ namespace VolumetricClouds.Sky
             // The soft rim, gone as the sky closes into a deck (ClassicShape.RimAt).
             material.SetFloat(IdClassicRim, row > 0f ? ClassicShape.RimAt(row, Coverage) : 0f);
 
-            // On the log when it goes on or off (a slider: not on every tick of a drag).
+            // On the log when it goes on or off (with the extras' variant).
             int on = row > 0f ? 1 : 0;
             if (on != _classicLogged)
             {

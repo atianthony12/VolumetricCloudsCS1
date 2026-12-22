@@ -122,8 +122,6 @@
   <String key="CloudAltitude.Label">Altitude des nuages</String>
 
   <String key="CloudThickness.Label">Épaisseur de couche</String>
-  <String key="ClassicShape.Label">Nuages classiques naturels</String>
-  <String key="ClassicShape.Tooltip">Donne à la couche de nuages classiques la forme de vrais nuages : plus minces vers leurs bords, arrondis dessus et dessous, au lieu de dalles plates. Pour les autres styles de nuages : le style Classique a déjà sa propre forme. 0% = la couche comme avant</String>
 
   <String key="CloudDetail.Label">Détail des nuages (doux à sculptés)</String>
 
@@ -425,7 +423,7 @@
   <String key="QualityPreset.Medium">Moyenne</String>
   <String key="QualityPreset.High">Élevée</String>
   <String key="QualityPreset.Custom">Personnalisée</String>
-  <String key="QualityPreset.Tooltip">Faible est le plus rapide : les nuages sont dessinés à la plus petite taille, et sans Cumulus plus doux, Nuages classiques naturels, Variété des nuages ni la lueur au-dessus de 100 %. Élevée est la plus nette. Avec le profil (réglages du mod), l’apparence suit aussi : nuages classiques avec Faible et Moyenne, nuages plus détaillés et plus d’effets avec Élevée. Vos propres profils et vos modifications restent tels quels. Personnalisée affiche chaque réglage</String>
+  <String key="QualityPreset.Tooltip">Faible est le plus rapide : les nuages sont dessinés à la plus petite taille, et sans Cumulus plus doux, Variété des nuages ni la lueur au-dessus de 100 %. Élevée est la plus nette. Avec le profil (réglages du mod), l’apparence suit aussi : nuages classiques avec Faible et Moyenne, nuages plus détaillés et plus d’effets avec Élevée. Vos propres profils et vos modifications restent tels quels. Personnalisée affiche chaque réglage</String>
 
   <String key="CloudQuality.Label">Qualité des nuages et du brouillard</String>
 
@@ -492,7 +490,7 @@
   <String key="ModVersion.Label">La version du mod qui a utilisé ce fichier en dernier et en a montré les nouveautés. Ne la modifiez pas</String>
   <String key="CloudsForLightAndShade.Label">Les nuages sont éclairés pour s’accorder au ciel de Light and Shade. Le profil de Light and Shade règle cette option ; ne la modifiez pas</String>
 
-  <String key="NewDefaults.Text">Les réglages par défaut suivent maintenant le préréglage de qualité. Faible et Moyenne utilisent les nuages classiques, plus légers, qui ont maintenant l’air plus naturels. Élevée utilise les nuages plus détaillés. Dans tous les styles, les nuages se fondent maintenant dans l’horizon.</String>
+  <String key="NewDefaults.Text">Les réglages par défaut suivent maintenant le préréglage de qualité. Faible et Moyenne utilisent les nuages classiques, plus légers, qui ont maintenant l’air plus naturels. Élevée utilise les nuages plus détaillés. À toutes les qualités, les nuages sont maintenant plus clairs par beau temps et des nuages lointains apparaissent. Dans tous les styles, les nuages se fondent maintenant dans l’horizon.</String>
   <String key="NewDefaults.Ask">Vos réglages n’ont pas été changés. Voulez-vous essayer les réglages par défaut de la qualité « {0} » ? Vos réglages actuels seront d’abord enregistrés s’ils ne sont pas encore dans un profil.</String>
   <String key="NewDefaults.AskCustom">Vos réglages n’ont pas été changés. Voulez-vous essayer les réglages par défaut plus légers, ceux des qualités Faible et Moyenne ? Vos réglages actuels seront d’abord enregistrés s’ils ne sont pas encore dans un profil.</String>
   <String key="NewDefaults.Performance">Les réglages par défaut de la qualité Élevée demandent plus à votre carte graphique. Si le jeu vous semble plus lent avec eux, choisissez Moyenne ou Faible sous Préréglage qualité, dans les options du mod.</String>

@@ -8,7 +8,10 @@
 [b]Changed[/b]
 [list]
 [*]The [i]Classic[/i] cloud style looks more natural and less blocky, at about the same cost, on every quality preset.
+[*]The [i]Natural Classic clouds[/i] slider is gone: the other cloud styles always use that shape now (not on the Low preset).
 [*]The mod's defaults now follow the [i]Quality preset[/i]: the lighter Classic clouds on Low and Medium, the more detailed clouds and effects on High. The update doesn't change your settings; a message offers you the new defaults once.
+[*]The new defaults have brighter clouds in clear weather and distant clouds on. On Low and Medium the clouds are also higher and thicker.
+[*][i]Dynamic distant clouds[/i] shows distant clouds more often: about two thirds of the time in fair weather.
 [*]The profile list has one [i](mod defaults)[/i] entry instead of (new defaults) and (old defaults).
 [*][i]Ignore the game's weather[/i] is now called [i]Override cloud cover[/i], which is what it does. It works as before.
 [*][i]Wind direction[/i] no longer offers [i]Follow the game slowly[/i]. If you used it, the clouds now follow the game's wind.

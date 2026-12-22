@@ -669,14 +669,8 @@ namespace VolumetricClouds
         /// <summary>Vertical extent of the cloud layer, in metres.</summary>
         public static FloatSetting CloudThickness { get; private set; }
 
-        /// <summary>
-        /// 2026-11-17, the author: the Classic clouds need their look improved "a LOT", kept as a style of their own.
-        /// NATURAL CLASSIC CLOUDS (Sky.ClassicShape), 0..1: the Classic layer's clouds thin towards their edges, domed
-        /// on top, their undersides rounding up at the rim, instead of one slab of the same thickness to the edge;
-        /// wherever the layer is drawn (Classic, and beside the other styles' clouds). Drawn by the cloud shader's
-        /// extras variant only. 0 = the layer exactly as it was (the default: nobody's sky changes).
-        /// </summary>
-        public static FloatSetting ClassicShape { get; private set; }
+        // ("ClassicShape", Natural Classic clouds, was here from 1.6.0 to 1.6.1: built in at 100% since 1.7.0, the author's
+        // call (Sky.CloudStyle.ClassicShapeNow). Its element name is retired: SettingsXml.Retired.)
 
         /// <summary>
         /// CLOUD DETAIL (Sky.CloudDetail, 1.2): how sculpted the clouds are, 0..1 -- crisp edges,
@@ -1079,8 +1073,6 @@ namespace VolumetricClouds
             public const float Altitude = 1300f;
             public const float Thickness = 700f;
 
-            /// <summary>Natural Classic clouds (2026-11-17; New Defaults: 0, the layer's slab as it was, before).</summary>
-            public const float ClassicShape = 0.7f;
             /// <summary>
             /// ON, at full: players asked for it, and the author chose to give it to everyone
             /// with the update. A new row, so its default reaches every existing file too (a
@@ -1173,9 +1165,10 @@ namespace VolumetricClouds
             /// <summary>
             /// Cloud brightness (1.5.0, the four rows merged). New Defaults (2026-11-18); before, a new
             /// install's sky was 1.4.0's: <see cref="BrightnessClear"/> (150%) clear and
-            /// <see cref="BrightnessOvercast"/> (50%) overcast at every hour.
+            /// <see cref="BrightnessOvercast"/> (50%) overcast at every hour. (1.7.0, the author: "make them lighter,
+            /// especially the non-overcast": the clear day 205 -> 240%. A default moved after 1.6.1 goes in Profiles.MovedSince161.)
             /// </summary>
-            public const float Light = 2.05f;
+            public const float Light = 2.4f;
             public const float LightSunset = 2f;
             public const float LightNight = 1.5f;
             public const float LightOvercast = 2f;
@@ -1197,10 +1190,11 @@ namespace VolumetricClouds
             /// <summary>
             /// "Dynamic distant clouds" (1.5.0): the four below are set by the mod
             /// (Sky.SkyLayerMix.Dynamic), a mix that changes as the sky travels. On by default in
-            /// 1.5.0-1.5.1, OFF since 1.5.2 (the author's call): new installs and a Reset only; a file
-            /// written by 1.5.x keeps its own value. Off with the sliders at 0 nothing of it is loaded.
+            /// 1.5.0-1.5.1, off 1.5.2-1.6.1, ON again since 1.7.0, for every quality preset (the author's calls;
+            /// Resources\OldDefaults.xml has it too): new installs, a Reset and "(mod defaults)" only; a file
+            /// keeps its own value. Off with the sliders at 0 nothing of it is loaded.
             /// </summary>
-            public const bool DynamicDistantClouds = false;   // off since 1.5.2 (on in the 2026-11-18 New Defaults, off again in his 2026-11-19 profile)
+            public const bool DynamicDistantClouds = true;
 
             /// <summary>Distant clouds (1.5.0): the sliders all at 0, read only with DynamicDistantClouds off.</summary>
             public const float SkyCirrus = 0f;
@@ -1671,7 +1665,6 @@ namespace VolumetricClouds
                 CumulusAmount = new FloatSetting("CumulusAmount", Defaults.CumulusAmount);
                 CloudVariety = new FloatSetting("CloudVariety", Defaults.CloudVariety);
                 CloudThickness = new FloatSetting("CloudThickness", Defaults.Thickness);
-                ClassicShape = new FloatSetting("ClassicShape", Defaults.ClassicShape);
                 CloudDensity = new FloatSetting("CloudDensity", Defaults.Density);
                 CloudDensitySunset = new FloatSetting("CloudDensitySunset", Defaults.DensitySunset);
                 CloudDensityNight = new FloatSetting("CloudDensityNight", Defaults.DensityNight);

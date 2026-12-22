@@ -370,9 +370,10 @@ namespace VolumetricClouds.Sky
 
         // "Dynamic distant clouds" (1.5.0). The author, 2026-10-14: tied to the weather, "but I still need
         // randomness ... for the most part it should be without distant clouds, so the chances for them
-        // should be less than 50%". So two parts:
+        // should be less than 50%". (2026-12-22, his call for 1.7.0, with the row on by default: about two thirds of
+        // the time.) So two parts:
         //   a SPELL -- two slow waves of the city's own deciding whether there are distant clouds at all;
-        //     they are there less than half the time (test-skylayer measures it), fading in and out;
+        //     they are clearly there about two thirds of the time (test-skylayer measures it), fading in and out;
         //   the KINDS -- the cloud cover picks them: cirrus and sheep clouds under a clear sky, cumulus on
         //     the horizon in a partly cloudy one, layered skies towards overcast; each kind's own slow wave
         //     makes it more or less of that, so two clear days don't look alike.
@@ -381,8 +382,11 @@ namespace VolumetricClouds.Sky
         private const double SpellSlow = 13.1;
         private const double SpellFast = 5.3;
 
-        /// <summary>The spell's waves (0..1) must be above this for distant clouds to show at all.</summary>
-        private const float SpellStart = 0.58f;
+        /// <summary>
+        /// The spell's waves (0..1) must be above this for distant clouds to show at all. 0.34 since 1.7.0: one kind at 15%
+        /// or more 67% of the time at 47% cover, the longest wait 3.4 lives (0.58 before: 34%, 8.4 lives).
+        /// </summary>
+        private const float SpellStart = 0.34f;
 
         /// <summary>... and are whole this far above it: between, they fade in (over a life or so).</summary>
         private const float SpellFade = 0.25f;
@@ -397,7 +401,7 @@ namespace VolumetricClouds.Sky
         /// "Dynamic distant clouds" (1.5.0): the four kinds' amounts (<paramref name="amounts"/>, 0..1 each)
         /// at <paramref name="lives"/> -- how far the sky has travelled, in lives of its copies -- under a
         /// cloud cover of <paramref name="cover"/> (0..1), for a city of <paramref name="seed"/>. All 0
-        /// outside a spell (most of the time); never adding up to more than <see cref="DynamicTotal"/>.
+        /// outside a spell (about a quarter of the time); never adding up to more than <see cref="DynamicTotal"/>.
         /// </summary>
         public static void Dynamic(double lives, int seed, float cover, float[] amounts)
         {

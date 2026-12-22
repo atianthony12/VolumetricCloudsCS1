@@ -896,6 +896,17 @@ float4 _ClassicShape;   // x = the row as drawn (0: off), y = 1 / the span over 
 float _ClassicRim;      // how much wider the detail's edge is right at the rim (0: as before)
 #endif
 
+#ifdef VC_CLASSIC
+// The Classic style's cloud body (C# twin: Sky/ClassicShape.cs Dome): a broad base under a narrower crown. `inside` is in
+// units of the weather edge before the cover saturates, so adjacent columns can have different tops.
+float ClassicDome(float inside, float h)
+{
+    float below = saturate(1.0 - 4.0 * h);
+    float above = saturate((h - 0.25) * (4.0 / 3.0));
+    return min(saturate(2.85 * inside - below * below - above * (0.7 + 0.6 * above)), HeightShape(h));
+}
+#endif
+
 // THE CLASSIC LAYER at p: `h` its height through the layer (0 at the base, 1 at the top), `weather`
 // the map there, `lod` cloud detail's mip level, `threshold` the map value it starts at (_Threshold,
 // except under Mixed, whose type varies it across the sky). The layer the mod has always drawn; the
@@ -915,17 +926,27 @@ float LayerDensity(float3 p, bool detailed, float lod, float h, float weather, f
     // Natural Classic clouds (above). Off, the slab as it always was, and the detail's edge times exactly 1.
     float classicEdge = 1.0;
 #ifdef VC_CLASSIC
+    // (C# twin: Sky/ClassicShape.cs Body.) The plain layer again as the deck closes.
+    float inside = saturate((weather - threshold) * (0.5 / _Softness));
+    float slab = shaped;
+    float weight = 1.0 - smoothstep(0.95, 1.0, _ClassicCover);
+    shaped = lerp(slab, ClassicDome(inside, h), weight);
+    classicEdge += weight * 3.0 * (1.0 - inside);
+
+    // Read only where the cloud stands at its full height (or a fragment may): elsewhere nothing is drawn (below).
+    // An if round it, not a return: the compiler warns of a return here, and the bundle build stops at a warning.
+    float base = 0.0;
+    [branch]
+    if (shaped > 0.0 || _FragAmount > 0.0)
     {
-        // (C# twin: Sky/ClassicShape.cs Body.) A broad base, a narrower crown. Work in units of the weather edge
-        // before coverage saturates, so adjacent columns can have different tops.
-        float inside = saturate((weather - threshold) * (0.5 / _Softness));
-        float below = saturate(1.0 - 4.0 * h);
-        float above = saturate((h - 0.25) * (4.0 / 3.0));
-        float dome = saturate(2.85 * inside - below * below - above * (0.7 + 0.6 * above));
-        float deck = smoothstep(0.85, 0.95, _ClassicCover);
-        float weight = 1.0 - deck;
-        shaped = lerp(shaped, min(dome, HeightShape(h)), weight);
-        classicEdge += weight * 3.0 * (1.0 - inside);
+        base = tex3Dlod(_NoiseTex, float4(p / _NoiseTile - _NoisePhase, 0)).r;
+
+        // How tall the cloud stands here, a share of the layer: half at its edge, all of it where the map is highest,
+        // and the 64^3 noise humps the crown. Without it every column half an edge in reached the same lid. The part
+        // under h 0.25 stays, so the underside is level; never over ClassicDome at the full height.
+        float tall = lerp(0.5, 1.0, saturate((weather - threshold) / max(0.05, 0.75 - threshold)));
+        tall = clamp(tall + 2.5 * (base - 0.62), 0.25, 1.0);
+        shaped = lerp(slab, ClassicDome(inside, h > 0.25 ? 0.25 + (h - 0.25) / tall : h), weight);
     }
 #else
     [branch]
@@ -967,8 +988,10 @@ float LayerDensity(float3 p, bool detailed, float lod, float h, float weather, f
 
     // The volume drifts slightly faster than the weather so clouds churn instead of
     // sliding as a rigid sheet (the 1.25 is in _NoisePhase).
+#ifndef VC_CLASSIC
     float3 uvNoise = p / _NoiseTile - _NoisePhase;
     float base = tex3Dlod(_NoiseTex, float4(uvNoise, 0)).r;
+#endif
 
     float d = saturate(Remap(base, 1.0 - shaped, 1.0, 0.0, 1.0)) * shaped;
 #ifdef VC_DEEP

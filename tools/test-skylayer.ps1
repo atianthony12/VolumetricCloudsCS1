@@ -238,8 +238,9 @@ for ($k = 0; $k -lt $M::Kinds; $k++) {
     "      {0}: old 33% -> {1:F0}%, 67% -> {2:F0}%, 100% -> {3:F0}%" -f $M::KindNames[$k], (100 * $M::ConvertOld($k, 0.33)), (100 * $M::ConvertOld($k, 0.67)), (100 * $M::ConvertOld($k, 1.0)) | Write-Host
 }
 
-# ---- "Dynamic distant clouds" (unchanged rules) -------------------------------------------------------------------
-# There are distant clouds less than half the time (the author's call) but some of the time; the cover picks the
+# ---- "Dynamic distant clouds" -------------------------------------------------------------------------------------
+# There are distant clouds clearly in the sky about two thirds of the time (the author's call, 1.7.0; under half before),
+# but not always, and the wait for them is never long; the cover picks the
 # kinds; the total stays capped and nothing jumps. Sampled over 300 lives of the travelling copies, for three seeds.
 $a = New-Object 'float[]' 4
 $b = New-Object 'float[]' 4
@@ -263,7 +264,18 @@ foreach ($seed in 1, 12345, -987654321) {
     Check "dynamic, seed ${seed}: amounts within 0..1" $inRange
     Check "dynamic, seed ${seed}: total capped at 130%" ($maxTotal -le 1.3001) ("{0:F3}" -f $maxTotal)
     Check "dynamic, seed ${seed}: no jump between frames a hundredth of a life apart" ($maxStep -lt 0.02) ("{0:F4}" -f $maxStep)
-    Check "dynamic, seed ${seed}: distant clouds some of the time, under half" ($share -gt 0.15 -and $share -lt 0.5) ("{0:P0} of the time" -f $share)
+    Check "dynamic, seed ${seed}: distant clouds most of the time, not always" ($share -gt 0.6 -and $share -lt 0.85) ("{0:P0} of the time" -f $share)
+
+    # At the clear weather's default cover: one kind at 15% or more, as drawn, and the longest stretch without.
+    $seen = 0; $wait = 0; $longest = 0; $count = 6000
+    for ($i = 0; $i -lt $count; $i++) {
+        $M::Dynamic($i * 0.05, $seed, 0.47, $a)
+        $top = 0.0
+        for ($k = 0; $k -lt 4; $k++) { $top = [math]::Max([double]$top, [double]$M::ConvertOld($k, $a[$k])) }
+        if ($top -ge 0.15) { $seen++; $wait = 0 } else { $wait++; if ($wait -gt $longest) { $longest = $wait } }
+    }
+    Check "dynamic, seed ${seed}: clearly there about two thirds of the time at 47% cover" ([math]::Abs($seen / $count - 0.667) -lt 0.05) ("{0:P0}" -f ($seen / $count))
+    Check "dynamic, seed ${seed}: never more than 4 lives without them" ($longest * 0.05 -le 4) ("{0:F1} lives" -f ($longest * 0.05))
 }
 
 # Dynamic's amounts go through ConvertOld (SkyLayer.ReadAmounts): the mean cloud, averaged over the picks, per cover,
