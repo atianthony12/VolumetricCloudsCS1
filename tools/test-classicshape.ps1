@@ -182,7 +182,8 @@ $one = $true; foreach ($y in 1000..1320) { if ([Math]::Abs($H::Aloft($y, 1300) +
 Check "the haze from below goes exactly as the view from above comes in" $one
 Check "the deck's grey goes with the climb: none under it, all from the layer's middle" ($H::AboveDeck(1020, 1300, 2000) -eq 0 -and $H::AboveDeck(1650, 1300, 2000) -eq 1 -and $H::AboveDeck(1300, 1300, 2000) -gt 0.2 -and $H::AboveDeck(1300, 1300, 2000) -lt 0.7 -and $H::AboveDeck(1300, 1300, 1300) -eq 1)
 Check "over a closed deck the air is an open sky's" ([Math]::Abs($H::Air(1, 2.5, 1, 1) * 2.5 - 1) -lt 1e-6 -and $H::Air(1, 2.5, 1, 0) -eq $H::Air(1, 2.5, 1) -and $H::Air(0.4, 2.5, 1, 1) -eq $H::Air(0.4, 2.5, 1))
-Check "clouds after the water: the city never in it, 20 to 260 m under the base" ($H::DrawnLate(50) -eq 20 -and $H::DrawnLate(500) -eq 100 -and $H::DrawnLate(1300) -eq 260 -and $H::DrawnLate(4000) -eq 260 -and $H::DrawnLate(1300) -lt $H::ComesIn)
+$none = $true; foreach ($m in 0..864) { if ($H::PastMap($m * 10.0) -ne 0) { $none = $false } }
+Check "the air behind the clouds from above: none anywhere on the map (8640 m), all of it 21 km out" ($none -and $H::PastMap(9500) -gt 0 -and $H::PastMap(9500) -lt 0.05 -and $H::PastMap(14820) -gt 0.49 -and $H::PastMap(14820) -lt 0.51 -and $H::PastMap(21000) -eq 1)
 Check "the air at night: darker only from the clouds' height up, by day never" ($H::NightAir(1, 0, 0.2) -eq 1 -and $H::NightAir(0, 1, 0.2) -eq 1 -and [Math]::Abs($H::NightAir(1, 1, 0.2) - 0.2) -lt 1e-6)
 $clear = $true; $grows = $true; $prev = 0
 foreach ($m in 0..300) { $a = $H::AirAloft($m * 100.0, 3000, 1000); if ($a -lt $prev) { $grows = $false }; if ($m -le 90 -and $a -ne 0) { $clear = $false }; $prev = $a }

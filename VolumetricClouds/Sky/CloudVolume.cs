@@ -57,11 +57,12 @@ namespace VolumetricClouds.Sky
         public const int AirQueue = LateQueue - 5;
 
         /// <summary>
-        /// Coming down, the clouds go early this many metres lower than where they come back to the one draw
-        /// (HorizonHaze.DrawnLate under their base, 1.7.0; 5 m until then), so a camera hovering there does not flip them
-        /// every frame. Anywhere under the base either way is right for the clouds and the air.
+        /// The clouds go early this far under their base and come back to the one draw within
+        /// <see cref="SplitLeave"/> of it, so a camera hovering at the base does not flip them every
+        /// frame. Anywhere under the base either way is right for the clouds and the air.
         /// </summary>
-        private const float SplitEnter = 15f;
+        private const float SplitEnter = 20f;
+        private const float SplitLeave = 5f;
 
         /// <summary>True while the volumetric layer is actually drawing (the fog needs the pass).</summary>
         public static bool IsActive { get; private set; }
@@ -1044,8 +1045,7 @@ namespace VolumetricClouds.Sky
         /// so the two blends are exactly the one pass's Over(clouds, lower). In the few metres under
         /// the base where the clouds have not gone early yet (<see cref="SplitEnter"/>) this order
         /// is kept, so the air between the camera and the base is drawn under the clouds on rays
-        /// that go up. (Since 1.7.0 those are up to 260 m, HorizonHaze.DrawnLate: the water at the map's end has to be drawn
-        /// before the clouds' air can cover it.) Without rain, fog or an arch, the one draw as before.
+        /// that go up. Without rain, fog or an arch, the one draw as before.
         /// </summary>
         private void UpdateParts()
         {
@@ -1054,7 +1054,7 @@ namespace VolumetricClouds.Sky
             Vector3 eye = _camera.transform.position;
             // Over the curved Earth with Curved clouds (the base over the camera is that much lower).
             float height = eye.y + CurvedClouds.Drop(CloudShaderParams.CurvedStrength, eye.x, eye.z);
-            _split = height < bottom - HorizonHaze.DrawnLate(bottom) - (_split ? 0f : SplitEnter);
+            _split = height < bottom - (_split ? SplitLeave : SplitEnter);
 
             // The shader's own tests for its rain, fog and arch, a hair lower, so a rounding can never
             // leave any of them undrawn. And the waterspouts' funnels (1.5.0).

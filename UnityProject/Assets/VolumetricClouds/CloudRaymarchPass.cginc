@@ -2105,25 +2105,19 @@ float4 frag(v2f i) : SV_Target
         clouds.a *= 1.0 - veil;
     }
 
-    // From the clouds' height and over them (Aloft): the air behind the clouds -- a band over the horizon, all of the
-    // nothing past the map's end, and the ground where the map ends far away -- so neither the end of the map nor a
-    // line under the clouds shows. The clouds themselves went into it in the march.
+    // From the clouds' height and over them (Aloft): the air behind the clouds -- a band over the horizon, and the
+    // nothing past the map's end, more of it the further out -- so no line shows under the clouds. Never on the map
+    // itself: air over its last kilometres stood round the city as a box. The clouds went into it in the march.
     float aloft = Aloft(origin.y);
     [branch]
-    if (aloft * _HorizonHaze.x > 0.0 && drawClouds && boltStop >= 1e9 && _UseDepth > 0.5)
+    if (aloft * _HorizonHaze.x > 0.0 && drawClouds && sceneDist >= 1e9 && boltStop >= 1e9 && _UseDepth > 0.5)
     {
         // Over the horizon: the haze from below (above), and close to the horizon all of it.
         float band = (1.0 - smoothstep(0.035, _HorizonHaze.z, dir.y)) * (0.35 + 0.65 * _HorizonHaze.y);
         float veil = 1.0 - (1.0 - band) * (1.0 - exp(-max(dir.y, 0.0) / 0.03));
-        if (sceneDist < 1e9)
-        {
-            // Only once the clouds are drawn after the water (HorizonHaze.DrawnLate: change both), and never on ground close by.
-            float over = origin.y - _CloudBottom;
-            float late = clamp(0.2 * _CloudBottom, 20.0, 260.0);
-            float3 ground = origin + dir * sceneDist;
-            float edge = smoothstep(5500.0, 8600.0, max(abs(ground.x), abs(ground.z))) * smoothstep(2500.0, 8000.0, sceneDist);
-            veil = smoothstep(-late, -0.2 * late, over) * (1.0 - (1.0 - edge) * (1.0 - AirAloft(ground, sceneDist, max(over, 0.0))));
-        }
+        // Under it: from where the ray comes down to the world's level (C# twin: HorizonHaze.PastMap). Level rays: all of it.
+        float2 met = abs(origin.xz + dir.xz * (max(origin.y, 1.0) / max(-dir.y, 1e-6)));
+        veil *= smoothstep(8640.0, 21000.0, max(met.x, met.y));
         veil *= aloft * _HorizonHaze.x;
         clouds.rgb += clouds.a * veil * HorizonAir();
         clouds.a *= 1.0 - veil;

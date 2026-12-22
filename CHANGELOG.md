@@ -28,8 +28,8 @@ shape of the Classic clouds (one slider for it is gone, see Changed), and the cl
   keep more of their light and shade than in 1.6.1, where the distance washed it out; a closed sky and the near clouds don't
   change.
 - A view from the clouds' height and over them (a camera mod such as ACME gets there): the clouds are bright and solid instead
-  of dark, grainy and see-through, the soft horizon stays, the end of the map goes into the haze, and the clouds thin out
-  past the map instead of repeating without end. For everyone, with no setting, at about 0.3 ms a frame at 4K, only up
+  of dark, grainy and see-through, the soft horizon stays (the haze starts past the map's edge, never on the map), and the
+  clouds thin out past the map instead of repeating without end. For everyone, with no setting, at about 0.3 ms a frame at 4K, only up
   there; from the city nothing changes. Where *Curved clouds* are on, the clouds still go on to the horizon and the end of the
   map shows as before. Not with *Simpler clouds*.
 - A safe stop after a game update: at start-up the mod checks that the game still has everything it changes and

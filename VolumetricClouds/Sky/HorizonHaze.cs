@@ -8,7 +8,7 @@ namespace VolumetricClouds.Sky
     /// haze goes as they come in. Not drawn by Simpler clouds. Pure: tools\test-classicshape.ps1 compiles this file; the
     /// twin is in CloudRaymarchPass.cginc's frag (_HorizonHaze): change one, change the other.
     /// From the clouds' height and over them it hands over to <see cref="Aloft"/>: there the clouds themselves go into the
-    /// air past the map's edge, and so does whatever is behind them.
+    /// air past the map's edge, and so does the nothing out there; the map itself never does.
     /// </summary>
     public static class HorizonHaze
     {
@@ -89,13 +89,13 @@ namespace VolumetricClouds.Sky
         }
 
         /// <summary>
-        /// How far under the base the clouds are still drawn after the water and the game's other see-through objects
-        /// (CloudVolume.UpdateParts): from there up the ground at the map's end can go into the air, water and all. A fifth of
-        /// the base's height, so the city never comes into it under low clouds.
+        /// How much air stands in the nothing past the map, <paramref name="fromCentre"/> metres from the map's centre (the larger
+        /// of the two ways), 0..1: none up to the map's own edge (8640 m), all of it where the clouds are all in it too
+        /// (<see cref="AirAloft"/>). The map itself gets none.
         /// </summary>
-        public static float DrawnLate(float bottom)
+        public static float PastMap(float fromCentre)
         {
-            return Math.Max(20f, Math.Min(260f, 0.2f * bottom));
+            return Smooth((fromCentre - 8640f) / 12360f);
         }
 
         /// <summary>
