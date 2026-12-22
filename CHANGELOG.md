@@ -5,7 +5,7 @@ Notable changes to Volumetric Weather. The format follows
 below; the mods list shows it after the mod's name, and the first line of
 `VolumetricClouds.log` gives it with the exact build.
 
-## 1.7.0 — unreleased
+## 1.7.0 — 2026-12-22
 
 Clouds that form and fade, better looking Classic clouds, a soft horizon, defaults that follow the quality preset, sharper
 and steadier clouds on large screens, and fixes for snow, fog, wet roads, lights and Macs. No setting is new; the
