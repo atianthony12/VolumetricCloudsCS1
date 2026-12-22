@@ -52,7 +52,6 @@ This mod was made with substantial help from AI. I set the goals, made the desig
 
 [hr][/hr]
 [h1]Troubleshooting and reporting bugs[/h1]
-Please avoid saying things like “[i]it doesn't work[/i]” without being specific. It's not helpful and won't receive a response. For actual help:
 [h3]I subscribed, but nothing changed in the game[/h3]
 [b]⚠️ On Windows, DirectX 11 is required.[/b] Make sure the Steam launch arguments for the game don't have [i]-force-dx9[/i], [i]-force-d3d9[/i] or [i]-dx9[/i].
 [h3]Game is crashing because of the mod[/h3]
