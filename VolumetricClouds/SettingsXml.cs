@@ -1387,10 +1387,11 @@ namespace VolumetricClouds
 
         private static string SectionOf(Row row)
         {
-            if (row.Panel != PanelPage.None)
-                return Localization.Get("File.Section.Panel", SettingsCatalog.TabName(row.Panel));
+            // First: the quality rows are on the Now tab too, and stand among the options page's.
             if (row.Options == OptionsPage.General)
                 return Localization.Get("File.Section.Options");
+            if (row.Panel != PanelPage.None)
+                return Localization.Get("File.Section.Panel", SettingsCatalog.TabName(row.Panel));
             if (row.Options != OptionsPage.None)
                 return Localization.Get("File.Section.Panel", SettingsCatalog.TabName(row.Options));
 

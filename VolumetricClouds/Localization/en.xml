@@ -469,7 +469,7 @@
   <String key="QualityPreset.Medium">Medium</String>
   <String key="QualityPreset.High">High</String>
   <String key="QualityPreset.Custom">Custom</String>
-  <String key="QualityPreset.Tooltip">Low is the fastest: the clouds are drawn at the smallest size, and without Softer cumulus, Cloud variety and the glow above 100%. High is the sharpest. With the profile (mod defaults), the look follows too: Classic clouds on Low and Medium, more detailed clouds on High. Your own profiles and changes stay as they are. Custom shows each setting in the mod's options</String>
+  <String key="QualityPreset.Tooltip">Low is the fastest: the clouds are drawn at the smallest size, and without Softer cumulus, Cloud variety and the glow above 100%. High is the sharpest. With the profile (mod defaults), the look follows too: Classic clouds on Low and Medium, more detailed clouds on High. Your own profiles and changes stay as they are. Custom shows the settings behind it</String>
 
   <String key="CloudQuality.Label">Cloud and fog quality</String>
 
@@ -484,9 +484,9 @@
   <String key="SmootherClouds.Label">Smoother clouds (blends frames together: less grain)</String>
   <String key="SmootherClouds.Note">Turning this off worsens performance!</String>
   <String key="SmootherCloudsSize.Label">Cloud drawing size</String>
-  <String key="SmootherCloudsSize.Tooltip">Smoother clouds draws the clouds smaller than the screen and blends them over a few frames. A smaller size is much faster; the finest wisps get softer</String>
+  <String key="SmootherCloudsSize.Tooltip">Smoother clouds draws the clouds smaller than the screen and blends them over a few frames. A smaller size is much faster; the finest wisps get softer. Automatic is the sharpest up to 1440p and faster on 4K</String>
   <String key="SmootherCloudsSize.Half">Sharpest</String>
-  <String key="SmootherCloudsSize.ByScreen">Automatic (sharpest up to 1440p, faster on 4K)</String>
+  <String key="SmootherCloudsSize.ByScreen">Automatic (by screen size)</String>
   <String key="SmootherCloudsSize.Third">Balanced</String>
   <String key="SmootherCloudsSize.Quarter">Fastest (softest clouds)</String>
 

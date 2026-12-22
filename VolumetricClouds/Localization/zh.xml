@@ -436,7 +436,7 @@
   <String key="QualityPreset.Medium">中</String>
   <String key="QualityPreset.High">高</String>
   <String key="QualityPreset.Custom">自定义</String>
-  <String key="QualityPreset.Tooltip">“低”最快：云层以最小尺寸绘制，并且不含“更柔和的积云”、“云的多样性”以及超过 100% 的辉光。“高”最清晰。使用（模组默认设置）配置时，外观也会随之改变：“低”和“中”为经典云，“高”为更精细的云。你自己的配置和更改保持不变。“自定义”会在模组选项中显示每一项设置</String>
+  <String key="QualityPreset.Tooltip">“低”最快：云层以最小尺寸绘制，并且不含“更柔和的积云”、“云的多样性”以及超过 100% 的辉光。“高”最清晰。使用（模组默认设置）配置时，外观也会随之改变：“低”和“中”为经典云，“高”为更精细的云。你自己的配置和更改保持不变。“自定义”会显示其中的各项设置</String>
 
   <String key="CloudQuality.Label">云层和雾质量</String>
 
@@ -451,9 +451,9 @@
   <String key="SmootherClouds.Label">更平滑的云层（混合多帧画面：减少颗粒感）</String>
   <String key="SmootherClouds.Note">关闭此项会降低性能！</String>
   <String key="SmootherCloudsSize.Label">云层绘制尺寸</String>
-  <String key="SmootherCloudsSize.Tooltip">“更平滑的云层”以小于屏幕的尺寸绘制云层，并在几帧之间混合。尺寸越小速度越快；最细的云丝会变得更柔和</String>
+  <String key="SmootherCloudsSize.Tooltip">“更平滑的云层”以小于屏幕的尺寸绘制云层，并在几帧之间混合。尺寸越小速度越快；最细的云丝会变得更柔和。“自动”在 1440p 及以下最清晰，在 4K 上更快</String>
   <String key="SmootherCloudsSize.Half">最清晰</String>
-  <String key="SmootherCloudsSize.ByScreen">自动（1440p 及以下最清晰，4K 更快）</String>
+  <String key="SmootherCloudsSize.ByScreen">自动（按屏幕大小）</String>
   <String key="SmootherCloudsSize.Third">均衡</String>
   <String key="SmootherCloudsSize.Quarter">最快（云层更柔和）</String>
 

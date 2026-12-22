@@ -62,7 +62,8 @@ everyone: the shape of the Classic clouds (one slider for it is gone, see Change
   you keep the kind of clouds you have, with the new values. Your own profiles, and a sky with any change of yours, stay
   exactly as they are.
 - The *Quality preset* is also on the *Now* tab of the in-game panel, so you see the change as you pick it. It is the same
-  setting as on the options page, where *Custom* still shows the settings behind it.
+  setting as on the options page. *Custom* shows the settings behind it in both places: *Cloud and fog quality*, *Cloud
+  shadow resolution*, *Cloud shadow updates* and *Cloud drawing size*.
 - The one-time message offering existing players the new defaults is gone, now that there is one set of *(mod defaults)*.
   The welcome message for new installs stays, with shorter text.
 - The defaults for High no longer curve the clouds under an overcast sky (*Curved clouds* was 150% there): the soft horizon

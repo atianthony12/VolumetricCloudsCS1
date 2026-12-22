@@ -9,7 +9,7 @@ namespace VolumetricClouds.UI
 {
     /// <summary>
     /// The mod's page in the game's own options: first how the clouds are drawn -- the quality
-    /// preset, with the three rows it sets under it while it reads Custom (Row.OptionsPageShown),
+    /// preset, with the three rows it sets under it while it reads Custom (Row.Shown),
     /// and depth occlusion; the in-game panel's Rendering tab until 1.3.0 -- then the mod itself
     /// (language, the panel's key and its advanced tabs, the button, diagnostics, the resets).
     /// Every setting of the SKY is in the in-game panel (<see cref="CloudsPanel"/>), where it can
@@ -688,7 +688,7 @@ namespace VolumetricClouds.UI
 
         /// <summary>
         /// Shows the rows that are on this page only sometimes and hides them otherwise
-        /// (Row.IsShownOnOptionsPage: the preset's three rows, under Custom). The whole row goes:
+        /// (Row.IsShown: the rows the preset sets, under Custom). The whole row goes:
         /// Grey, the template's panel holding the label and the control. A hidden row takes no
         /// room (IL, 2026-09-29): its visibility event makes its group re-arrange
         /// (UIPanel.AutoArrange skips a child that is not visible) and fit its height to the rows
@@ -708,7 +708,7 @@ namespace VolumetricClouds.UI
                 if (control.Grey == null)
                     continue;
 
-                bool wanted = control.Source.IsShownOnOptionsPage;
+                bool wanted = control.Source.IsShown;
                 if (wanted == control.Shown)
                     continue;
 

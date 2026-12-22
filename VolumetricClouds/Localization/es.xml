@@ -422,7 +422,7 @@
   <String key="QualityPreset.Medium">Media</String>
   <String key="QualityPreset.High">Alta</String>
   <String key="QualityPreset.Custom">Personalizada</String>
-  <String key="QualityPreset.Tooltip">Baja es la más rápida: las nubes se dibujan al tamaño más pequeño, y sin Cúmulos más suaves, Variedad de nubes ni el brillo por encima del 100%. Alta es la más nítida. Con el perfil (valores del mod), el aspecto también cambia: nubes clásicas en Baja y Media, nubes más detalladas en Alta. Tus perfiles y tus cambios se quedan como están. Personalizada muestra cada ajuste en las opciones del mod</String>
+  <String key="QualityPreset.Tooltip">Baja es la más rápida: las nubes se dibujan al tamaño más pequeño, y sin Cúmulos más suaves, Variedad de nubes ni el brillo por encima del 100%. Alta es la más nítida. Con el perfil (valores del mod), el aspecto también cambia: nubes clásicas en Baja y Media, nubes más detalladas en Alta. Tus perfiles y tus cambios se quedan como están. Personalizada muestra los ajustes que hay detrás</String>
 
   <String key="CloudQuality.Label">Calidad de nubes y niebla</String>
 
@@ -437,11 +437,11 @@
   <String key="SmootherClouds.Label">Nubes más suaves (mezcla varios fotogramas: menos grano)</String>
   <String key="SmootherClouds.Note">¡Desactivarlo empeora el rendimiento!</String>
   <String key="SmootherCloudsSize.Label">Tamaño de dibujo de las nubes</String>
-  <String key="SmootherCloudsSize.Tooltip">Nubes más suaves dibuja las nubes más pequeñas que la pantalla y las mezcla a lo largo de varios fotogramas. Un tamaño más pequeño es mucho más rápido; los jirones más finos se suavizan</String>
+  <String key="SmootherCloudsSize.Tooltip">Nubes más suaves dibuja las nubes más pequeñas que la pantalla y las mezcla a lo largo de varios fotogramas. Un tamaño más pequeño es mucho más rápido; los jirones más finos se suavizan. Automático es lo más nítido hasta 1440p y más rápido en 4K</String>
   <String key="SmootherCloudsSize.Half">Lo más nítido</String>
-  <String key="SmootherCloudsSize.ByScreen">Automático (lo más nítido hasta 1440p, más rápido en 4K)</String>
+  <String key="SmootherCloudsSize.ByScreen">Automático (según la pantalla)</String>
   <String key="SmootherCloudsSize.Third">Equilibrado</String>
-  <String key="SmootherCloudsSize.Quarter">Lo más rápido (nubes más suaves)</String>
+  <String key="SmootherCloudsSize.Quarter">Lo más rápido (más suave)</String>
 
   <String key="SimplerClouds.Label">Nubes más simples para tarjetas gráficas antiguas (se aplicará la próxima vez que cargues el juego)</String>
 

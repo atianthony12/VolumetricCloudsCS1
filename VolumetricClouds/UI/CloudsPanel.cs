@@ -20,7 +20,7 @@ namespace VolumetricClouds.UI
     /// folding. (A third, Rendering, went in
     /// 1.3.0: its rows are on the options page.) The mod itself and what the computer can
     /// afford (quality, language, key, button, diagnostics, the resets) are on the options page
-    /// (<see cref="OptionsUI"/>) alone: Row.Options == General. The quality preset is on both (1.7.0, the Now tab).
+    /// (<see cref="OptionsUI"/>) alone: Row.Options == General. The quality preset and the rows it sets are on both (1.7.0, the Now tab).
     ///
     /// Both UIs are drawn from <see cref="SettingsCatalog"/>, so where a row lives is a
     /// one-word edit rather than a second copy of the row.

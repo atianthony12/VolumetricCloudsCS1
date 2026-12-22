@@ -95,17 +95,10 @@ namespace VolumetricClouds.UI
         public bool GroupOnOptionsPageOnly;
 
         /// <summary>
-        /// On the game's options page: shown there only while this says so (1.3.0: the three rows
-        /// the quality preset sets, under Custom only -- the author: "It's not understandable what
-        /// is Custom without them"). Null: always.
-        /// </summary>
-        public Func<bool> OptionsPageShown;
-
-        /// <summary>
         /// Drawn only while this says so, in either UI, taking no room while hidden (1.3.0: the
         /// night's brightness rows, while "Brightness differs at night" is ticked -- the author:
-        /// "and then show these"). Null: always. <see cref="Enabled"/> greys a row out instead;
-        /// a row can have both.
+        /// "and then show these"; the rows the quality preset sets, under Custom). Null: always.
+        /// <see cref="Enabled"/> greys a row out instead; a row can have both.
         /// </summary>
         public Func<bool> Shown;
 
@@ -403,12 +396,6 @@ namespace VolumetricClouds.UI
             get { return IsShown; }
         }
 
-        /// <summary>On the game's options page: <see cref="Shown"/>, and <see cref="OptionsPageShown"/> there.</summary>
-        public bool IsShownOnOptionsPage
-        {
-            get { return IsShown && (OptionsPageShown == null || OptionsPageShown()); }
-        }
-
         /// <summary>The slider position: percent rows are stored as a fraction and shown x100.</summary>
         public float Display
         {
@@ -545,8 +532,8 @@ namespace VolumetricClouds.UI
     /// The split (1.1.0): everything about the SKY is in the panel -- its basic tabs (Row.Panel;
     /// four since 1.3.0, Light) and its advanced ones (Row.Options other than General); the options
     /// page has the mod itself and, since 1.3.0, what the computer can afford (Row.Options ==
-    /// General: the quality preset and its rows first). A row given both fields would be shown on
-    /// its basic tab only; none has both since the Rendering tab went (1.3.0).
+    /// General: the quality preset and its rows first). A row given both fields is on both: the
+    /// quality preset and the four rows it sets, on the Now tab too since 1.7.0.
     ///
     /// The words are in Localization/en.xml, in the same order as the rows here: a new row
     /// needs its Label there (the log says at startup if one is missing).
@@ -1133,7 +1120,7 @@ namespace VolumetricClouds.UI
 
         /// <summary>
         /// The preset reads Custom: any value but the three presets (an unknown one reads as the
-        /// last choice, see Row.ChoiceIndex). Shows the rows it sets on the options page.
+        /// last choice, see Row.ChoiceIndex). Shows the rows it sets, in both UIs.
         /// </summary>
         private static bool CustomPreset()
         {
@@ -1618,6 +1605,7 @@ namespace VolumetricClouds.UI
 
             // The options page, top to bottom: quality and drawing first, then the mod itself.
             BuildRenderingOptions();
+            BuildCloudPosition();
             BuildGeneralOptions();
             BuildHidden();
 
@@ -1874,64 +1862,6 @@ namespace VolumetricClouds.UI
                 Min = 0f, Max = 100f, Step = 5f,
                 Profiled = false,
                 Enabled = () => RainbowsPossible() && Sky.Rainbow.Amount > 0f,
-            });
-
-            // The quality preset, on the options page and, since 1.7.0, here (the author: "add the Quality settings in the
-            // in-game panel, maybe on the Now page?"): the defaults' look follows it, so the change is seen as it is
-            // picked. Above the Cloud position heading, which would fold it away. Its tooltip (1.6.1) says what Low leaves
-            // out: the rows of the extras are greyed under it.
-            Add(new Row
-            {
-                Kind = RowKind.Choice,
-                Panel = PanelPage.Now,
-                Options = OptionsPage.General,
-                Group = "Performance",
-                GroupOnOptionsPageOnly = true,
-                HasTooltip = true,
-                Int = Settings.QualityPreset,
-                // The computer's (2026-11-18): Medium, Low where the game's graphics were lowered.
-                DefaultInt = MachinePreset,
-                ChoiceKeys = new[] { "QualityPreset.Low", "QualityPreset.Medium", "QualityPreset.High", "QualityPreset.Custom" },
-                ChoiceValues = new[] { 0, 1, 2, 3 },
-                Profiled = false,
-                AfterChange = () =>
-                {
-                    if (Settings.QualityPreset != null)
-                        ApplyPreset(Settings.QualityPreset.value);
-                },
-                OnPicked = Profiles.FollowPreset,
-            });
-
-            // 1.3.0 (asked for: "edit the X and Y values" of the clouds' position, "for advanced
-            // settings"): moves THIS city's clouds, all of them together (CloudWind.SetShift),
-            // saved with the city (SkyState version 2) -- not a setting: every city's pattern is its
-            // own, so no profile or reset carries it. Y is the map's second axis (the world's z).
-            // +-10 km: the pattern repeats every Weather pattern size (at most 20 km). On the Weather
-            // tab until 2026-11-19, then here (the author's call). LAST on the tab: every row after a
-            // heading is in its group.
-            Add(new Row
-            {
-                Kind = RowKind.Value,
-                Panel = PanelPage.Now,
-                Group = "CloudPosition",
-                Id = "CloudPositionX",
-                Min = -10000f, Max = 10000f, Step = 50f,
-                Format = SignedKilometres,
-                CityValue = () => (float)CloudWind.ShiftX,
-                SetCityValue = x => MoveClouds(x, CloudWind.ShiftZ),
-                Profiled = false,
-            });
-
-            Add(new Row
-            {
-                Kind = RowKind.Value,
-                Panel = PanelPage.Now,
-                Id = "CloudPositionY",
-                Min = -10000f, Max = 10000f, Step = 50f,
-                Format = SignedKilometres,
-                CityValue = () => (float)CloudWind.ShiftZ,
-                SetCityValue = z => MoveClouds(CloudWind.ShiftX, z),
-                Profiled = false,
             });
         }
 
@@ -3193,15 +3123,40 @@ namespace VolumetricClouds.UI
         /// </summary>
         private static void BuildRenderingOptions()
         {
-            // The quality preset is this page's first row, under Performance: BuildNow, being on the Now tab too since
-            // 1.7.0. The three rows it sets follow it here, shown while it reads Custom ("It's not understandable what is
-            // Custom without them"); the fourth, the clouds' drawing size (1.6.1), is under Smoother clouds further down,
-            // shown on Custom too.
+            // The quality preset, this page's first row and, since 1.7.0, on the panel's Now tab (the author: "add the Quality
+            // settings in the in-game panel, maybe on the Now page?"): the defaults' look follows it, so the change is seen as
+            // it is picked. Its tooltip (1.6.1) says what Low leaves out: the rows of the extras are greyed under it.
+            Add(new Row
+            {
+                Kind = RowKind.Choice,
+                Panel = PanelPage.Now,
+                Options = OptionsPage.General,
+                Group = "Performance",
+                GroupOnOptionsPageOnly = true,
+                HasTooltip = true,
+                Int = Settings.QualityPreset,
+                // The computer's (2026-11-18): Medium, Low where the game's graphics were lowered.
+                DefaultInt = MachinePreset,
+                ChoiceKeys = new[] { "QualityPreset.Low", "QualityPreset.Medium", "QualityPreset.High", "QualityPreset.Custom" },
+                ChoiceValues = new[] { 0, 1, 2, 3 },
+                Profiled = false,
+                AfterChange = () =>
+                {
+                    if (Settings.QualityPreset != null)
+                        ApplyPreset(Settings.QualityPreset.value);
+                },
+                OnPicked = Profiles.FollowPreset,
+            });
+
+            // The rows it sets follow it, shown while it reads Custom ("It's not understandable what is Custom without them"),
+            // in the panel too (1.7.0, the author: "like it does in the pause menu"). The fourth, the clouds' drawing size
+            // (1.6.1), is under Smoother clouds further down on this page; in the panel it is the last of them.
             Add(new Row
             {
                 Kind = RowKind.Value,
+                Panel = PanelPage.Now,
                 Options = OptionsPage.General,
-                OptionsPageShown = CustomPreset,
+                Shown = CustomPreset,
                 Float = Settings.CloudQuality,
                 DefaultFloat = Settings.Defaults.Quality,
                 Min = 16f, Max = 96f, Step = 8f,
@@ -3213,8 +3168,9 @@ namespace VolumetricClouds.UI
             Add(new Row
             {
                 Kind = RowKind.Choice,
+                Panel = PanelPage.Now,
                 Options = OptionsPage.General,
-                OptionsPageShown = CustomPreset,
+                Shown = CustomPreset,
                 Int = Settings.ShadowMapResolution,
                 DefaultInt = Settings.Defaults.ShadowMapResolution,
                 ChoiceValues = new[] { 512, 1024, 2048 },
@@ -3226,8 +3182,9 @@ namespace VolumetricClouds.UI
             Add(new Row
             {
                 Kind = RowKind.Choice,
+                Panel = PanelPage.Now,
                 Options = OptionsPage.General,
-                OptionsPageShown = CustomPreset,
+                Shown = CustomPreset,
                 Int = Settings.ShadowMapRate,
                 DefaultInt = Settings.Defaults.ShadowMapRate,
                 ChoiceUnit = "Unit.Hz",
@@ -3278,8 +3235,9 @@ namespace VolumetricClouds.UI
             Add(new Row
             {
                 Kind = RowKind.Choice,
+                Panel = PanelPage.Now,
                 Options = OptionsPage.General,
-                OptionsPageShown = CustomPreset,
+                Shown = CustomPreset,
                 HasTooltip = true,
                 Int = Settings.SmootherCloudsSize,
                 DefaultInt = Settings.Defaults.SmootherCloudsSize,
@@ -3308,6 +3266,42 @@ namespace VolumetricClouds.UI
                 DefaultBool = Settings.Defaults.SimplerClouds,
                 Profiled = false,
                 AfterChange = State("simpler clouds (from the next city loaded)", OnOff(Settings.SimplerClouds)),
+            });
+        }
+
+        /// <summary>F4 -> Now, its last group: where this city's clouds are.</summary>
+        private static void BuildCloudPosition()
+        {
+            // 1.3.0 (asked for: "edit the X and Y values" of the clouds' position, "for advanced
+            // settings"): moves THIS city's clouds, all of them together (CloudWind.SetShift),
+            // saved with the city (SkyState version 2) -- not a setting: every city's pattern is its
+            // own, so no profile or reset carries it. Y is the map's second axis (the world's z).
+            // +-10 km: the pattern repeats every Weather pattern size (at most 20 km). On the Weather
+            // tab until 2026-11-19, then here (the author's call). LAST on the tab, so built after
+            // the quality rows: every row after a heading is in its group.
+            Add(new Row
+            {
+                Kind = RowKind.Value,
+                Panel = PanelPage.Now,
+                Group = "CloudPosition",
+                Id = "CloudPositionX",
+                Min = -10000f, Max = 10000f, Step = 50f,
+                Format = SignedKilometres,
+                CityValue = () => (float)CloudWind.ShiftX,
+                SetCityValue = x => MoveClouds(x, CloudWind.ShiftZ),
+                Profiled = false,
+            });
+
+            Add(new Row
+            {
+                Kind = RowKind.Value,
+                Panel = PanelPage.Now,
+                Id = "CloudPositionY",
+                Min = -10000f, Max = 10000f, Step = 50f,
+                Format = SignedKilometres,
+                CityValue = () => (float)CloudWind.ShiftZ,
+                SetCityValue = z => MoveClouds(CloudWind.ShiftX, z),
+                Profiled = false,
             });
         }
 
