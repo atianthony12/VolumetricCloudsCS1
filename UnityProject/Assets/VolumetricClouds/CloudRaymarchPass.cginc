@@ -147,7 +147,7 @@ float3 _SunColor;      // (_SunDir, towards the light, is in CloudMedia)
 float3 _AmbientColor;
 #ifndef VC_LITE
 // The horizon haze (1.7.0, Sky/HorizonHaze.cs): x = its strength (0: nothing of it runs), y = how closed the sky
-// is, 0..1, z = the ray's height (dir.y) where it is gone.
+// is, 0..1, z = the ray's height (dir.y) where it is gone, w = the air's light against the clouds'.
 float4 _HorizonHaze;
 #endif
 
@@ -2007,10 +2007,10 @@ float4 frag(v2f i) : SV_Target
         float haze = _HorizonHaze.x * angle * farSky;
         float veil = haze * (0.35 + 0.65 * _HorizonHaze.y);
         // The skylight alone is already dimmed by the cover: some scattered direct light with it.
-        float3 air = _AmbientColor * 2.15 + _SunColor * 0.64;
-        // The contrast goes first, then the empty sky fills as the cover closes.
-        clouds.rgb = lerp(clouds.rgb, air * (1.0 - clouds.a), haze);
-        clouds.rgb += air * (veil * clouds.a);
+        float3 air = (_AmbientColor * 2.15 + _SunColor * 0.64) * _HorizonHaze.w;
+        // One veil of air in front of the clouds and the sky between them: the clouds keep their light and shade
+        // under it (taking more of theirs than of the sky's left flat white shapes in an open sky).
+        clouds.rgb = lerp(clouds.rgb, air, veil);
         clouds.a *= 1.0 - veil;
     }
 #endif

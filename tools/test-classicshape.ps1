@@ -162,6 +162,19 @@ Check "horizon haze spares near banks and cameras in or above the deck" ([Volume
 $H = [VolumetricClouds.Sky.HorizonHaze]
 Check "horizon haze: none in an empty sky, all there from 20% cover" ($H::Strength(0, 0) -eq 0 -and $H::Strength(0.2, 0) -eq 1 -and $H::Strength(1, 0) -eq 1)
 Check "horizon haze: gone with Curved clouds all in, half with them half in" ($H::Strength(0.9, 1) -eq 0 -and [Math]::Abs($H::Strength(0.9, 0.5) - 0.5) -lt 1e-6)
+Check "horizon haze: the air never gets whiter with Cloud brightness in an open sky, all of it in a closed one" ([Math]::Abs($H::Air(0.4, 2.75, 1) * 2.75 - 1) -lt 1e-6 -and $H::Air(0.4, 0.5, 1) -eq 1 -and [Math]::Abs($H::Air(1, 2, 1) - 1) -lt 1e-6)
+Check "horizon haze: the same air under every cloud style in an open sky" ([Math]::Abs($H::Air(0.4, 2.4, 0.6) * 2.4 * 0.6 - 1) -lt 1e-6 -and [Math]::Abs($H::Air(1, 2, 0.6) - 1) -lt 1e-6)
+$near = $true; $falls = $true; $closed = $true; $more = $true; $prev = 1
+foreach ($t in 0..300) {
+    $m = $t * 100.0; $old = [Math]::Pow(1 - $m / 30000, 2); $new = $H::Late($m, 30000, $H::LateShare(0.5))
+    if ($m -le 4000 -and [Math]::Abs($new - $old) -gt 1e-5) { $near = $false }
+    if ($new - $prev -gt 0.02) { $falls = $false }
+    if ($new -lt $old - 1e-5) { $more = $false }
+    if ([Math]::Abs($H::Late($m, 30000, $H::LateShare(1)) - $old) -gt 1e-5) { $closed = $false }
+    $prev = $new
+}
+Check "distance fade: the near clouds and a closed sky as they were, the far ones never less, no step" ($near -and $closed -and $more -and $falls)
+Check "distance fade: nothing left at the reach" ($H::Late(30000, 30000, 1) -eq 0 -and $H::Late(40000, 30000, 1) -eq 0)
 
 if ($failed -gt 0) { Write-Host "$failed FAILED"; exit 1 }
 Write-Host "all passed"

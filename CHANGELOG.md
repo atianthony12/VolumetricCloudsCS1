@@ -23,7 +23,9 @@ Classic clouds (one slider for it is gone, see Changed), and the clouds near the
   were in their cycle.
 - A soft horizon: near the horizon the clouds dissolve into the air instead of ending on a line, in every cloud style
   and on every quality preset, with no setting. Where *Curved clouds* are on, they draw the sky down to the horizon as
-  before and the haze stays away. Not drawn with *Simpler clouds*.
+  before and the haze stays away. Not drawn with *Simpler clouds*. In an open sky, clouds more than about 4 km away also
+  keep more of their light and shade than in 1.6.1, where the distance washed it out; a closed sky and the near clouds don't
+  change.
 - A safe stop after a game update: at start-up the mod checks that the game still has everything it changes and
   reads. If a game update has changed any of it, or the mod's changes to the game can't be put in place (another
   mod in the way, for example), the mod undoes its changes, runs nothing, and says so once in a message and on its

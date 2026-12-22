@@ -193,7 +193,7 @@ namespace VolumetricClouds.Sky
         }
 
         /// <summary>
-        /// CloudPresence as drawn at a far sky's <paramref name="share"/>: the flat clouds' fade to nothing at
+        /// CloudPresence at a far sky's <paramref name="share"/>, before an open sky's later fade (HorizonHaze.Late): the flat clouds' fade to nothing at
         /// the march's end `reach`, handing over to <see cref="Presence(float)"/>.
         /// </summary>
         public static float Presence(float t, float reach, float share)

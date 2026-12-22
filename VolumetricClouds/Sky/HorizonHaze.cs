@@ -37,6 +37,36 @@ namespace VolumetricClouds.Sky
             return GoneAt + GoneAtDeck * Deck(cover);
         }
 
+        /// <summary>
+        /// _HorizonHaze.w: the air's light, as a share of the clouds' light. The sky does not get brighter with Cloud
+        /// brightness (<paramref name="brightness"/>, 1 = 100%), so an open sky's air doesn't above 100%, nor does
+        /// it take the cloud style's own light level (<paramref name="styleLight"/>, CloudStyle.CloudLightScale: Auto's few
+        /// clouds are lit at 0.6); a closed sky is the clouds, and its air goes with them.
+        /// </summary>
+        public static float Air(float cover, float brightness, float styleLight)
+        {
+            float open = (brightness > 1f ? 1f / brightness : 1f) / (styleLight > 0.1f ? styleLight : 0.1f);
+            return open + (1f - open) * Deck(cover);
+        }
+
+        /// <summary>_LateFade: how much of <see cref="Late"/> there is, all of it in an open sky, none in a closed one.</summary>
+        public static float LateShare(float cover)
+        {
+            return 1f - Deck(cover);
+        }
+
+        /// <summary>
+        /// What is left of a cloud <paramref name="t"/> metres away (CloudMedia's CloudPresence, flat clouds): (1 - t / reach)
+        /// squared, and in an open sky more of the far ones (<paramref name="share"/>: <see cref="LateShare"/>).
+        /// </summary>
+        public static float Late(float t, float reach, float share)
+        {
+            float x = t / reach;
+            float fade = Clamp01(1f - x), late = Clamp01(1f - x * x);
+            fade *= fade;
+            return fade + (late * late - fade) * share * Smooth((t - 4000f) / 8000f);
+        }
+
         /// <summary>The haze on a ray, 0..1, from <paramref name="gap"/> metres under the cloud base, before the strength.</summary>
         public static float At(float gap, float rayY, float cover)
         {

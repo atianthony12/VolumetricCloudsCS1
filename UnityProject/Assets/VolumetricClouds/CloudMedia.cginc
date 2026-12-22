@@ -12,6 +12,7 @@
 
 float _MaxDistance;
 float3 _SunDir;        // towards the light
+float _LateFade;       // the open sky's later fade (CloudPresence), 0..1; copied to the distant clouds' draw
 float4 _CurveFade;     // Curved clouds' haze (CloudPresence); copied to the distant clouds' draw
 
 // Night. Clouds dissolve into the distance by going TRANSPARENT, which by day lets
@@ -306,6 +307,12 @@ float CloudPresence(float tEnter)
 {
     float fade = saturate(1.0 - tEnter / _MaxDistance);
     fade *= fade;
+#ifndef VC_LITE
+    // An open sky's far clouds keep their light and shade for longer (1.7.0): the horizon haze stands in front of them
+    // too. The near ones, and a closed sky, as ever. C# twin: Sky/HorizonHaze.cs Late.
+    float late = saturate(1.0 - (tEnter / _MaxDistance) * (tEnter / _MaxDistance));
+    fade = lerp(fade, late * late, _LateFade * smoothstep(4000.0, 12000.0, tEnter));
+#endif
     // Curved clouds (trial, Sky/CurvedClouds.Presence): the curve ends them at the horizon, so they fade
     // only into the haze in front of them, not to nothing at the reach. x = how much of that there is
     // (CurvedClouds.Share: the row moves with the hour and the cover, so flat clouds hand over to it, 1 from

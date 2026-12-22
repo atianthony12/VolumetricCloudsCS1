@@ -242,7 +242,9 @@ namespace VolumetricClouds.Sky
             ApplyStyle(material, field, thickness, detailScale, density);
             ApplyFragments(material, field, weatherTile, thickness);
             // Not the rain's and the ground's materials: they only read the weather map.
-            if (noise != null && !CloudShaders.Lite)
+            bool hazed = noise != null && !CloudShaders.Lite;
+            material.SetFloat(IdLateFade, hazed ? HorizonHaze.LateShare(Coverage) : 0f);
+            if (hazed)
             {
                 ApplyClassic(material);
                 ApplyHorizonHaze(material, share);
@@ -650,6 +652,7 @@ namespace VolumetricClouds.Sky
         private static readonly int IdClassicShape = Shader.PropertyToID("_ClassicShape");
         private static readonly int IdClassicCover = Shader.PropertyToID("_ClassicCover");
         private static readonly int IdHorizonHaze = Shader.PropertyToID("_HorizonHaze");
+        private static readonly int IdLateFade = Shader.PropertyToID("_LateFade");
 
         /// <summary>
         /// The Classic style's own program (1.7.0, VC_CLASSIC, on every quality): its cloud shape (Sky.ClassicShape.Body)
@@ -675,7 +678,8 @@ namespace VolumetricClouds.Sky
         private static void ApplyHorizonHaze(Material material, float curvedShare)
         {
             float cover = Coverage;
-            material.SetVector(IdHorizonHaze, new Vector4(HorizonHaze.Strength(cover, curvedShare), HorizonHaze.Deck(cover), HorizonHaze.Gone(cover), 0f));
+            material.SetVector(IdHorizonHaze, new Vector4(HorizonHaze.Strength(cover, curvedShare), HorizonHaze.Deck(cover), HorizonHaze.Gone(cover),
+                HorizonHaze.Air(cover, Settings.EffectiveBrightness(), CloudStyle.CloudLightScale)));
         }
 
         private static readonly int IdClassicRim = Shader.PropertyToID("_ClassicRim");

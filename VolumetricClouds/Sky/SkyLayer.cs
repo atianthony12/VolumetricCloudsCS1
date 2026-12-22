@@ -114,6 +114,7 @@ namespace VolumetricClouds.Sky
         private static readonly int IdSunsetEdge = Shader.PropertyToID("_SunsetEdge");
         private static readonly int IdNightGlow = Shader.PropertyToID("_NightGlow");
         private static readonly int IdCurveFade = Shader.PropertyToID("_CurveFade");
+        private static readonly int IdLateFade = Shader.PropertyToID("_LateFade");
         private static readonly int[] IdFade =
         {
             Shader.PropertyToID("_CloudBottom"), Shader.PropertyToID("_MaxDistance"), Shader.PropertyToID("_CloudExtent"),
@@ -279,6 +280,7 @@ namespace VolumetricClouds.Sky
                 _material.SetFloat(IdFade[i], clouds.GetFloat(IdFade[i]));
             // Curved clouds' haze (trial), so the pictures fade exactly as the clouds do.
             _material.SetVector(IdCurveFade, clouds.GetVector(IdCurveFade));
+            _material.SetFloat(IdLateFade, clouds.GetFloat(IdLateFade));
 
             _renderer.enabled = true;
         }
