@@ -3,11 +3,9 @@
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\test-cloudlightsplit.ps1
 #
-# What it guards: without Light and Shade (lift 1), with its sky off, at night and through the twilight's end (share 0) and
-# with an unreadable share (NaN) both lights are the lift BIT FOR BIT, so nothing changes for anyone else; by day
-# (share 1) the sun takes x2.50 of x5.40 and the sky light x1; between, both ease without a step, never under 1, the
-# sun never under the sky light; a share over 1 counts as 1.
-
+# Check the original rainbow and distant layer split separately from the volume.
+# Both keep unmarked profiles, the game alone and the end of twilight unchanged.
+# The volume also varies the ambient light smoothly with cover and camera height.
 $ErrorActionPreference = "Stop"
 
 $src = Join-Path $PSScriptRoot "..\VolumetricClouds\Sky\CloudLightSplit.cs"
@@ -84,6 +82,55 @@ public static class SplitTests
         Check("share 0 -> 1: both ease down, no step", smooth && worst < 0.01f, "largest step x" + worst.ToString("F4") + " per 0.001");
         Check("never under x1", floor, "");
         Check("the sun never under the sky light", order, "");
+
+        // The volume alone gets the second correction. The inputs here are the
+        // original split for the distant layer and rainbow, checked above.
+        bool unchanged = true;
+        foreach (float lift in new float[] { 0.5f, 1f, 1.01f, 5.21f })
+        foreach (float share in shares)
+        {
+            if (lift > 1f && share > 0f) continue;
+            CloudLightSplit.Lifts(lift, share, out sun, out sky);
+            CloudLightSplit.VolumeLifts(lift, share, 0.62f, 0f, ref sun, ref sky);
+            unchanged &= Same(sun, lift) && Same(sky, lift);
+        }
+        Check("volume unchanged without picture or lift", unchanged, "");
+
+        bool bounded = true;
+        lastSky = 0f;
+        for (int i = 0; i <= 1000; i++)
+        {
+            CloudLightSplit.Lifts(5.21f, 1f, out sun, out sky);
+            CloudLightSplit.VolumeLifts(5.21f, 1f, i / 1000f, 1f, ref sun, ref sky);
+            bounded &= Same(sun, 0.66f) && sky >= lastSky && sky <= 1f && (i == 0 || sky - lastSky < 0.002f);
+            if (i == 620) bounded &= Math.Abs(sky - 0.591f) < 0.001f;
+            lastSky = sky;
+        }
+        Check("volume keeps white rims and restores full fill under a closed deck", bounded && Same(sky, 1f), "");
+
+        bool height = true;
+        lastSky = 1.25f;
+        for (int i = 0; i <= 1000; i++)
+        {
+            CloudLightSplit.Lifts(5.21f, 1f, out sun, out sky);
+            CloudLightSplit.VolumeLifts(5.21f, 1f, 1f, i / 1000f, ref sun, ref sky);
+            height &= Same(sun, 0.66f) && sky <= lastSky && lastSky - sky < 0.0003f;
+            lastSky = sky;
+        }
+        Check("extra fill under the base fades continuously up through the deck", height && Same(sky, 1f), "");
+
+        smooth = true;
+        lastSun = lastSky = 5.21f;
+        for (int i = 0; i <= 1000; i++)
+        {
+            float share = i / 1000f;
+            CloudLightSplit.Lifts(5.21f, share, out sun, out sky);
+            CloudLightSplit.VolumeLifts(5.21f, share, 0.62f, 0f, ref sun, ref sky);
+            smooth &= sun <= lastSun && sky <= lastSky && lastSun - sun < 0.01f && lastSky - sky < 0.01f;
+            lastSun = sun;
+            lastSky = sky;
+        }
+        Check("volume fades smoothly through twilight", smooth, "");
 
         return lines.ToArray();
     }

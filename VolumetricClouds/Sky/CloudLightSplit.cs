@@ -51,5 +51,26 @@ namespace VolumetricClouds.Sky
             sun = 1f + above * (1f + (SunShare - 1f) * share);
             sky = 1f + above * (1f + (SkyShare - 1f) * share);
         }
+
+        /// <summary>
+        /// Only the raymarched clouds. The distant layer and rainbow keep the original split.
+        /// On the daytime picture curve a scene level of two is already almost white. With
+        /// the brighter profile, even the game's sun alone puts most tops above that level.
+        /// Fit the two inputs before scattering, so a thin rim and a deep shadow stay distinct.
+        /// </summary>
+        public static void VolumeLifts(float lift, float onPicture, float coverage, float aboveDeck, ref float sun, ref float sky)
+        {
+            if (!(lift > 1f) || !(onPicture > 0f))
+                return;
+
+            // Unity 5.6, 30 and 55 degree sun, cameras above and below. The underside
+            // needs more fill. Use the same smooth height transition as CloudBrightness.
+            // A closed deck returns to full ambient at the top, with more below.
+            float cover2 = coverage * coverage;
+            float fill = 0.52f + 0.48f * cover2 * cover2 + 0.25f * (1f - aboveDeck);
+            float weight = System.Math.Min(onPicture, 1f) * System.Math.Min(lift - 1f, 1f);
+            sun = sun * (1f - weight) + 0.66f * weight;
+            sky = sky * (1f - weight) + fill * weight;
+        }
     }
 }

@@ -1363,13 +1363,16 @@ namespace VolumetricClouds.Sky
             }
 
             // While Light and Shade shows the clouds through its picture's curve (by day), its lift is shared
-            // unevenly: the sun takes part of it, the sky light none (CloudLightSplit), so the detail is
+            // between the two lights and reduced for the volume (CloudLightSplit), so the detail is
             // not squeezed into the curve's top. Only for a look made for that (Settings.CloudsForLightAndShade:
             // Light and Shade's own profile says so; without its brighter clouds the split only darkens them).
             // Otherwise, and always without Light and Shade, both are underRealLight exactly.
             bool madeForIt = Settings.CloudsForLightAndShade != null && Settings.CloudsForLightAndShade.value;
             float sunLift, skyLift;
-            CloudLightSplit.Lifts(underRealLight, madeForIt ? SceneAmbient.CloudsOnPicture : 0f, out sunLift, out skyLift);
+            float pictureShare = madeForIt ? SceneAmbient.CloudsOnPicture : 0f;
+            CloudLightSplit.Lifts(underRealLight, pictureShare, out sunLift, out skyLift);
+            float rainbowLift = sunLift, distantLift = skyLift;
+            CloudLightSplit.VolumeLifts(underRealLight, pictureShare, coverage, CloudShaderParams.AboveDeck, ref sunLift, ref skyLift);
             LogLightSplit(underRealLight, sunLift, skyLift);
 
             Color cloudSun = cloudLightSun * (cloudBrightness * sunLift);
@@ -1403,10 +1406,10 @@ namespace VolumetricClouds.Sky
             // the floor under Cloud brightness instead of over it. At night the game's sky light is below
             // the floor (always under Light and Shade, which hands the clouds the game's), so the floor was all
             // of it and the night's Cloud brightness never reached them (2026-10-18). By day, far above
-            // the floor, the same light as before. Its lift is the clouds' own (skyLift, 1.7.0): in a look made for
+            // the floor, the same light as before. Its lift is the original split (distantLift, 1.7.0): in a look made for
             // Light and Shade the clouds' sky light keeps the game's level, while the pictures' took all of the lift and
-            // came out one flat white. Without such a look skyLift is underRealLight.
-            _skyLayerAmbient = WithFloor(lightAmbient) * (brightness * skyLift) * shadeTint;
+            // came out one flat white. Without such a look distantLift is underRealLight.
+            _skyLayerAmbient = WithFloor(lightAmbient) * (brightness * distantLift) * shadeTint;
 
             // The light in the clouds' shade (CloudShade): the sky light at the base as a share of the
             // top's, and the sunlit ground's light on the undersides as a share of the sun above (the
@@ -1472,7 +1475,7 @@ namespace VolumetricClouds.Sky
             // there is none.
             CloudShadowMap map = CloudShadowMap.Current;
             bool shadowMap = Settings.ShadowsCast && sun != null && map != null && map.IsReady && map.Texture != null;
-            bool bow = ApplyRainbow(sun, key, cloudSun, shadowMap, sunElevation);
+            bool bow = ApplyRainbow(sun, key, cloudLightSun * (cloudBrightness * rainbowLift), shadowMap, sunElevation);
             ApplyShadowLookup(sun, map, shadowMap && CloudShadowMap.Readable(CloudShaderParams.Coverage) &&
                                         (CloudFog.Active || bow || CloudRain.Active));
 
