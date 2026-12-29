@@ -1372,7 +1372,8 @@ namespace VolumetricClouds.Sky
             float pictureShare = madeForIt ? SceneAmbient.CloudsOnPicture : 0f;
             CloudLightSplit.Lifts(underRealLight, pictureShare, out sunLift, out skyLift);
             float rainbowLift = sunLift, distantLift = skyLift;
-            CloudLightSplit.VolumeLifts(underRealLight, pictureShare, coverage, CloudShaderParams.AboveDeck, ref sunLift, ref skyLift);
+            float directGain = CloudLightSplit.VolumeLifts(underRealLight, pictureShare, coverage,
+                CloudShaderParams.AboveDeck, ref sunLift, ref skyLift);
             LogLightSplit(underRealLight, sunLift, skyLift);
 
             Color cloudSun = cloudLightSun * (cloudBrightness * sunLift);
@@ -1414,9 +1415,11 @@ namespace VolumetricClouds.Sky
             // The light in the clouds' shade (CloudShade): the sky light at the base as a share of the
             // top's, and the sunlit ground's light on the undersides as a share of the sun above (the
             // key's: moonlit ground at night). Both at 0%: (0.45, 0), the light from before.
+            // The shader multiplies the bounce by the sun. Keep the original
+            // reflected light on the undersides as the sunlit faces brighten.
             _material.SetVector(IdShadeLight, new Vector4(
                 CloudShade.SkyFloorFor(CloudShade.SkySetting),
-                CloudShade.GroundFor(CloudShade.GroundSetting, coverage, sunDir.normalized.y), 0f, 0f));
+                CloudShade.GroundFor(CloudShade.GroundSetting, coverage, sunDir.normalized.y) / directGain, 0f, 0f));
 
             // Rain curtains hang from the clouds and are drawn in the same pass, so they keep
             // the CLOUD's sun (its sunset light included). (A cloud override at 20% with

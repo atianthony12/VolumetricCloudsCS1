@@ -91,12 +91,12 @@ public static class SplitTests
         {
             if (lift > 1f && share > 0f) continue;
             CloudLightSplit.Lifts(lift, share, out sun, out sky);
-            CloudLightSplit.VolumeLifts(lift, share, 0.62f, 0f, ref sun, ref sky);
+            unchanged &= Same(CloudLightSplit.VolumeLifts(lift, share, 0.62f, 0f, ref sun, ref sky), 1f);
             unchanged &= Same(sun, lift) && Same(sky, lift);
         }
         Check("volume unchanged without picture or lift", unchanged, "");
 
-        bool bounded = true, sameDeck = true, fair = true;
+        bool bounded = true, sameDeck = true, fair = true, sameShade = true, fullSun = true, sameBounce = true;
         foreach (float above in new float[] { 0f, 0.5f, 1f })
         foreach (float share in new float[] { 0.1f, 0.5f, 1f })
         {
@@ -110,21 +110,44 @@ public static class SplitTests
                 float c2 = cover * cover;
                 float fill = 0.52f + 0.48f * c2 * c2 + 0.25f * (1f - above);
                 float oldSun = sun * (1f - share) + 0.66f * share;
+                float initialSun = sun, initialSky = sky;
                 float oldSky = sky * (1f - share) + fill * share;
-                CloudLightSplit.VolumeLifts(5.21f, share, cover, above, ref sun, ref sky);
+                float gain = CloudLightSplit.VolumeLifts(5.21f, share, cover, above, ref sun, ref sky);
+                if (i <= 400 || i >= 650) sameDeck &= Same(gain, 1f);
+                if (i == 500 && share == 1f && above == 0f)
+                    fair &= Math.Abs(sun / gain - (0.66f + 0.648f * 0.19f)) < 1e-6f;
                 if (i >= 650) sameDeck &= Same(oldSun, sun) && Same(oldSky, sky);
+                // The previous fill curve must stay exact across the entire weather range.
+                float t = Math.Min(1f, (0.65f - cover) / 0.25f);
+                if (i < 650)
+                {
+                    float fade = t * t * (3f - 2f * t);
+                    fill -= fade * (0.08f - 0.04f * above);
+                    if (i >= 400)
+                    {
+                        float previous = 0.66f + fade * (0.05f + 0.14f * (1f - above));
+                        sameBounce &= Math.Abs(sun / gain - (initialSun * (1f - share) + previous * share)) < 1e-6f;
+                    }
+                }
+                sameShade &= Same(sky, initialSky * (1f - share) + fill * share);
+                if (i >= 400 && i <= 500 && share == 1f)
+                    fullSun &= Math.Abs(sun - (0.85f - 0.14f * above)) < 1e-6f;
                 if (i == 410) fair &= sun > oldSun && sky < oldSky && sky > 0f;
                 if (i == 410 && share == 1f && above == 0f)
-                    fair &= Math.Abs(sun - 0.849f) < 0.001f && Math.Abs(sky - 0.704f) < 0.001f;
+                    fair &= Math.Abs(sun - 0.850f) < 0.001f && Math.Abs(sky - 0.704f) < 0.001f;
+                // Smoothstep over 15 points has a peak step of 1.5 * 0.19 / 150.
                 if (i > 0)
                     bounded &= (i <= 400 ? sun >= lastSun : sun <= lastSun)
-                               && Math.Abs(lastSun - sun) < 0.0014f && sky >= lastSky && sky - lastSky < 0.002f;
+                               && Math.Abs(lastSun - sun) < 0.002f && sky >= lastSky && sky - lastSky < 0.002f;
                 if (i == 300 && share == 1f && above == 0f)
                     fair &= Math.Abs(sun - 0.76f) < 0.001f;
                 lastSun = sun;
                 lastSky = sky;
             }
         }
+        Check("ground bounce keeps the previous sunlight", sameBounce, "");
+        Check("unchanged ambient fill at every cover", sameShade, "");
+        Check("full direct boost from 40% through 50% cover", fullSun, "");
         Check("41% cover favours sunlight while retaining shade", fair, "");
         Check("both volume lights ease continuously as cover increases", bounded, "");
         Check("65% cover and above keep both volume lights bit for bit", sameDeck, "");

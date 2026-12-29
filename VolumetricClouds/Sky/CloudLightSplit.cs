@@ -58,10 +58,11 @@ namespace VolumetricClouds.Sky
         /// the brighter profile, even the game's sun alone puts most tops above that level.
         /// Fit the two inputs before scattering, so a thin rim and a deep shadow stay distinct.
         /// </summary>
-        public static void VolumeLifts(float lift, float onPicture, float coverage, float aboveDeck, ref float sun, ref float sky)
+        /// <returns>The direct gain over the original 40% fade, for ground bounce.</returns>
+        public static float VolumeLifts(float lift, float onPicture, float coverage, float aboveDeck, ref float sun, ref float sky)
         {
             if (!(lift > 1f) || !(onPicture > 0f))
-                return;
+                return 1f;
 
             // Unity 5.6, 30 and 55 degree sun, cameras above and below. The underside
             // needs more fill. Use the same smooth height transition as CloudBrightness.
@@ -71,21 +72,28 @@ namespace VolumetricClouds.Sky
             float weight = System.Math.Min(onPicture, 1f) * System.Math.Min(lift - 1f, 1f);
             // Scattered clouds under a high sun looked grey beside the bright sky.
             // Favour direct light over uniform fill, most under the deck where the
-            // tops are hidden. Ease back to the original lights from 40 to 65% cover.
-            float direct = 0.66f;
+            // tops are hidden. Keep the shade on its existing 40 to 65% curve.
+            float direct = 0.66f, previous = direct;
             if (coverage < 0.65f)
             {
                 float t = System.Math.Min(1f, (0.65f - coverage) / 0.25f);
-                float fair = t * t * (3f - 2f * t);
+                float shade = t * t * (3f - 2f * t);
+                // Keep the full sun boost through half cover, then ease it out by 65%.
+                float u = coverage <= 0.50f ? 1f : (0.65f - coverage) / 0.15f;
+                float sunlight = u * u * (3f - 2f * u);
                 // Sparse puffs are lit almost throughout. Give their undersides
                 // a smaller boost so their fine folds stay visible as well.
                 float scattered = System.Math.Min(1f, System.Math.Max(0f, (coverage - 0.30f) / 0.10f));
                 float under = 0.05f + 0.09f * scattered * scattered * (3f - 2f * scattered);
-                direct += fair * (0.05f + under * (1f - aboveDeck));
-                fill -= fair * (0.08f - 0.04f * aboveDeck);
+                float extra = 0.05f + under * (1f - aboveDeck);
+                previous += shade * extra;
+                direct += sunlight * extra;
+                fill -= shade * (0.08f - 0.04f * aboveDeck);
             }
+            float oldSun = sun * (1f - weight) + previous * weight;
             sun = sun * (1f - weight) + direct * weight;
             sky = sky * (1f - weight) + fill * weight;
+            return sun / oldSun;
         }
     }
 }

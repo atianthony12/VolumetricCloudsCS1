@@ -17,7 +17,7 @@ below; the mods list shows it after the mod's name, and the first line of
 
 - With Light and Shade's sky and a profile tuned for it, daylight clouds keep more of their shape and shadow.
   Scattered clouds catch more sunlight, especially when seen from below. The extra sunlight fades out as cloud
-  cover rises from 40% to 65%.
+  cover rises from 50% to 65%.
 
 - With Light and Shade, rain streaks and distant showers look less bright in strong daylight. Rain still catches
   light from streetlights and lightning.
