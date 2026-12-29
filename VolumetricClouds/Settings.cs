@@ -670,7 +670,7 @@ namespace VolumetricClouds
         public static FloatSetting CloudThickness { get; private set; }
 
         // ("ClassicShape", Natural Classic clouds, was here from 1.6.0 to 1.6.1: built in at 100% since 1.7.0, the author's
-        // call (Sky.CloudStyle.ClassicShapeNow). Its element name is retired: SettingsXml.Retired.)
+        // call (Sky.CloudStyle.ClassicShapeDrawn). Its element name is retired: SettingsXml.Retired.)
 
         /// <summary>
         /// CLOUD DETAIL (Sky.CloudDetail, 1.2): how sculpted the clouds are, 0..1 -- crisp edges,

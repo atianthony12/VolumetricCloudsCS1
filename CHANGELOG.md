@@ -5,6 +5,16 @@ Notable changes to Volumetric Weather. The format follows
 below; the mods list shows it after the mod's name, and the first line of
 `VolumetricClouds.log` gives it with the exact build.
 
+## 1.7.1 — unreleased
+
+### Changed
+
+- The *Auto*, *Mixed*, *Soft* and *Cumulus* cloud styles draw a layer of Classic clouds beside their own, and that layer now
+  has the shape the *Classic* style got in 1.7.0: clouds of different heights with uneven tops, instead of blocks with steep
+  sides and one flat top. A little more sun gets through between the clouds. There is no setting for it: everyone who uses
+  one of these styles sees it from the Medium quality preset up (*Auto* is what High's defaults use). On the Low preset and
+  with *Simpler clouds* these four styles look as before, and so does the *Classic* style.
+
 ## 1.7.0 — 2026-12-22
 
 Clouds that form and fade, better looking Classic clouds, a soft horizon, defaults that follow the quality preset, sharper

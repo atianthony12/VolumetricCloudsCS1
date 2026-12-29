@@ -1309,27 +1309,26 @@ namespace VolumetricClouds.Sky
         // ---- the Classic layer's natural shape (2026-11-17, ClassicShape; built in since 1.7.0) ------------
 
         /// <summary>
-        /// The shape as drawn (Sky.ClassicShape), 0..1: whole, for everyone, since 1.7.0 (2026-12-22, the author's call; until
-        /// then the row "Natural Classic clouds"), wherever the cloud shader's extras variant is drawn (CloudShaders.PlusOn:
-        /// never on the Low preset or under Simpler clouds, nor where that variant does not run); 0 otherwise, and the shader
-        /// gets the layer as it always was. The Classic style's own programs (CloudShaders.ClassicOn) don't read it.
+        /// The layer the other styles draw has the Classic style's shape (Sky.ClassicShape; the same one since 1.7.1, an older
+        /// dome in 1.7.0), wherever the cloud shader's extras variant is drawn (CloudShaders.PlusOn: never on the Low preset or
+        /// under Simpler clouds, nor where that variant does not run); there it is the slab it always was. The Classic style's
+        /// own programs (CloudShaders.ClassicOn) have it on every quality.
         /// </summary>
-        public static float ClassicShapeNow
+        public static bool ClassicShapeDrawn
         {
-            get { return CloudShaders.PlusOn ? 1f : 0f; }
+            get { return CloudShaders.PlusOn; }
         }
 
         /// <summary>For the log: what of it is drawn.</summary>
         public static string DescribeClassicShape()
         {
             CultureInfo c = CultureInfo.InvariantCulture;
-            float s = ClassicShapeNow;
-            if (s <= 0f)
-                return "off: the cloud shader's extras variant is not drawn (the Low preset, Simpler clouds, or it does not run here)";
-            return "on " + (s * 100f).ToString("F0", c) + "% -- the layer's clouds domed over " + ClassicShape.Span.ToString("0.##", c) +
-                   "x the old edge in from their edge (gain " + ClassicShape.Gain.ToString("0.##", c) + "), widest " + (ClassicShape.Middle * 100f).ToString("F0", c) +
-                   "% up, never over the old slab; the rim's edge up to " + (1f + ClassicShape.RimSoftness * s).ToString("0.##", c) + "x as soft, none over a closed deck (" +
-                   (ClassicShape.DeckFrom * 100f).ToString("F0", c) + "-" + (ClassicShape.DeckTo * 100f).ToString("F0", c) + "% cover)";
+            if (!ClassicShapeDrawn)
+                return "off for the styles other than Classic: the cloud shader's extras variant is not drawn (the Low preset, Simpler clouds, or it does not run here)";
+            return "on in every style -- the layer's clouds stand " + (ClassicShape.EdgeHeight * 100f).ToString("F0", c) +
+                   "% of its height at their edge, all of it where the map is highest, humped by the noise, widest " + (ClassicShape.Middle * 100f).ToString("F0", c) +
+                   "% up; the rim's edge up to " + (1f + ClassicShape.RimSoftness).ToString("0.##", c) + "x as soft; the plain layer over a closed deck (" +
+                   (ClassicShape.BodyDeckFrom * 100f).ToString("F0", c) + "-" + (ClassicShape.BodyDeckTo * 100f).ToString("F0", c) + "% cover)";
         }
 
         // ---- the light ------------------------------------------------------------------------

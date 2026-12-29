@@ -250,7 +250,7 @@ namespace VolumetricClouds.Sky
                 ApplyHorizonHaze(material, share);
             }
 
-            ApplyClassicShape(material);
+            LogClassicShape();
             ApplyDetail(material, detailScale);
             ApplyEmptySky(material, field);
         }
@@ -649,7 +649,6 @@ namespace VolumetricClouds.Sky
             }
         }
 
-        private static readonly int IdClassicShape = Shader.PropertyToID("_ClassicShape");
         private static readonly int IdClassicCover = Shader.PropertyToID("_ClassicCover");
         private static readonly int IdHorizonHaze = Shader.PropertyToID("_HorizonHaze");
         private static readonly int IdLateFade = Shader.PropertyToID("_LateFade");
@@ -670,8 +669,8 @@ namespace VolumetricClouds.Sky
                     material.DisableKeyword(CloudShaders.ClassicKeyword);
             }
 
-            if (classic)
-                material.SetFloat(IdClassicCover, Coverage);
+            // The extras' variant reads it too: the layer beside the other styles' clouds has the same shape (1.7.1).
+            material.SetFloat(IdClassicCover, Coverage);
         }
 
         /// <summary>The horizon haze (Sky.HorizonHaze), every style; <paramref name="curvedShare"/>: how far Curved clouds are in.</summary>
@@ -708,26 +707,15 @@ namespace VolumetricClouds.Sky
             return clear > brightness ? brightness + (clear - brightness) * AboveDeck * AboveDeckLight : brightness;
         }
 
-        private static readonly int IdClassicRim = Shader.PropertyToID("_ClassicRim");
         private static int _classicLogged = -1;
 
         /// <summary>
-        /// The Classic layer's natural shape (Sky.ClassicShape) for LayerDensity's branch, which only the extras'
-        /// variant has (VC_PLUS). x = its share as drawn (0: the layer's slab as it always was, nothing else of it read),
-        /// y = 1 / the span over which a cloud reaches its full height (in the map's units), z = the gain, w = the widest level.
-        /// Every material that marches the clouds (cloud, air, shadow map) gets it here, so the shadows follow (invariant 1).
+        /// The Classic layer's shape under the other styles (Sky.ClassicShape), on the log when it goes on or off. It is in
+        /// the extras' variant of the shaders (VC_PLUS) and reads only the cover, set by ApplyClassic.
         /// </summary>
-        private static void ApplyClassicShape(Material material)
+        private static void LogClassicShape()
         {
-            float row = CloudStyle.ClassicShapeNow;
-            material.SetVector(IdClassicShape, row > 0f
-                ? new Vector4(row, 1f / (CloudDensityField.EdgeSoftness * ClassicShape.Span), ClassicShape.Gain, ClassicShape.Middle)
-                : Vector4.zero);
-            // The soft rim, gone as the sky closes into a deck (ClassicShape.RimAt).
-            material.SetFloat(IdClassicRim, row > 0f ? ClassicShape.RimAt(row, Coverage) : 0f);
-
-            // On the log when it goes on or off (with the extras' variant).
-            int on = row > 0f ? 1 : 0;
+            int on = CloudStyle.ClassicShapeDrawn ? 1 : 0;
             if (on != _classicLogged)
             {
                 _classicLogged = on;
