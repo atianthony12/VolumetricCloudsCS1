@@ -3125,7 +3125,7 @@ namespace VolumetricClouds.UI
         {
             // The quality preset, this page's first row and, since 1.7.0, on the panel's Now tab (the author: "add the Quality
             // settings in the in-game panel, maybe on the Now page?"): the defaults' look follows it, so the change is seen as
-            // it is picked. Its tooltip (1.6.1) says what Low leaves out: the rows of the extras are greyed under it.
+            // it is picked.
             Add(new Row
             {
                 Kind = RowKind.Choice,
@@ -3133,7 +3133,6 @@ namespace VolumetricClouds.UI
                 Options = OptionsPage.General,
                 Group = "Performance",
                 GroupOnOptionsPageOnly = true,
-                HasTooltip = true,
                 Int = Settings.QualityPreset,
                 // The computer's (2026-11-18): Medium, Low where the game's graphics were lowered.
                 DefaultInt = MachinePreset,

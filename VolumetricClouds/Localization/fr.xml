@@ -422,7 +422,6 @@
   <String key="QualityPreset.Medium">Moyenne</String>
   <String key="QualityPreset.High">Élevée</String>
   <String key="QualityPreset.Custom">Personnalisée</String>
-  <String key="QualityPreset.Tooltip">Faible est le plus rapide : les nuages sont dessinés à la plus petite taille, et sans Cumulus plus doux, Variété des nuages ni la lueur au-dessus de 100 %. Élevée est la plus nette. Avec le profil (réglages du mod), l’apparence suit aussi : nuages classiques avec Faible et Moyenne, nuages plus détaillés avec Élevée. Vos propres profils et vos modifications restent tels quels. Personnalisée affiche les réglages qui la composent</String>
 
   <String key="CloudQuality.Label">Qualité des nuages et du brouillard</String>
 

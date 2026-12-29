@@ -22,6 +22,10 @@ below; the mods list shows it after the mod's name, and the first line of
 - With Light and Shade, rain streaks and distant showers look less bright in strong daylight. Rain still catches
   light from streetlights and lightning.
 
+### Fixed
+
+- Removed the Quality preset tooltip that overflowed the Now tab.
+
 ## 1.7.0 — 2026-12-22
 
 Clouds that form and fade, better looking Classic clouds, a soft horizon, defaults that follow the quality preset, sharper

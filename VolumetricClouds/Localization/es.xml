@@ -422,7 +422,6 @@
   <String key="QualityPreset.Medium">Media</String>
   <String key="QualityPreset.High">Alta</String>
   <String key="QualityPreset.Custom">Personalizada</String>
-  <String key="QualityPreset.Tooltip">Baja es la más rápida: las nubes se dibujan al tamaño más pequeño, y sin Cúmulos más suaves, Variedad de nubes ni el brillo por encima del 100%. Alta es la más nítida. Con el perfil (valores del mod), el aspecto también cambia: nubes clásicas en Baja y Media, nubes más detalladas en Alta. Tus perfiles y tus cambios se quedan como están. Personalizada muestra los ajustes que hay detrás</String>
 
   <String key="CloudQuality.Label">Calidad de nubes y niebla</String>
 

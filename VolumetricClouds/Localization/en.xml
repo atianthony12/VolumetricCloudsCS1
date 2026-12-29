@@ -469,7 +469,6 @@
   <String key="QualityPreset.Medium">Medium</String>
   <String key="QualityPreset.High">High</String>
   <String key="QualityPreset.Custom">Custom</String>
-  <String key="QualityPreset.Tooltip">Low is the fastest: the clouds are drawn at the smallest size, and without Softer cumulus, Cloud variety and the glow above 100%. High is the sharpest. With the profile (mod defaults), the look follows too: Classic clouds on Low and Medium, more detailed clouds on High. Your own profiles and changes stay as they are. Custom shows the settings behind it</String>
 
   <String key="CloudQuality.Label">Cloud and fog quality</String>
 
