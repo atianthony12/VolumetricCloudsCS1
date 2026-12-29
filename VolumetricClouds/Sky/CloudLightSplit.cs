@@ -81,19 +81,35 @@ namespace VolumetricClouds.Sky
                 // Keep the full sun boost through half cover, then ease it out by 65%.
                 float u = coverage <= 0.50f ? 1f : (0.65f - coverage) / 0.15f;
                 float sunlight = u * u * (3f - 2f * u);
-                // Sparse puffs are lit almost throughout. Give their undersides
-                // a smaller boost so their fine folds stay visible as well.
+                // Keep the original scattered-cloud response for ground bounce.
                 float scattered = System.Math.Min(1f, System.Math.Max(0f, (coverage - 0.30f) / 0.10f));
                 float under = 0.05f + 0.09f * scattered * scattered * (3f - 2f * scattered);
                 float extra = 0.05f + under * (1f - aboveDeck);
                 previous += shade * extra;
-                direct += sunlight * extra;
+                // Thin, scattered clouds need more direct light against a bright sky,
+                // especially from below. Return to the half-cover response by 50%.
+                float sparse = System.Math.Min(1f, System.Math.Max(0f, (0.50f - coverage) / 0.18f));
+                sparse = sparse * sparse * (3f - 2f * sparse);
+                direct += sunlight * (0.05f + 0.14f * (1f - aboveDeck))
+                        + sparse * (0.24f + 0.34f * (1f - aboveDeck));
                 fill -= shade * (0.08f - 0.04f * aboveDeck);
             }
             float oldSun = sun * (1f - weight) + previous * weight;
             sun = sun * (1f - weight) + direct * weight;
             sky = sky * (1f - weight) + fill * weight;
             return sun / oldSun;
+        }
+
+        // With Light through clouds turned up, the long tail of scattered sunlight
+        // can wash out the folds. Steepen it only for the added sparse-cloud light.
+        // The existing gain at and above half cover must leave the tail untouched.
+        public static float ThroughScale(float gain, float coverage)
+        {
+            if (gain <= 1f || coverage >= 0.50f)
+                return 1f;
+
+            float t = System.Math.Min(1f, (0.50f - coverage) / 0.10f);
+            return 1f + 0.8f * (gain - 1f) * (t * t * (3f - 2f * t));
         }
     }
 }

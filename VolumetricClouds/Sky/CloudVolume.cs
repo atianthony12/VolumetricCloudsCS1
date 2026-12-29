@@ -977,8 +977,8 @@ namespace VolumetricClouds.Sky
             _material.SetFloat(IdUseDepth, useDepth ? 1f : 0f);
 
             ApplyExtras();
-            ApplyLighting();
-            ApplyDetailLight();
+            float throughScale = ApplyLighting();
+            ApplyDetailLight(throughScale);
             CloudLightning.ApplyTo(_material);
         }
 
@@ -1129,7 +1129,7 @@ namespace VolumetricClouds.Sky
         /// pixel's footprint pick the noise's mip level. Unused while neither is drawn (the
         /// shader's branches never read them).
         /// </summary>
-        private void ApplyDetailLight()
+        private void ApplyDetailLight(float throughScale)
         {
             // The Cumulus light: Cumulus, Mixed or Soft drawn (the layer beside their clouds takes it too).
             bool cumulus = CloudStyle.LobesLight;
@@ -1201,7 +1201,7 @@ namespace VolumetricClouds.Sky
             // Sunlight through the clouds (LightThrough), on both lights above; 0 = off, the shader's
             // branch never taken.
             float setting = LightThrough.Setting;
-            _material.SetVector(IdLightThrough, new Vector4(LightThrough.AmountFor(setting), LightThrough.KFor(setting), 0f, 0f));
+            _material.SetVector(IdLightThrough, new Vector4(LightThrough.AmountFor(setting), LightThrough.KFor(setting) * throughScale, 0f, 0f));
 
             // The light inside the clouds, its three parts (one slider since 1.4.0's merge): on the log
             // at the start and whenever it is switched on or off (0%), every other change on the
@@ -1259,7 +1259,8 @@ namespace VolumetricClouds.Sky
         /// world stands in, and the fog SHOULD be dimmer under heavy cloud. It is the artistic
         /// brightness knob that has no business leaving the cloud material.
         /// </remarks>
-        private void ApplyLighting()
+        /// <returns>Attenuation scale for sunlight through sparse clouds.</returns>
+        private float ApplyLighting()
         {
             Light key = null;
             Light sun = null;
@@ -1547,6 +1548,8 @@ namespace VolumetricClouds.Sky
                 _frameTime = 0f;
                 _frameWorst = 0f;
             }
+
+            return CloudLightSplit.ThroughScale(directGain, coverage);
         }
 
         /// <summary>
