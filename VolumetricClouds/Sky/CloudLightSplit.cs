@@ -69,7 +69,22 @@ namespace VolumetricClouds.Sky
             float cover2 = coverage * coverage;
             float fill = 0.52f + 0.48f * cover2 * cover2 + 0.25f * (1f - aboveDeck);
             float weight = System.Math.Min(onPicture, 1f) * System.Math.Min(lift - 1f, 1f);
-            sun = sun * (1f - weight) + 0.66f * weight;
+            // Scattered clouds under a high sun looked grey beside the bright sky.
+            // Favour direct light over uniform fill, most under the deck where the
+            // tops are hidden. Ease back to the original lights from 40 to 65% cover.
+            float direct = 0.66f;
+            if (coverage < 0.65f)
+            {
+                float t = System.Math.Min(1f, (0.65f - coverage) / 0.25f);
+                float fair = t * t * (3f - 2f * t);
+                // Sparse puffs are lit almost throughout. Give their undersides
+                // a smaller boost so their fine folds stay visible as well.
+                float scattered = System.Math.Min(1f, System.Math.Max(0f, (coverage - 0.30f) / 0.10f));
+                float under = 0.05f + 0.09f * scattered * scattered * (3f - 2f * scattered);
+                direct += fair * (0.05f + under * (1f - aboveDeck));
+                fill -= fair * (0.08f - 0.04f * aboveDeck);
+            }
+            sun = sun * (1f - weight) + direct * weight;
             sky = sky * (1f - weight) + fill * weight;
         }
     }

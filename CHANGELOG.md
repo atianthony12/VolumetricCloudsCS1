@@ -15,6 +15,10 @@ below; the mods list shows it after the mod's name, and the first line of
   one of these styles sees it from the Medium quality preset up (*Auto* is what High's defaults use). On the Low preset and
   with *Simpler clouds* these four styles look as before, and so does the *Classic* style.
 
+- With Light and Shade's sky and a profile tuned for it, daylight clouds keep more of their shape and shadow.
+  Scattered clouds catch more sunlight, especially when seen from below. The extra sunlight fades out as cloud
+  cover rises from 40% to 65%.
+
 ## 1.7.0 — 2026-12-22
 
 Clouds that form and fade, better looking Classic clouds, a soft horizon, defaults that follow the quality preset, sharper

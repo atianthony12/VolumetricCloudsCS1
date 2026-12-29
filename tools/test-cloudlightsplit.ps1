@@ -96,18 +96,38 @@ public static class SplitTests
         }
         Check("volume unchanged without picture or lift", unchanged, "");
 
-        bool bounded = true;
-        lastSky = 0f;
-        for (int i = 0; i <= 1000; i++)
+        bool bounded = true, sameDeck = true, fair = true;
+        foreach (float above in new float[] { 0f, 0.5f, 1f })
+        foreach (float share in new float[] { 0.1f, 0.5f, 1f })
         {
-            CloudLightSplit.Lifts(5.21f, 1f, out sun, out sky);
-            CloudLightSplit.VolumeLifts(5.21f, 1f, i / 1000f, 1f, ref sun, ref sky);
-            bounded &= Same(sun, 0.66f) && sky >= lastSky && sky <= 1f && (i == 0 || sky - lastSky < 0.002f);
-            if (i == 620) bounded &= Math.Abs(sky - 0.591f) < 0.001f;
-            lastSky = sky;
+            lastSun = 6f;
+            lastSky = 0f;
+            for (int i = 0; i <= 1000; i++)
+            {
+                float cover = i / 1000f;
+                CloudLightSplit.Lifts(5.21f, share, out sun, out sky);
+                // The original volume split, including its order of operations.
+                float c2 = cover * cover;
+                float fill = 0.52f + 0.48f * c2 * c2 + 0.25f * (1f - above);
+                float oldSun = sun * (1f - share) + 0.66f * share;
+                float oldSky = sky * (1f - share) + fill * share;
+                CloudLightSplit.VolumeLifts(5.21f, share, cover, above, ref sun, ref sky);
+                if (i >= 650) sameDeck &= Same(oldSun, sun) && Same(oldSky, sky);
+                if (i == 410) fair &= sun > oldSun && sky < oldSky && sky > 0f;
+                if (i == 410 && share == 1f && above == 0f)
+                    fair &= Math.Abs(sun - 0.849f) < 0.001f && Math.Abs(sky - 0.704f) < 0.001f;
+                if (i > 0)
+                    bounded &= (i <= 400 ? sun >= lastSun : sun <= lastSun)
+                               && Math.Abs(lastSun - sun) < 0.0014f && sky >= lastSky && sky - lastSky < 0.002f;
+                if (i == 300 && share == 1f && above == 0f)
+                    fair &= Math.Abs(sun - 0.76f) < 0.001f;
+                lastSun = sun;
+                lastSky = sky;
+            }
         }
-        Check("volume keeps white rims and restores full fill under a closed deck", bounded && Same(sky, 1f), "");
-
+        Check("41% cover favours sunlight while retaining shade", fair, "");
+        Check("both volume lights ease continuously as cover increases", bounded, "");
+        Check("65% cover and above keep both volume lights bit for bit", sameDeck, "");
         bool height = true;
         lastSky = 1.25f;
         for (int i = 0; i <= 1000; i++)
