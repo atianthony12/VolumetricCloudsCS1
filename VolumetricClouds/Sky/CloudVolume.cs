@@ -977,8 +977,8 @@ namespace VolumetricClouds.Sky
             _material.SetFloat(IdUseDepth, useDepth ? 1f : 0f);
 
             ApplyExtras();
-            float throughScale = ApplyLighting();
-            ApplyDetailLight(throughScale);
+            ApplyLighting();
+            ApplyDetailLight();
             CloudLightning.ApplyTo(_material);
         }
 
@@ -1129,7 +1129,7 @@ namespace VolumetricClouds.Sky
         /// pixel's footprint pick the noise's mip level. Unused while neither is drawn (the
         /// shader's branches never read them).
         /// </summary>
-        private void ApplyDetailLight(float throughScale)
+        private void ApplyDetailLight()
         {
             // The Cumulus light: Cumulus, Mixed or Soft drawn (the layer beside their clouds takes it too).
             bool cumulus = CloudStyle.LobesLight;
@@ -1201,7 +1201,7 @@ namespace VolumetricClouds.Sky
             // Sunlight through the clouds (LightThrough), on both lights above; 0 = off, the shader's
             // branch never taken.
             float setting = LightThrough.Setting;
-            _material.SetVector(IdLightThrough, new Vector4(LightThrough.AmountFor(setting), LightThrough.KFor(setting) * throughScale, 0f, 0f));
+            _material.SetVector(IdLightThrough, new Vector4(LightThrough.AmountFor(setting), LightThrough.KFor(setting), 0f, 0f));
 
             // The light inside the clouds, its three parts (one slider since 1.4.0's merge): on the log
             // at the start and whenever it is switched on or off (0%), every other change on the
@@ -1259,8 +1259,7 @@ namespace VolumetricClouds.Sky
         /// world stands in, and the fog SHOULD be dimmer under heavy cloud. It is the artistic
         /// brightness knob that has no business leaving the cloud material.
         /// </remarks>
-        /// <returns>Attenuation scale for sunlight through sparse clouds.</returns>
-        private float ApplyLighting()
+        private void ApplyLighting()
         {
             Light key = null;
             Light sun = null;
@@ -1373,7 +1372,7 @@ namespace VolumetricClouds.Sky
             float pictureShare = madeForIt ? SceneAmbient.CloudsOnPicture : 0f;
             CloudLightSplit.Lifts(underRealLight, pictureShare, out sunLift, out skyLift);
             float rainbowLift = sunLift, distantLift = skyLift;
-            float directGain = CloudLightSplit.VolumeLifts(underRealLight, pictureShare, coverage,
+            CloudLightSplit.VolumeLifts(underRealLight, pictureShare, coverage,
                 CloudShaderParams.AboveDeck, ref sunLift, ref skyLift);
             LogLightSplit(underRealLight, sunLift, skyLift);
 
@@ -1416,11 +1415,9 @@ namespace VolumetricClouds.Sky
             // The light in the clouds' shade (CloudShade): the sky light at the base as a share of the
             // top's, and the sunlit ground's light on the undersides as a share of the sun above (the
             // key's: moonlit ground at night). Both at 0%: (0.45, 0), the light from before.
-            // The shader multiplies the bounce by the sun. Keep the original
-            // reflected light on the undersides as the sunlit faces brighten.
             _material.SetVector(IdShadeLight, new Vector4(
                 CloudShade.SkyFloorFor(CloudShade.SkySetting),
-                CloudShade.GroundFor(CloudShade.GroundSetting, coverage, sunDir.normalized.y) / directGain, 0f, 0f));
+                CloudShade.GroundFor(CloudShade.GroundSetting, coverage, sunDir.normalized.y), 0f, 0f));
 
             // Rain curtains hang from the clouds and are drawn in the same pass, so they keep
             // the CLOUD's sun (its sunset light included). (A cloud override at 20% with
@@ -1548,8 +1545,6 @@ namespace VolumetricClouds.Sky
                 _frameTime = 0f;
                 _frameWorst = 0f;
             }
-
-            return CloudLightSplit.ThroughScale(directGain, coverage);
         }
 
         /// <summary>

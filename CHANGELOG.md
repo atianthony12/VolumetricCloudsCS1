@@ -15,9 +15,9 @@ below; the mods list shows it after the mod's name, and the first line of
   one of these styles sees it from the Medium quality preset up (*Auto* is what High's defaults use). On the Low preset and
   with *Simpler clouds* these four styles look as before, and so does the *Classic* style.
 
-- With Light and Shade's sky and a profile tuned for it, daylight clouds keep more of their shape and shadow.
-  Scattered clouds catch more sunlight, especially when seen from below. The effect is strongest below
-  one-third cover and fades out completely at 65%.
+- With Light and Shade's sky and a profile tuned for it, daylight clouds have **white, sunlit sides** and keep the shadow in
+  their folds. Scattered clouds take the most sun, up to about 40% cover, and it eases down as the sky closes to a full
+  overcast. Light and Shade 0.1.8 makes them whiter still. Without Light and Shade nothing changes here.
 
 - With Light and Shade, rain streaks and distant showers look less bright in strong daylight. Rain still catches
   light from streetlights and lightning.

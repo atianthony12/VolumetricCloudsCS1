@@ -2,7 +2,7 @@
 [b]Changed[/b]
 [list]
 [*]In Auto, Mixed, Soft and Cumulus, the Classic layer now has uneven tops and lets more sunlight through the gaps. This applies from Medium quality up with Simpler clouds off.
-[*]With Light and Shade's sky and a matching profile, clouds show more detail in daylight. Scattered clouds catch more sunlight, especially from below. The effect is strongest below one-third cover and fades out completely at 65%.
+[*]With Light and Shade's sky and a matching profile, daylight clouds have white, sunlit sides and keep the shadow in their folds. Scattered clouds take the most sun, and it eases down toward a full overcast. Light and Shade 0.1.8 makes them whiter still.
 [*]With Light and Shade, rain streaks and distant showers look less bright in strong daylight.
 [/list]
 [b]Fixed[/b]

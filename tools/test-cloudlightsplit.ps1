@@ -91,79 +91,47 @@ public static class SplitTests
         {
             if (lift > 1f && share > 0f) continue;
             CloudLightSplit.Lifts(lift, share, out sun, out sky);
-            unchanged &= Same(CloudLightSplit.VolumeLifts(lift, share, 0.62f, 0f, ref sun, ref sky), 1f);
+            CloudLightSplit.VolumeLifts(lift, share, 0.62f, 0f, ref sun, ref sky);
             unchanged &= Same(sun, lift) && Same(sky, lift);
         }
-        Check("volume unchanged without picture or lift", unchanged && Same(CloudLightSplit.ThroughScale(1f, 0.31f), 1f), "");
+        Check("volume unchanged without picture or lift", unchanged, "");
 
-        bool bounded = true, sameDeck = true, fair = true, sameShade = true, fullSun = true, sameBounce = true;
-        foreach (float above in new float[] { 0f, 0.5f, 1f })
+        // 2026-12-30: the sun whole while the clouds are scattered, eased to a closed deck's with no step and no dip on the way,
+        // the same from below and from above; half cover (everyday weather) never under twice the game's sun again.
+        bool bounded = true, fair = true, falls = true, sides = true, over = true;
         foreach (float share in new float[] { 0.1f, 0.5f, 1f })
         {
-            lastSun = 6f;
-            lastSky = 0f;
+            lastSun = 0f;
             for (int i = 0; i <= 1000; i++)
             {
                 float cover = i / 1000f;
                 CloudLightSplit.Lifts(5.21f, share, out sun, out sky);
-                // The original volume split, including its order of operations.
-                float c2 = cover * cover;
-                float fill = 0.52f + 0.48f * c2 * c2 + 0.25f * (1f - above);
-                float oldSun = sun * (1f - share) + 0.66f * share;
-                float initialSun = sun, initialSky = sky;
-                float oldSky = sky * (1f - share) + fill * share;
-                float gain = CloudLightSplit.VolumeLifts(5.21f, share, cover, above, ref sun, ref sky);
-                float through = CloudLightSplit.ThroughScale(gain, cover);
-                if (i >= 500) sameDeck &= Same(through, 1f);
-                if (i >= 650) sameDeck &= Same(gain, 1f);
-                if (i == 310 && share == 1f && above == 0f)
-                    fair &= through > 2.23f && through < 2.25f;
-                if (i == 500 && share == 1f && above == 0f)
-                    fair &= Math.Abs(sun / gain - (0.66f + 0.648f * 0.19f)) < 1e-6f;
-                if (i >= 650) sameDeck &= Same(oldSun, sun) && Same(oldSky, sky);
-                // The previous fill curve must stay exact across the entire weather range.
-                float t = Math.Min(1f, (0.65f - cover) / 0.25f);
-                if (i < 650)
-                {
-                    float fade = t * t * (3f - 2f * t);
-                    fill -= fade * (0.08f - 0.04f * above);
-                    float p = Math.Min(1f, Math.Max(0f, (cover - 0.30f) / 0.10f));
-                    float under = 0.05f + 0.09f * p * p * (3f - 2f * p);
-                    float previous = 0.66f + fade * (0.05f + under * (1f - above));
-                    sameBounce &= Math.Abs(sun / gain - (initialSun * (1f - share) + previous * share)) < 1e-6f;
-                }
-                sameShade &= Same(sky, initialSky * (1f - share) + fill * share);
-                if (i == 500 && share == 1f)
-                    fullSun &= Math.Abs(sun - (0.85f - 0.14f * above)) < 1e-6f;
-                if (i == 410) fair &= sun > oldSun && sky < oldSky && sky > 0f;
-                if (i == 410 && share == 1f && above == 0f)
-                    fair &= Math.Abs(sun - 1.650f) < 0.001f && Math.Abs(sky - 0.704f) < 0.001f;
-                // The steepest fade is 1.5 * 1.60 / 180 per 0.1% cover.
+                CloudLightSplit.VolumeLifts(5.21f, share, cover, 0f, ref sun, ref sky);
+                CloudLightSplit.Lifts(5.21f, share, out sun2, out sky2);
+                CloudLightSplit.VolumeLifts(5.21f, share, cover, 1f, ref sun2, ref sky2);
+                sides &= Same(sun, sun2) && sky >= sky2;
                 if (i > 0)
-                    bounded &= sun <= lastSun
-                               && Math.Abs(lastSun - sun) < 0.014f && sky >= lastSky && sky - lastSky < 0.002f;
-                if (i == 310 && share == 1f && above == 0f)
-                    fair &= Math.Abs(sun - 2.45f) < 0.001f;
+                {
+                    falls &= sun <= lastSun;
+                    bounded &= lastSun - sun < 0.0065f;
+                }
+                if (share == 1f)
+                {
+                    if (cover <= CloudLightSplit.FairCover) fair &= Math.Abs(sun - CloudLightSplit.FairSun) < 1e-5f;
+                    if (cover <= 0.5f) fair &= sun >= 2f;
+                    over &= sky > 0.7f && sky < 1.3f;
+                }
                 lastSun = sun;
-                lastSky = sky;
             }
-        }
-        Check("ground bounce keeps the previous sunlight", sameBounce, "");
-        Check("unchanged ambient fill at every cover", sameShade, "");
-        Check("half-cover direct light stays unchanged", fullSun, "");
-        Check("41% cover favours sunlight while retaining shade", fair, "");
-        Check("both volume lights ease continuously as cover increases", bounded, "");
-        Check("65% cover and above keep both volume lights bit for bit", sameDeck, "");
-        bool height = true;
-        lastSky = 1.25f;
-        for (int i = 0; i <= 1000; i++)
-        {
             CloudLightSplit.Lifts(5.21f, 1f, out sun, out sky);
-            CloudLightSplit.VolumeLifts(5.21f, 1f, 1f, i / 1000f, ref sun, ref sky);
-            height &= Same(sun, 0.66f) && sky <= lastSky && lastSky - sky < 0.0003f;
-            lastSky = sky;
+            CloudLightSplit.VolumeLifts(5.21f, 1f, 1f, 0f, ref sun, ref sky);
+            fair &= Math.Abs(sun - CloudLightSplit.DeckSun) < 1e-5f && Math.Abs(sky - 1.25f) < 1e-5f;
         }
-        Check("extra fill under the base fades continuously up through the deck", height && Same(sky, 1f), "");
+        Check("scattered clouds take the whole sun, a closed deck its own, half cover at least x2", fair, "");
+        Check("the sun only falls as the cover closes", falls, "");
+        Check("no step in it", bounded, "");
+        Check("the same sun from below and above, the sky light more from below", sides, "");
+        Check("the sky light stays near the game's own (x0.7 to x1.3)", over, "");
 
         smooth = true;
         lastSun = lastSky = 5.21f;
