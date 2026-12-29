@@ -586,6 +586,10 @@ namespace VolumetricClouds.Sky
             if (sun != null)
                 color += (linear ? sun.color.linear : sun.color) * (sun.intensity * 0.04f);
 
+            // Only the base colour. Lamp and lightning reflections are added separately.
+            if (linear && SceneAmbient.IsHeld)
+                color *= RainLook.DaylightScale(color.maxColorComponent, true);
+
             // Visible against a night sky, never glowing against a day one.
             return new Vector4(Mathf.Clamp(color.r, 0.05f, 1.2f),
                                Mathf.Clamp(color.g, 0.05f, 1.2f),

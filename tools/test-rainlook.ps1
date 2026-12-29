@@ -81,5 +81,25 @@ $prev = -1.0; $rises = $true
 for ($o = 0.0; $o -le 2.0; $o += 0.01) { $s = [double]$R::LightShare($o); if ($s -lt $prev - 1e-6) { $rises = $false }; $prev = $s }
 Check "never falls as the row rises" $rises
 
+# The city's lifted ambient only. Dim inputs are exact, brighter inputs stay
+# ordered, and the same multiplier on RGB preserves their ratios.
+foreach ($streak in $false, $true) {
+    $name = if ($streak) { 'streak' } else { 'curtain' }
+    $limit = if ($streak) { 0.55 } else { 1.80 }
+    $previous = 0.0
+    $ok = $true
+    for ($i = 0; $i -le 2000; $i++) {
+        $peak = [single]($i / 100.0)
+        $scale = $R::DaylightScale($peak, $streak)
+        $lit = $peak * $scale
+        if ($scale -gt 1 -or $lit -lt $previous -or $lit -ge $limit) { $ok = $false }
+        if ($i -le 30 -and $scale -ne 1) { $ok = $false }
+        $previous = $lit
+    }
+    Check "$name keeps dim light, rolls off smoothly and stays below $limit" $ok
+}
+Check "daylight streak stays below the white clamp" ([math]::Abs(3.8 * $R::DaylightScale(3.8, $true) - 0.533) -lt 0.002)
+Check "curtain keeps the city's colour at a lower level" ([math]::Abs(2.448 * $R::DaylightScale(2.448, $false) - 1.183) -lt 0.002)
+
 if ($failed -gt 0) { Write-Host "$failed FAILED"; exit 1 }
 Write-Host "all passed"

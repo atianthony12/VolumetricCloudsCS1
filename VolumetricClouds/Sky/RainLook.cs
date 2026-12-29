@@ -140,6 +140,23 @@ namespace VolumetricClouds.Sky
             return Math.Min(1f, row * 20f) * (0.5f + 0.5f * (float)Math.Sqrt(Math.Min(1f, row)));
         }
 
+        /// <summary>
+        /// Light and Shade raises the city's ambient well above white. Keep its hue,
+        /// but roll off the strongest channel before streaks hit their white clamp
+        /// or curtains wash out the street. The curtain still has its own sun and
+        /// brightness multiplier to come. A streak already includes the sun.
+        /// </summary>
+        public static float DaylightScale(float peak, bool streak)
+        {
+            const float knee = 0.30f;
+            if (!(peak > knee))
+                return 1f;
+
+            float room = streak ? 0.25f : 1.50f;
+            float excess = peak - knee;
+            return (knee + room * (excess / (room + excess))) / peak;
+        }
+
         private static float Clamp01(float v)
         {
             return v < 0f ? 0f : (v > 1f ? 1f : v);

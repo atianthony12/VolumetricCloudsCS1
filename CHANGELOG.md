@@ -19,6 +19,9 @@ below; the mods list shows it after the mod's name, and the first line of
   Scattered clouds catch more sunlight, especially when seen from below. The extra sunlight fades out as cloud
   cover rises from 40% to 65%.
 
+- With Light and Shade, rain streaks and distant showers look less bright in strong daylight. Rain still catches
+  light from streetlights and lightning.
+
 ## 1.7.0 — 2026-12-22
 
 Clouds that form and fade, better looking Classic clouds, a soft horizon, defaults that follow the quality preset, sharper

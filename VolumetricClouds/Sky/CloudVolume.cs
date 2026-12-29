@@ -1446,7 +1446,10 @@ namespace VolumetricClouds.Sky
             // 100% = exactly the light before.
             float curtainLight = Mathf.Max(0f, Settings.Now(Settings.RainCurtainLight, Settings.RainCurtainLightSunset,
                 Settings.RainCurtainLightNight, Settings.Defaults.RainCurtainLight));
-            Color rainAmbient = WithFloor(airLightAmbient * rainLevel) * curtainLight;
+            Color curtainAmbient = airLightAmbient;
+            if (held && linear && !snow)
+                curtainAmbient *= RainLook.DaylightScale(curtainAmbient.maxColorComponent, false);
+            Color rainAmbient = WithFloor(curtainAmbient * rainLevel) * curtainLight;
             _material.SetVector(IdRainAmbient, AsVector(rainAmbient) * (snow ? 1f : 0.6f));
             // Its sun is the cloud's WITHOUT Light and Shade's sky multiplier (1.5.2): that lifts the clouds
             // to the sky drawn behind them, but the curtains are seen against the city, which is no
