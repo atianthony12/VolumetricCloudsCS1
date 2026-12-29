@@ -117,7 +117,7 @@ public static class SplitTests
                 if (i >= 500) sameDeck &= Same(through, 1f);
                 if (i >= 650) sameDeck &= Same(gain, 1f);
                 if (i == 310 && share == 1f && above == 0f)
-                    fair &= through > 1.69f && through < 1.71f;
+                    fair &= through > 2.23f && through < 2.25f;
                 if (i == 500 && share == 1f && above == 0f)
                     fair &= Math.Abs(sun / gain - (0.66f + 0.648f * 0.19f)) < 1e-6f;
                 if (i >= 650) sameDeck &= Same(oldSun, sun) && Same(oldSky, sky);
@@ -137,13 +137,13 @@ public static class SplitTests
                     fullSun &= Math.Abs(sun - (0.85f - 0.14f * above)) < 1e-6f;
                 if (i == 410) fair &= sun > oldSun && sky < oldSky && sky > 0f;
                 if (i == 410 && share == 1f && above == 0f)
-                    fair &= Math.Abs(sun - 1.140f) < 0.001f && Math.Abs(sky - 0.704f) < 0.001f;
-                // The steepest fade is 1.5 * 0.58 / 180 per 0.1% cover.
+                    fair &= Math.Abs(sun - 1.650f) < 0.001f && Math.Abs(sky - 0.704f) < 0.001f;
+                // The steepest fade is 1.5 * 1.60 / 180 per 0.1% cover.
                 if (i > 0)
                     bounded &= sun <= lastSun
-                               && Math.Abs(lastSun - sun) < 0.005f && sky >= lastSky && sky - lastSky < 0.002f;
+                               && Math.Abs(lastSun - sun) < 0.014f && sky >= lastSky && sky - lastSky < 0.002f;
                 if (i == 310 && share == 1f && above == 0f)
-                    fair &= Math.Abs(sun - 1.43f) < 0.001f;
+                    fair &= Math.Abs(sun - 2.45f) < 0.001f;
                 lastSun = sun;
                 lastSky = sky;
             }

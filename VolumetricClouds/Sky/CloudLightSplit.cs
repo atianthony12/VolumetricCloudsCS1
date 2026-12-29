@@ -91,7 +91,7 @@ namespace VolumetricClouds.Sky
                 float sparse = System.Math.Min(1f, System.Math.Max(0f, (0.50f - coverage) / 0.18f));
                 sparse = sparse * sparse * (3f - 2f * sparse);
                 direct += sunlight * (0.05f + 0.14f * (1f - aboveDeck))
-                        + sparse * (0.24f + 0.34f * (1f - aboveDeck));
+                        + sparse * (0.94f + 0.66f * (1f - aboveDeck));
                 fill -= shade * (0.08f - 0.04f * aboveDeck);
             }
             float oldSun = sun * (1f - weight) + previous * weight;
@@ -109,7 +109,7 @@ namespace VolumetricClouds.Sky
                 return 1f;
 
             float t = System.Math.Min(1f, (0.50f - coverage) / 0.10f);
-            return 1f + 0.8f * (gain - 1f) * (t * t * (3f - 2f * t));
+            return 1f + 0.56f * (gain - 1f) * (t * t * (3f - 2f * t));
         }
     }
 }
