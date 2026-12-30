@@ -5,7 +5,7 @@ Notable changes to Volumetric Weather. The format follows
 below; the mods list shows it after the mod's name, and the first line of
 `VolumetricClouds.log` gives it with the exact build.
 
-## 1.7.1 — 2026-12-29
+## 1.7.1 — 2026-12-30
 
 ### Changed
 
