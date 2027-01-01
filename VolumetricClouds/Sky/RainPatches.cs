@@ -28,7 +28,9 @@ namespace VolumetricClouds.Sky
             if (ignoreWeather || __result <= 0f || !Patcher.IsPatched)
                 return;
 
-            __result *= CloudRain.LocalRain(pos);
+            long bench = Bench.Perf.On ? Bench.Perf.BeginGame() : 0L; // BENCH: only the calls that do something are counted
+            __result *= CloudRain.LocalRainForGame(pos); // BENCH: LocalRain(pos)
+            if (bench != 0L) Bench.Perf.EndGame(bench); // BENCH
         }
     }
 }

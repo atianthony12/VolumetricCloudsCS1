@@ -449,6 +449,8 @@ namespace VolumetricClouds.Sky
         private void PublishColumns(CloudColumns columns, PendingSnapshot snap, bool trusted, bool usedMetalAsync,
             double drawMs, double blitMs, double fetchMs, double decodeMs, int framesElapsed)
         {
+            Bench.BenchCuts.ColumnReads++; // BENCH
+            Bench.BenchCuts.ColumnMs += drawMs + blitMs + fetchMs + decodeMs; // BENCH
             _columns = columns;
             _trusted = trusted;
             _drawn++;

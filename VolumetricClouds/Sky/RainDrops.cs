@@ -297,7 +297,14 @@ namespace VolumetricClouds.Sky
             _splashMaterial.SetVector(IdRainDetail, new Vector4(1f, LampOnSplash, 0f, 0f));
         }
 
-        private void LateUpdate()
+        private void LateUpdate() // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { LateUpdateTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { LateUpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.RainDrops, bench); } // BENCH
+        } // BENCH
+
+        private void LateUpdateTimed() // BENCH
         {
             if (_material == null || _field == null)
                 return;
@@ -313,6 +320,8 @@ namespace VolumetricClouds.Sky
             // Nothing to draw: no rain, switched off, the camera too high for streaks -- or snow,
             // whose flakes are the game's own (GameRain).
             bool draw = CloudRain.Active && !CloudRain.IsSnow && CloudRain.Amount > 0.001f && streaks > 0f && _fade > 0.001f;
+            draw &= !Bench.BenchCuts.NoDrops; // BENCH
+            Bench.BenchCuts.DropsDrew = draw; // BENCH
             _renderer.enabled = draw;
 
             if (draw)

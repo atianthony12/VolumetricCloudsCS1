@@ -78,7 +78,7 @@ namespace VolumetricClouds
         /// </summary>
         public static bool WeatherShown
         {
-            get { return (CloudsVisible == null || CloudsVisible.value) && !HiddenByKey; }
+            get { return (CloudsVisible == null || CloudsVisible.value) && !HiddenByKey && !Bench.BenchCuts.Hide; } // BENCH
         }
 
         /// <summary>
@@ -1931,7 +1931,7 @@ namespace VolumetricClouds
         {
             get
             {
-                return (CloudShadows == null || CloudShadows.value) && WeatherShown;
+                return (CloudShadows == null || CloudShadows.value) && WeatherShown && !Bench.BenchCuts.NoShadows; // BENCH
             }
         }
 

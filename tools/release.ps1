@@ -71,6 +71,12 @@ if ($DryRun) { Write-Host "DRY RUN: every check runs, nothing is copied or moved
 
 # ---- 1. Is the release ready? ---------------------------------------------------------------
 
+# BENCH: the performance branch's build measures itself on a key press and is never shipped. # BENCH
+Step "This is not the bench build" # BENCH
+if (Test-Path (Join-Path $root "VolumetricClouds\Bench")) { # BENCH
+    Stop-Release "VolumetricClouds\Bench exists: this is the performance branch, whose build must never be released. Release from master." # BENCH
+} else { Ok "no VolumetricClouds\Bench" } # BENCH
+
 Step "The game is closed"
 if (Get-Process -Name "Cities" -ErrorAction SilentlyContinue) {
     Stop-Release "Cities: Skylines is running. Close it: a running game holds the DLLs and would load the old copy."

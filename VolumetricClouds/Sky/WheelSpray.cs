@@ -74,7 +74,14 @@ namespace VolumetricClouds.Sky
             get { return Settings.WheelSpray != null ? Mathf.Clamp(Settings.WheelSpray.value, 0f, 3f) : Settings.Defaults.WheelSpray; }
         }
 
-        private void LateUpdate()
+        private void LateUpdate() // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { LateUpdateTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { LateUpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.WheelSpray, bench); } // BENCH
+        } // BENCH
+
+        private void LateUpdateTimed() // BENCH
         {
             float row = Row;
             Camera camera = GameCamera.Get();
@@ -117,6 +124,7 @@ namespace VolumetricClouds.Sky
             }
 
             Draw(camera);
+            Bench.BenchCuts.SprayDrew = true; // BENCH
 
             if (_loggedState != "on")
             {

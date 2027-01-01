@@ -183,6 +183,8 @@ namespace VolumetricClouds
         /// </summary>
         public static void Publish()
         {
+            if (Bench.BenchCuts.Running) return; // BENCH: a save made meanwhile records the sky from before the run
+
             SkyState state = new SkyState
             {
                 FieldSeed = SkyPattern.FieldSeed,

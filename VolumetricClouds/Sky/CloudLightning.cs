@@ -194,7 +194,14 @@ namespace VolumetricClouds.Sky
             Log.Msg("lightning: ready (bolt shader " + (_boltMaterial != null ? "ok" : "MISSING") + ")");
         }
 
-        private void LateUpdate()
+        private void LateUpdate() // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { LateUpdateTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { LateUpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.CloudLightning, bench); } // BENCH
+        } // BENCH
+
+        private void LateUpdateTimed() // BENCH
         {
             if (_field == null || !Singleton<WeatherManager>.exists || !Singleton<SimulationManager>.exists)
             {
@@ -1014,7 +1021,7 @@ namespace VolumetricClouds.Sky
             WeatherManager weather = Singleton<WeatherManager>.instance;
             float hour = simulation.m_dayTimeFrame * SimulationManager.DAYTIME_FRAME_TO_HOUR;
             float day = Mathf.Clamp01(0.5f + Mathf.Min(hour - SimulationManager.SUNRISE_HOUR, SimulationManager.SUNSET_HOUR - hour) * 2f);
-            return day * (1f - Mathf.Max(weather.m_currentRain, weather.m_currentFog) * 0.5f);
+            return day * (1f - Mathf.Max(Bench.BenchWeather.Rain(weather), Bench.BenchWeather.Fog(weather)) * 0.5f); // BENCH
         }
 
         private bool EnsureGroundLights()

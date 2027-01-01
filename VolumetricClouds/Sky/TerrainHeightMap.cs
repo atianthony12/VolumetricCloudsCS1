@@ -90,7 +90,14 @@ namespace VolumetricClouds.Sky
             // nobody samples".
         }
 
-        private void Update()
+        private void Update() // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { UpdateTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { UpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.TerrainHeightMap, bench); } // BENCH
+        } // BENCH
+
+        private void UpdateTimed() // BENCH
         {
             if (_failed || !Singleton<TerrainManager>.exists)
                 return;

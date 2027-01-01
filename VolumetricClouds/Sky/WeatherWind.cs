@@ -188,7 +188,7 @@ namespace VolumetricClouds.Sky
             float seconds = deltaTime * simulationRate;
             Vector3 d = CloudWeather.WindDirection;
             float weather = Mathf.Repeat(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 360f);
-            if (!_started)
+            if (!_started || Bench.BenchCuts.Snap) // BENCH
             {
                 _started = true;
                 _wind = target;

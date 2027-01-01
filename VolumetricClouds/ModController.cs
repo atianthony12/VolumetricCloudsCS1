@@ -170,7 +170,15 @@ namespace VolumetricClouds
             }
         }
 
-        private void Update()
+        private void Update() // BENCH
+        { // BENCH
+            Bench.BenchRun.Tick(_panel != null && _panel.isVisible); // BENCH: first, and outside the timed part
+            if (!Bench.Perf.On) { UpdateTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { UpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.Controller, bench); } // BENCH
+        } // BENCH
+
+        private void UpdateTimed() // BENCH
         {
             ApplyNewPattern();
             NewDefaultsNotice.Tick(_panel != null && _panel.isVisible);
@@ -370,6 +378,7 @@ namespace VolumetricClouds
 
         private void OnDestroy()
         {
+            Bench.BenchRun.Stop("the city is closing", true); // BENCH: the player's values back first
             NewDefaultsNotice.CityClosing();
             LocaleManager.eventLocaleChanged -= OnLocaleChanged;
             UUIIntegration.Unregister();

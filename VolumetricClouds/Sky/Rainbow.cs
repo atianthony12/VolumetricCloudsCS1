@@ -153,6 +153,8 @@ namespace VolumetricClouds.Sky
         /// <summary>Once per frame, from CloudLighting, after CloudRain.Advance: a new rain gets its dice.</summary>
         public static void Advance()
         {
+            if (Bench.BenchCuts.Running) return; // BENCH: fed rain rolls no dice; the player's stay as they fell
+
             bool raining = CloudRain.Active && !CloudRain.IsSnow && CloudRain.Amount > 0f;
             if (raining && !_raining)
             {

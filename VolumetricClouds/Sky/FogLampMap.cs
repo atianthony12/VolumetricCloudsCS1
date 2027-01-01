@@ -128,7 +128,14 @@ namespace VolumetricClouds.Sky
             get { return Settings.FogLampRadius != null ? Mathf.Clamp(Settings.FogLampRadius.value, 2f, 40f) : Settings.Defaults.FogLampRadius; }
         }
 
-        private void LateUpdate()
+        private void LateUpdate() // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { LateUpdateTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { LateUpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.FogLampMap, bench); } // BENCH
+        } // BENCH
+
+        private void LateUpdateTimed() // BENCH
         {
             if (_failed)
                 return;

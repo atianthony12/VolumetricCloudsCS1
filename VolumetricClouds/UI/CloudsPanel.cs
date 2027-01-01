@@ -459,7 +459,14 @@ namespace VolumetricClouds.UI
         /// options page, which can change any of these settings while this panel stays open
         /// behind it (so no visibility event ever says to look again).
         /// </summary>
-        public override void Update()
+        public override void Update() // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { UpdateTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { UpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.CloudsPanel, bench); } // BENCH
+        } // BENCH
+
+        private void UpdateTimed() // BENCH
         {
             base.Update();
 

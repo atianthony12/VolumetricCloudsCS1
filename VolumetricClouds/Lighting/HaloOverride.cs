@@ -116,7 +116,14 @@ namespace VolumetricClouds.Lighting
             get { return Settings.HaloEnabled != null && Settings.HaloEnabled.value; }
         }
 
-        private void LateUpdate()
+        private void LateUpdate() // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { LateUpdateTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { LateUpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.HaloOverride, bench); } // BENCH
+        } // BENCH
+
+        private void LateUpdateTimed() // BENCH
         {
             if (!Singleton<RenderManager>.exists || !Singleton<WeatherManager>.exists)
                 return;
@@ -556,7 +563,7 @@ namespace VolumetricClouds.Lighting
                     " materials=" + _byOriginal.Count + " (left to the game: " + _unported.Count + ")" +
                     " sources=" + sources + "/2" +
                     " swapsSinceLastLog=" + _swaps +
-                    " | fog=" + HaloFog().ToString("F2") + " (world " + Singleton<WeatherManager>.instance.m_currentFog.ToString("F2") +
+                    " | fog=" + HaloFog().ToString("F2") + " (world " + Bench.BenchWeather.Fog(Singleton<WeatherManager>.instance).ToString("F2") + // BENCH
                     (CloudFog.Active ? ", ours " + CloudFog.Amount.ToString("F2") + " in use)" : ")") +
                     " brightness=" + Value(Settings.HaloBrightness, 1f).ToString("F2") +
                     " tightness=" + Value(Settings.HaloTightness, 1f).ToString("F2") +

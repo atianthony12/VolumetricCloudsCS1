@@ -103,7 +103,7 @@ namespace VolumetricClouds.Sky
                       " m over the map, the game's rule per cell; started from the game's " + (game * 100f).ToString("F0") + "% everywhere)");
             }
 
-            float rainNow = Mathf.Clamp01(Singleton<WeatherManager>.instance.m_currentRain);
+            float rainNow = Mathf.Clamp01(Bench.BenchWeather.Rain(Singleton<WeatherManager>.instance)); // BENCH
 
             // The game's ground dry and no rain falling: every cell is 0 (never wetter than the game's), nothing to do per
             // cell. The rows are kept at this frame, so the first rain after starts from here.
@@ -276,6 +276,42 @@ namespace VolumetricClouds.Sky
             _texture.SetPixels32(_pixels);
             _texture.Apply(false);
         }
+
+        // BENCH: this whole block. The cells as the player's rain left them, held over a run; and the way to a ground wet
+        // BENCH: everywhere at once: not following any more, so the next frame's Seed gives every cell the wetness of the moment.
+        private static float[] _benchCells, _benchShare; // BENCH
+        private static uint[] _benchRowFrame; // BENCH
+        private static bool _benchFollowing, _benchAllDry; // BENCH
+
+        internal static void BenchReseed() { _following = false; } // BENCH
+
+        internal static void BenchHold() // BENCH
+        { // BENCH
+            _benchFollowing = _following && _cells != null; // BENCH
+            _benchAllDry = _allDry; // BENCH
+            _benchCells = _benchFollowing ? (float[])_cells.Clone() : null; // BENCH
+            _benchShare = _benchFollowing ? (float[])_share.Clone() : null; // BENCH
+            _benchRowFrame = _benchFollowing ? (uint[])_rowFrame.Clone() : null; // BENCH
+        } // BENCH
+
+        internal static void BenchGiveBack() // BENCH
+        { // BENCH
+            _following = false; // BENCH: held nothing: the next frame seeds from the game's number, as at a city's start
+            if (!_benchFollowing) return; // BENCH
+            Seed(0f, 0u); // BENCH: makes the arrays if a case let them go
+            _benchCells.CopyTo(_cells, 0); // BENCH
+            _benchShare.CopyTo(_share, 0); // BENCH
+            _benchRowFrame.CopyTo(_rowFrame, 0); // BENCH: the frames since are caught up by the rule at each row's next visit
+            for (int i = 0; i < _share.Length; i++) // BENCH
+            { // BENCH
+                byte b = (byte)Mathf.RoundToInt(_share[i] * 255f); // BENCH
+                _pixels[i] = new Color32(b, b, b, b); // BENCH
+            } // BENCH
+            _allDry = _benchAllDry; // BENCH
+            Upload(); // BENCH
+            _following = true; // BENCH
+            _benchFollowing = false; // BENCH
+        } // BENCH
 
         private static void State(string what)
         {

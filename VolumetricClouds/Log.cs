@@ -105,7 +105,7 @@ namespace VolumetricClouds
         /// </summary>
         public static bool Detailed
         {
-            get { return Settings.DetailedLogging != null && Settings.DetailedLogging.value; }
+            get { return Settings.DetailedLogging != null && Settings.DetailedLogging.value && !Bench.BenchCuts.Running; } // BENCH
         }
 
         /// <summary>

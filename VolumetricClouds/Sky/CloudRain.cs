@@ -168,7 +168,20 @@ namespace VolumetricClouds.Sky
 
             _onScreen = now;
             _snapshot = localised ? now : null;
+            if (!Bench.BenchCuts.Running) _forGame = _snapshot; // BENCH
         }
+
+        private static volatile Snapshot _forGame; // BENCH
+
+        // BENCH: what the GAME is told of its own rain (RainPatches): LocalRain, but held at the last one from before
+        // BENCH: the run while a bench feeds rain, so the game's roads never see the bench's.
+        public static float LocalRainForGame(Vector3 position) // BENCH
+        { // BENCH
+            Snapshot s = Bench.BenchCuts.Running ? _forGame : _snapshot; // BENCH
+            return s == null ? 1f : Sample(s, position); // BENCH
+        } // BENCH
+
+        internal static void BenchGiveBack() { _snapshot = _forGame; } // BENCH: until this frame's Advance makes a new one
 
         /// <summary>
         /// The share of the game's rain that reaches <paramref name="position"/>: 0 in a

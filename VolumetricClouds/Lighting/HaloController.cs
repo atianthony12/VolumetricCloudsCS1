@@ -19,7 +19,14 @@ namespace VolumetricClouds.Lighting
             _probeTime = Time.time + ProbeDelay;
         }
 
-        private void LateUpdate()
+        private void LateUpdate() // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { LateUpdateTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { LateUpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.HaloController, bench); } // BENCH
+        } // BENCH
+
+        private void LateUpdateTimed() // BENCH
         {
             if (!_probed && Time.time >= _probeTime)
             {

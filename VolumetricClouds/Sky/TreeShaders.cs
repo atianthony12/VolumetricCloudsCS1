@@ -86,7 +86,7 @@ namespace VolumetricClouds.Sky
 
             // The trees follow a change of wind over a few seconds of simulation (paused: they hold).
             float seconds = deltaTime * simulationRate;
-            if (!_started)
+            if (!_started || Bench.BenchCuts.Snap) // BENCH
             {
                 _started = true;
                 _wind = target;
@@ -132,7 +132,14 @@ namespace VolumetricClouds.Sky
                 GiveBack("an info view is open");
         }
 
-        private void LateUpdate()
+        private void LateUpdate() // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { LateUpdateTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { LateUpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.TreeShaders, bench); } // BENCH
+        } // BENCH
+
+        private void LateUpdateTimed() // BENCH
         {
             try
             {

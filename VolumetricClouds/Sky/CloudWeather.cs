@@ -59,12 +59,12 @@ namespace VolumetricClouds.Sky
 
         public static float Rain
         {
-            get { return Singleton<WeatherManager>.exists ? Mathf.Clamp01(Singleton<WeatherManager>.instance.m_currentRain) : 0f; }
+            get { return Singleton<WeatherManager>.exists ? Mathf.Clamp01(Bench.BenchWeather.Rain(Singleton<WeatherManager>.instance)) : 0f; } // BENCH
         }
 
         public static float GameCloud
         {
-            get { return Singleton<WeatherManager>.exists ? Mathf.Clamp01(Singleton<WeatherManager>.instance.m_currentCloud) : 0f; }
+            get { return Singleton<WeatherManager>.exists ? Mathf.Clamp01(Bench.BenchWeather.Cloud(Singleton<WeatherManager>.instance)) : 0f; } // BENCH
         }
 
         /// <summary>How overcast the weather says it is, 0 (clear) .. 1 (rain or full cloud).</summary>
@@ -203,7 +203,7 @@ namespace VolumetricClouds.Sky
         {
             float target = Target();
 
-            if (!_started)
+            if (!_started || Bench.BenchCuts.Snap) // BENCH
             {
                 _coverage = target;
                 _started = true;

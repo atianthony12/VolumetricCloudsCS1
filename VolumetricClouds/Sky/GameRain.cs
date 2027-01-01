@@ -150,7 +150,14 @@ namespace VolumetricClouds.Sky
             _hooked = true;
         }
 
-        private void LateUpdate()
+        private void LateUpdate() // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { LateUpdateTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { LateUpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.GameRain, bench); } // BENCH
+        } // BENCH
+
+        private void LateUpdateTimed() // BENCH
         {
             if (_failed)
                 return;
@@ -551,7 +558,14 @@ namespace VolumetricClouds.Sky
         /// Set again for each camera, since one rendered from inside a LateUpdate would come before
         /// the game's own value is written. Never a renderer something else has taken over.
         /// </summary>
-        private void ScaleSnow(Camera camera)
+        private void ScaleSnow(Camera camera) // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { ScaleSnowTimed(camera); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { ScaleSnowTimed(camera); } finally { Bench.Perf.End(Bench.Perf.GameSnow, bench); } // BENCH
+        } // BENCH
+
+        private void ScaleSnowTimed(Camera camera) // BENCH
         {
             if (!_scalingSnow)
                 return;

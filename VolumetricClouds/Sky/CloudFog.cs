@@ -135,7 +135,7 @@ namespace VolumetricClouds.Sky
         /// <summary>The game's own fog value, 0..1.</summary>
         public static float GameFog
         {
-            get { return Singleton<WeatherManager>.exists ? Mathf.Clamp01(Singleton<WeatherManager>.instance.m_currentFog) : 0f; }
+            get { return Singleton<WeatherManager>.exists ? Mathf.Clamp01(Bench.BenchWeather.Fog(Singleton<WeatherManager>.instance)) : 0f; } // BENCH
         }
 
         /// <summary>
@@ -144,7 +144,7 @@ namespace VolumetricClouds.Sky
         /// </summary>
         public static float GroundWetness
         {
-            get { return Singleton<WeatherManager>.exists ? Mathf.Clamp01(Singleton<WeatherManager>.instance.m_groundWetness) : 0f; }
+            get { return Singleton<WeatherManager>.exists ? Mathf.Clamp01(Bench.BenchWeather.Wetness(Singleton<WeatherManager>.instance)) : 0f; } // BENCH
         }
 
         /// <summary>
@@ -480,6 +480,7 @@ namespace VolumetricClouds.Sky
             // with its morning fog already lying there), as the look does below.
             float k = 1f - Mathf.Exp(-Mathf.Max(0f, deltaTime) / FollowSeconds);
             bool appearing = Active && !wasActive;
+            if (Bench.BenchCuts.Snap) { k = 1f; appearing = Active; } // BENCH
 
             _weatherAmount = Follow(_weatherAmount, target, k);
             _morningAmount = appearing ? morningTarget : Follow(_morningAmount, morningTarget, k);

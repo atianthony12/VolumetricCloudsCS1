@@ -25,10 +25,13 @@ namespace VolumetricClouds.Lighting
         {
             if (!Patcher.IsPatched)
                 return true;
+            long bench = Bench.Perf.On ? Bench.Perf.BeginSampled(Bench.Perf.PatchDrawLight) : 0L; // BENCH
             if (FogLampMap.Collecting)
                 FogLampMap.Record(type, pos, dir, color, intensity, range, spotAngle);
 
-            return HaloAdjuster.Adjust(ref vel, intensity, range, volume);
+            bool go = HaloAdjuster.Adjust(ref vel, intensity, range, volume); // BENCH: returned at once
+            if (bench != 0L) Bench.Perf.EndSampled(Bench.Perf.PatchDrawLight, bench); // BENCH
+            return go; // BENCH
         }
     }
 
@@ -54,14 +57,18 @@ namespace VolumetricClouds.Lighting
     {
         public static void Prefix(LightEffect __instance, InstanceID id)
         {
+            long bench = Bench.Perf.On ? Bench.Perf.BeginSampled(Bench.Perf.PatchLampEffect) : 0L; // BENCH
             if (Patcher.IsPatched)
                 HaloAdjuster.InLampEffect = __instance.m_batchedLight && id.IsEmpty;
+            if (bench != 0L) Bench.Perf.EndSampled(Bench.Perf.PatchLampEffect, bench); // BENCH
         }
 
         public static void Finalizer()
         {
+            long bench = Bench.Perf.On ? Bench.Perf.BeginSampled(Bench.Perf.PatchLampEffect) : 0L; // BENCH
             if (Patcher.IsPatched)
                 HaloAdjuster.InLampEffect = false;
+            if (bench != 0L) Bench.Perf.EndSampled(Bench.Perf.PatchLampEffect, bench); // BENCH
         }
     }
 
@@ -82,14 +89,18 @@ namespace VolumetricClouds.Lighting
     {
         public static void Prefix()
         {
+            long bench = Bench.Perf.On ? Bench.Perf.BeginSampled(Bench.Perf.PatchVehicle) : 0L; // BENCH
             if (Patcher.IsPatched)
                 HaloAdjuster.InVehicle++;
+            if (bench != 0L) Bench.Perf.EndSampled(Bench.Perf.PatchVehicle, bench); // BENCH
         }
 
         public static void Finalizer()
         {
+            long bench = Bench.Perf.On ? Bench.Perf.BeginSampled(Bench.Perf.PatchVehicle) : 0L; // BENCH
             if (Patcher.IsPatched && HaloAdjuster.InVehicle > 0)
                 HaloAdjuster.InVehicle--;
+            if (bench != 0L) Bench.Perf.EndSampled(Bench.Perf.PatchVehicle, bench); // BENCH
         }
     }
 
@@ -102,8 +113,10 @@ namespace VolumetricClouds.Lighting
     {
         public static void Prefix()
         {
+            long bench = Bench.Perf.On ? Bench.Perf.BeginSampled(Bench.Perf.PatchDrawLightData) : 0L; // BENCH
             if (Patcher.IsPatched)
                 HaloAdjuster.CountLightDataCall();
+            if (bench != 0L) Bench.Perf.EndSampled(Bench.Perf.PatchDrawLightData, bench); // BENCH
         }
     }
 }

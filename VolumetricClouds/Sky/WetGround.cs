@@ -76,7 +76,7 @@ namespace VolumetricClouds.Sky
         /// <summary>The ground's wetness as the game has it, 0..1 (0 with no weather manager).</summary>
         public static float GroundWetness
         {
-            get { return Singleton<WeatherManager>.exists ? Mathf.Clamp01(Singleton<WeatherManager>.instance.m_groundWetness) : 0f; }
+            get { return Singleton<WeatherManager>.exists ? Mathf.Clamp01(Bench.BenchWeather.Wetness(Singleton<WeatherManager>.instance)) : 0f; } // BENCH
         }
 
         public void Initialise(CloudDensityField field)
@@ -105,7 +105,14 @@ namespace VolumetricClouds.Sky
             get { return !SwitchedOn ? 0f : Settings.WetTrees != null ? Mathf.Clamp(Settings.WetTrees.value, 0f, 2f) : Settings.Defaults.WetTrees; }
         }
 
-        private void LateUpdate()
+        private void LateUpdate() // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { LateUpdateTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { LateUpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.WetGround, bench); } // BENCH
+        } // BENCH
+
+        private void LateUpdateTimed() // BENCH
         {
             float row = Row;
             float terrainRow = TerrainRow;
@@ -126,6 +133,7 @@ namespace VolumetricClouds.Sky
             else if (HeightAboveGround(camera) > HighestCamera) why = "the camera is high over the city";
             else if (InfoView()) why = "an info view is open";
             else if (!EnsureMaterial()) why = "its shader is not in this bundle";
+            if (Bench.BenchCuts.NoWet && why == null) why = "cut by the bench"; // BENCH
 
             if (why != null)
             {

@@ -34,6 +34,7 @@ namespace VolumetricClouds
         {
             Log.Start();
             Log.Msg("Mod enabled. Log file: " + Log.Path);
+            Log.Msg("BENCH BUILD (performance branch) -- never release this build"); // BENCH
 
             // Before anything of the mod starts: has the game everything it patches and reads by
             // name? If not it switches itself off and nothing of it runs (GameUpdate). Each step

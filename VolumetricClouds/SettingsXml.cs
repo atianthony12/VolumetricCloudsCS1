@@ -130,6 +130,7 @@ namespace VolumetricClouds
         {
             if (_loading)
                 return;
+            if (Bench.BenchCuts.HoldsSettings) return; // BENCH
 
             _dirty = true;
             _changeStamp++;
@@ -251,6 +252,8 @@ namespace VolumetricClouds
         /// <summary>Writes a pending change now: quitting, the mod being disabled.</summary>
         public static void Flush()
         {
+            Bench.BenchRun.Stop("the game or the mod is closing", true); // BENCH: the player's values back first
+
             if (_dirty)
                 SaveNow();
         }
@@ -413,7 +416,7 @@ namespace VolumetricClouds
         /// </summary>
         public static bool ReadOnly
         {
-            get { return GameUpdate.Off || !Patcher.IsPatched; }
+            get { return GameUpdate.Off || !Patcher.IsPatched || Bench.BenchCuts.HoldsSettings; } // BENCH
         }
 
         /// <summary>
@@ -540,6 +543,8 @@ namespace VolumetricClouds
         /// The file's text: one commented element per row that <paramref name="filter"/> takes
         /// (null: every row), in catalog order.
         /// </summary>
+        internal static string ComposeForBench() { return Compose(null, "bench"); } // BENCH: the settings file's text now
+
         private static string Compose(Predicate<Row> filter, string header)
         {
             var entries = new List<SettingsXmlFormat.Entry>();
@@ -1528,7 +1533,14 @@ namespace VolumetricClouds
     {
         private bool _failed;
 
-        private void Update()
+        private void Update() // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { UpdateTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { UpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.SettingsSaver, bench); } // BENCH
+        } // BENCH
+
+        private void UpdateTimed() // BENCH
         {
             try
             {

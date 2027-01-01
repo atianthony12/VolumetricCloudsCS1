@@ -11,7 +11,14 @@ namespace VolumetricClouds.Sky
     {
         public CloudVolume Owner;
 
-        private void OnWillRenderObject()
+        private void OnWillRenderObject() // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { OnWillRenderObjectTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { OnWillRenderObjectTimed(); } finally { Bench.Perf.End(Bench.Perf.CloudTemporal, bench); } // BENCH
+        } // BENCH
+
+        private void OnWillRenderObjectTimed() // BENCH
         {
             if (Owner != null)
                 Owner.OnBoxWillRender(Camera.current);

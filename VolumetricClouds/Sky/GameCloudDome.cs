@@ -40,7 +40,14 @@ namespace VolumetricClouds.Sky
             get { return Settings.WeatherShown; }
         }
 
-        private void LateUpdate()
+        private void LateUpdate() // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { LateUpdateTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { LateUpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.GameCloudDome, bench); } // BENCH
+        } // BENCH
+
+        private void LateUpdateTimed() // BENCH
         {
             if (_leftToOthers || (_dome == null && !TryFind()))
                 return;

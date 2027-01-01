@@ -461,7 +461,14 @@ namespace VolumetricClouds.Sky
             Log.Msg("cloud volume created, generating " + NoiseSize + "^3 noise on a worker thread");
         }
 
-        private void LateUpdate()
+        private void LateUpdate() // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { LateUpdateTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { LateUpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.CloudVolume, bench); } // BENCH
+        } // BENCH
+
+        private void LateUpdateTimed() // BENCH
         {
             if (_failed || _field == null)
                 return;
@@ -501,7 +508,7 @@ namespace VolumetricClouds.Sky
             if (_temporal != null && _temporal.Running && (!wanted || !TemporalWanted))
                 _temporal.Release();
 
-            _renderer.enabled = wanted;
+            _renderer.enabled = wanted && !Bench.BenchCuts.NoSky; // BENCH
             IsActive = wanted;
             if (!wanted)
             {
@@ -565,6 +572,7 @@ namespace VolumetricClouds.Sky
 
             bool drawn = _noise != null && _temporal != null && TemporalWanted && IsActive && _temporal.Render(camera, _material);
             _material.SetFloat(IdTemporalOn, drawn ? 1f : 0f);
+            if (drawn) Bench.BenchCuts.TemporalMarches++; // BENCH
         }
 
         private readonly System.Collections.Generic.HashSet<string> _boxCameras = new System.Collections.Generic.HashSet<string>();
@@ -1094,7 +1102,8 @@ namespace VolumetricClouds.Sky
                     _airMaterial.DisableKeyword(CloudShaders.PlusKeyword);
             }
 
-            _airRenderer.enabled = air;
+            _airRenderer.enabled = air && !Bench.BenchCuts.NoAir; // BENCH
+            Bench.BenchCuts.AirDrew = air; // BENCH
 
             int state = (_split ? 1 : 0) + (air ? 2 : 0);
             if (state != _partsLogged)

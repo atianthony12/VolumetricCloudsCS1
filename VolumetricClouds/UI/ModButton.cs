@@ -150,7 +150,14 @@ namespace VolumetricClouds.UI
         /// The drag follows the mouse from here rather than from mouse-move events, which stop
         /// the moment the pointer outruns the button.
         /// </summary>
-        public override void Update()
+        public override void Update() // BENCH
+        { // BENCH
+            if (!Bench.Perf.On) { UpdateTimed(); return; } // BENCH
+            long bench = Bench.Perf.Begin(); // BENCH
+            try { UpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.ModButton, bench); } // BENCH
+        } // BENCH
+
+        private void UpdateTimed() // BENCH
         {
             base.Update();
 
