@@ -459,15 +459,11 @@ namespace VolumetricClouds.UI
         /// options page, which can change any of these settings while this panel stays open
         /// behind it (so no visibility event ever says to look again).
         /// </summary>
-        public override void Update() // BENCH
-        { // BENCH
-            if (!Bench.Perf.On) { UpdateTimed(); return; } // BENCH
-            long bench = Bench.Perf.Begin(); // BENCH
-            try { UpdateTimed(); } finally { Bench.Perf.End(Bench.Perf.CloudsPanel, bench); } // BENCH
-        } // BENCH
-
-        private void UpdateTimed() // BENCH
+        public override void Update()
         {
+            // The body stays in this override: FPS Booster renames Update, and mends base.Update() only in here. // BENCH
+            long bench = Bench.Perf.On ? Bench.Perf.Begin() : 0L; // BENCH
+            try { // BENCH
             base.Update();
 
             if (!isVisible || Time.time < _nextRefreshTime)
@@ -482,6 +478,7 @@ namespace VolumetricClouds.UI
             }
 
             RefreshValues();
+            } finally { if (bench != 0L) Bench.Perf.End(Bench.Perf.CloudsPanel, bench); } // BENCH
         }
 
         /// <summary>
